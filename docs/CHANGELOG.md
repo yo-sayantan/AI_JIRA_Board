@@ -9,6 +9,9 @@ code does now, so a reader can check them against the tree.
   "N taken from you (hidden)". The **Taken from you** chip, off by default and last in the filter row, switches the list to just them; the
   chips it opens follow it at the end. Chip counts
   and "N of M" count the list you are looking at.
+- **A tighter Completed filter bar.** Search, the Merged / Declined PR chips, the project chips and the view buttons share
+  one row; issue types and Taken from you sit in the second. "With a PR" is gone (it duplicated Merged), and a chip that
+  matches no row or every row is not drawn unless selected.
 - **A refresh marks the card it just changed.** A dot in the card's column colour, with one soft ring, appears beside the key of a ticket whose update changed, including one that moved to another lane. It goes after 4 seconds and never shows on the first load.
 - **Lanes wear their own colour.** Each lane title is a ribbon in that lane's colour with a filled gradient count, the lane washes in its colour from the top, and the sprint progress bar is a gradient. Glass, the gold Completed pill, card colours and the hover lift stay.
 - **Coloured labels clear AA in light and dark.** Coloured text goes through `readable()` — the colour mixed toward the ink just far enough in the light theme, unchanged in dark. A filled badge goes through `fillFor()`: a strong colour a touch deeper with white text, a bright one kept bright with near-black text. The muted grey is `#5f6b82`. Refresh and Save keep their colours a step deeper.

@@ -58,8 +58,10 @@ Right-aligned: the indigo **Raised open/total** chip and the gold **Completed N*
 Near-full-screen overlay (gold trophy chip) listing every Done ticket ever assigned to you.
 
 - Hero stat band (tickets done, story points, PRs merged, releases, onboarding).
-- Sticky controls: search, PR filters (any/merged/declined), project chips, type chips,
-  expand-all; **Mine only** hides "context parents" (`mine: false` rows — someone else's parent
+- Sticky controls in two rows: search, **Merged** / **Declined** PR chips, project chips and the view buttons (expand-all,
+  Mine only) share the first; issue-type chips and **Taken from you** the second. A chip that would filter nothing (it
+  matches no row, or every row — a lone project, a type every ticket shares) is not drawn unless selected; the old
+  "With a PR" chip is gone (it matched nearly the same rows as Merged). **Mine only** hides "context parents" (`mine: false` rows — someone else's parent
   shown because you delivered a sub-ticket under it; never counted in totals).
 - Pure chronology: year → month by `resolved`; row peek shows lead time vs dev time
   (`cycleTime`), branches/PRs, sub-ticket delivery table.
