@@ -48,7 +48,7 @@ function matchesPrFilter(it: CompletedTicket, filter: null | 'any' | 'merged' | 
   return prs.some(isClosedPr)
 }
 
-/** The project / type / PR chips — shared by the list and by the count of hidden taken tickets. */
+/** The project / type / PR chips. */
 function matchesChips(it: CompletedTicket, proj: string | null, typ: string | null, prFilter: null | 'any' | 'merged' | 'declined') {
   if (proj && (it.project || projectOf(it.key)) !== proj) return false
   if (!matchesPrFilter(it, prFilter)) return false
@@ -177,12 +177,6 @@ export function CompletedOverlay({
     () => items.filter((it) => matchesChips(it, proj, typ, prFilter) && matchesTaken(it, takenFilter, workFilter) && matchRow(it, terms) !== null),
     [items, terms, proj, typ, prFilter, takenFilter, workFilter],
   )
-  // While the taken tickets are hidden: how many WOULD match the current search and chips — the notice says so, so a
-  // search for a taken ticket's number never ends in a silent "no match".
-  const hiddenTaken = useMemo(() => {
-    if (showingTaken) return 0
-    return listed.filter((it) => isTaken(it) && matchesChips(it, proj, typ, prFilter) && matchRow(it, terms) !== null).length
-  }, [listed, showingTaken, terms, proj, typ, prFilter])
   const showTakenRows = () => {
     setTakenFilter('any')
     setWorkFilter(null)
@@ -408,6 +402,20 @@ export function CompletedOverlay({
                       <FilterChip active={prFilter === 'declined'} color="#ef4444" onClick={() => setPrFilter(prFilter === 'declined' ? null : 'declined')} n={items.filter((it) => matchesPrFilter(it, 'declined')).length} title="Tickets with a declined pull request">
                         Declined
                       </FilterChip>
+                      <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
+                      {projects.map(([p, n]) => (
+                        <FilterChip key={p} active={proj === p} color={DONE} onClick={() => setProj(proj === p ? null : p)} n={n} title={`Only ${p} tickets`}>
+                          {p}
+                        </FilterChip>
+                      ))}
+                      <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
+                      {types.map(([t, n]) => (
+                        <FilterChip key={t} active={typ === t} color={typeMeta(t).color} onClick={() => setTyp(typ === t ? null : t)} n={n} title={`Only ${t} tickets`}>
+                          <TypeIcon type={t} color={lift(typ === t ? typeMeta(t).color : 'currentColor')} size={11} />
+                          {t}
+                        </FilterChip>
+                      ))}
+                      {/* Last on purpose: taken tickets are off by default, and the chips they open follow it at the end. */}
                       {taken.total > 0 && (
                         <>
                           <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
@@ -437,23 +445,8 @@ export function CompletedOverlay({
                             })}
                         </>
                       )}
-                      <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
-                      {projects.map(([p, n]) => (
-                        <FilterChip key={p} active={proj === p} color={DONE} onClick={() => setProj(proj === p ? null : p)} n={n} title={`Only ${p} tickets`}>
-                          {p}
-                        </FilterChip>
-                      ))}
-                      <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
-                      {types.map(([t, n]) => (
-                        <FilterChip key={t} active={typ === t} color={typeMeta(t).color} onClick={() => setTyp(typ === t ? null : t)} n={n} title={`Only ${t} tickets`}>
-                          <TypeIcon type={t} color={lift(typ === t ? typeMeta(t).color : 'currentColor')} size={11} />
-                          {t}
-                        </FilterChip>
-                      ))}
                     </div>
                   </div>
-
-                  {taken.total > 0 && <TakenNotice showing={showingTaken} hidden={hiddenTaken} total={taken.total} onShow={showTakenRows} onHide={() => { setTakenFilter(null); setWorkFilter(null) }} />}
 
                   {/* Labels the fixed rail so the columns read as columns, not as scattered chips. */}
                   {filtered.length > 0 && <RailHeader />}
@@ -508,45 +501,6 @@ export function CompletedOverlay({
         </div>
       )}
     </AnimatePresence>
-  )
-}
-
-/**
- * Says out loud what the list leaves out. Default: "N tickets taken from you are not shown" + a button to list them
- * (N follows the current search and chips). With the filter on: "Showing only tickets taken from you" + the way back.
- */
-function TakenNotice({ showing, hidden, total, onShow, onHide }: { showing: boolean; hidden: number; total: number; onShow: () => void; onHide: () => void }) {
-  const n = showing ? total : hidden
-  const plural = n === 1 ? '' : 's'
-  return (
-    <div
-      role="status"
-      data-taken-notice={showing ? 'showing' : 'hidden'}
-      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-2 text-[12px]"
-      style={{ borderColor: tint(TAKEN_COLOR, 0.35), background: tint(TAKEN_COLOR, 0.06), borderStyle: showing ? 'solid' : 'dashed' }}
-    >
-      <MoveIcon size={13} color={lift(TAKEN_COLOR)} />
-      <span className="min-w-0 flex-1 text-[var(--ink-soft)]">
-        {showing ? (
-          <>
-            Showing only the <b style={{ color: readable(TAKEN_COLOR) }}>{total}</b> ticket{plural} taken from you — not counted as done.
-          </>
-        ) : hidden > 0 ? (
-          <>
-            <b style={{ color: readable(TAKEN_COLOR) }}>{hidden}</b> ticket{plural} taken from you {hidden === 1 ? 'is' : 'are'} not included here — un-assigned, given to someone else, called off or PR declined.
-          </>
-        ) : (
-          <>Tickets taken from you are not included here.</>
-        )}
-      </span>
-      <button
-        onClick={showing ? onHide : onShow}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
-        style={{ borderColor: tint(TAKEN_COLOR, 0.45), color: readable(TAKEN_COLOR), background: tint(TAKEN_COLOR, 0.07) }}
-      >
-        {showing ? 'Back to completed' : hidden > 0 ? `Show ${hidden === 1 ? 'it' : 'them'}` : 'Show taken tickets'}
-      </button>
-    </div>
   )
 }
 

@@ -67,10 +67,9 @@ Near-full-screen overlay (gold trophy chip) listing every Done ticket ever assig
   Archive menu), per-ticket `cache/*.json`, schema-version busting.
 - **Taken from you.** Tickets that were assigned to you and then taken away are kept in the archive too — even while still
   open with someone else, which otherwise left them on neither the board nor the archive. **They are hidden by default:**
-  Completed lists completed tickets only, the subtitle says "N taken from you (hidden)", and a dashed orange notice above the
-  list says how many are not included (counted against the current search and chips, so a search for a taken ticket says so
-  instead of coming up empty) with a **Show them** button. The **Taken from you** chip (off by default) switches the list
-  to just these; the notice then reads "Showing only …" with **Back to completed**, as does **All**. Each carries a banner with the
+  Completed lists completed tickets only and the subtitle says "N taken from you (hidden)". The **Taken from you** chip
+  (off by default, last in the filter row) switches the list to just these, and the chips it opens (You worked on it · No
+  work of yours · one per reason) follow it at the end of the row; turning it off again, or **All**, goes back to completed. Each carries a banner with the
   reason, who moved it and when, the comment written then, and what shows you had worked on it (your PRs, time In
   Progress on your name, your comments, sub-tickets you raised). Reasons, from the changelog, resolution, PRs and
   comments (`jira-intern/taken.py`, first match is the headline): **Called off** (cancelled / won't do / rejected /

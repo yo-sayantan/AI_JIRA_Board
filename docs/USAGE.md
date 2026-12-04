@@ -201,12 +201,12 @@ Click a row for the full detail page.
 archive has found any); click it to open Completed already filtered to them. Each such row has two pills — why it left
 you, and **You worked on it** (solid green) or **No work of yours** (hollow, dashed) — so you can tell a ticket you put
 work into from one you only held. **Taken from you** — tickets that were yours and were taken away are **not listed by
-default**: Completed shows only what you completed, and a dashed orange notice above the list tells you how many taken
-tickets are left out, with **Show them**. Turn on the **Taken from you** chip (or that button) to list them, each with a coloured strip under the row:
+default**: Completed shows only what you completed, and the subtitle says how many taken tickets are hidden. Turn on the
+**Taken from you** chip (last in the filter row; its own chips appear after it) to list them, each with a coloured strip under the row:
 the reason (called off, PR declined, back to the backlog, taken over mid-work, reassigned before you started, or you
 handed it back), who moved it and when, and the comment written then. Expand the row (or open it) for the full story,
 including what you had already done on it. The **Taken from you** chip lists only these, then one chip per
-reason; **Back to completed** (or **All**) hides them again. They are never counted as done. A ticket handed to QA in the normal way is not "taken". Run **Update completed**
+reason; turning the chip off (or **All**) hides them again. They are never counted as done. A ticket handed to QA in the normal way is not "taken". Run **Update completed**
 once to fill these in.
 
 ## Keyboard
