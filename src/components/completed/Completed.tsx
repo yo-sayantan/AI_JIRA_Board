@@ -48,6 +48,13 @@ function matchesPrFilter(it: CompletedTicket, filter: null | 'any' | 'merged' | 
   return prs.some(isClosedPr)
 }
 
+/** The project / type / PR chips — shared by the list and by the count of hidden taken tickets. */
+function matchesChips(it: CompletedTicket, proj: string | null, typ: string | null, prFilter: null | 'any' | 'merged' | 'declined') {
+  if (proj && (it.project || projectOf(it.key)) !== proj) return false
+  if (!matchesPrFilter(it, prFilter)) return false
+  return !typ || (effectiveType(it) || 'Other').trim() === typ
+}
+
 type MonthGroup = { label: string; rows: CompletedTicket[] }
 
 /** Near-full-screen overlay (slides in from the top) listing every completed ticket. Controlled by App. */
@@ -107,7 +114,11 @@ export function CompletedOverlay({
       /* private mode / storage disabled — the toggle still works for this session */
     }
   }, [showContext])
-  const items = showContext ? all : mineItems
+  const listed = showContext ? all : mineItems
+  // Completed shows completed work. Tickets taken from me are hidden until the "Taken from you" chip is turned on —
+  // then the list switches to just them. Every chip count, the "N of M" line and the search work inside this pool.
+  const showingTaken = !!takenFilter || !!workFilter
+  const items = useMemo(() => listed.filter((it) => isTaken(it) === showingTaken), [listed, showingTaken])
 
   // Fresh start each time the archive reopens — don't carry over a prior search / project filter /
   // expanded rows from the last time it was open.
@@ -162,17 +173,22 @@ export function CompletedOverlay({
 
   // See lib/search — a bare number is treated as a ticket number, not as free text.
   const terms = useMemo(() => parseQuery(q), [q])
-  const chipsMatch = (it: CompletedTicket) => {
-    if (proj && (it.project || projectOf(it.key)) !== proj) return false
-    if (!matchesPrFilter(it, prFilter)) return false
-    if (!matchesTaken(it, takenFilter, workFilter)) return false
-    return !typ || (effectiveType(it) || 'Other').trim() === typ
-  }
   const filtered = useMemo(
-    () => items.filter((it) => chipsMatch(it) && matchRow(it, terms) !== null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => items.filter((it) => matchesChips(it, proj, typ, prFilter) && matchesTaken(it, takenFilter, workFilter) && matchRow(it, terms) !== null),
     [items, terms, proj, typ, prFilter, takenFilter, workFilter],
   )
+  // While the taken tickets are hidden: how many WOULD match the current search and chips — the notice says so, so a
+  // search for a taken ticket's number never ends in a silent "no match".
+  const hiddenTaken = useMemo(() => {
+    if (showingTaken) return 0
+    return listed.filter((it) => isTaken(it) && matchesChips(it, proj, typ, prFilter) && matchRow(it, terms) !== null).length
+  }, [listed, showingTaken, terms, proj, typ, prFilter])
+  const showTakenRows = () => {
+    setTakenFilter('any')
+    setWorkFilter(null)
+    setProj(null)
+    setTyp(null)
+  }
 
   // Pure chronology: newest first, year → month. Types are surfaced via the row
   // accents and the filter chips, never by re-ordering.
@@ -223,7 +239,7 @@ export function CompletedOverlay({
     })
   const toggleAll = () => setExpanded(allExpanded ? new Set() : new Set(filtered.map((it) => it.key)))
   const empty = all.length === 0
-  const filtering = !!q || !!proj || !!typ || !!prFilter || !!takenFilter || !!workFilter
+  const filtering = !!q || !!proj || !!typ || !!prFilter || showingTaken
 
   return (
     <AnimatePresence>
@@ -266,9 +282,9 @@ export function CompletedOverlay({
                         <b className="text-[var(--ink-soft)]">{projects.length}</b> project{projects.length === 1 ? '' : 's'}
                         {span && ` · ${span}`}
                         {taken.total > 0 && (
-                          <span title="Tickets that were assigned to you and then un-assigned, given to someone else, called off, or had your PR declined. Listed with the reason; not counted as done.">
+                          <span title="Tickets that were assigned to you and then un-assigned, given to someone else, called off, or had your PR declined. Hidden from this list until you turn on the “Taken from you” filter; never counted as done.">
                             {' · '}
-                            <b style={{ color: readable(TAKEN_COLOR) }}>{taken.total}</b> taken from you
+                            <b style={{ color: readable(TAKEN_COLOR) }}>{taken.total}</b> taken from you{showingTaken ? '' : ' (hidden)'}
                           </span>
                         )}
                         {showContext && contextCount > 0 && (
@@ -395,7 +411,7 @@ export function CompletedOverlay({
                       {taken.total > 0 && (
                         <>
                           <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
-                          <FilterChip active={takenFilter === 'any'} color={TAKEN_COLOR} onClick={() => { setTakenFilter(takenFilter === 'any' ? null : 'any'); setWorkFilter(null) }} n={taken.total} title="Tickets taken from you — un-assigned, given to someone else, called off, or your PR declined">
+                          <FilterChip active={takenFilter === 'any'} color={TAKEN_COLOR} onClick={() => (showingTaken ? (setTakenFilter(null), setWorkFilter(null)) : showTakenRows())} n={taken.total} title={showingTaken ? 'Showing only the tickets taken from you. Click to go back to your completed tickets.' : 'Off by default: tickets taken from you (un-assigned, given to someone else, called off, or your PR declined) are not in this list. Click to list only them.'}>
                             <MoveIcon size={11} color={lift(takenFilter === 'any' ? TAKEN_COLOR : 'currentColor')} />
                             Taken from you
                           </FilterChip>
@@ -436,6 +452,8 @@ export function CompletedOverlay({
                       ))}
                     </div>
                   </div>
+
+                  {taken.total > 0 && <TakenNotice showing={showingTaken} hidden={hiddenTaken} total={taken.total} onShow={showTakenRows} onHide={() => { setTakenFilter(null); setWorkFilter(null) }} />}
 
                   {/* Labels the fixed rail so the columns read as columns, not as scattered chips. */}
                   {filtered.length > 0 && <RailHeader />}
@@ -490,6 +508,45 @@ export function CompletedOverlay({
         </div>
       )}
     </AnimatePresence>
+  )
+}
+
+/**
+ * Says out loud what the list leaves out. Default: "N tickets taken from you are not shown" + a button to list them
+ * (N follows the current search and chips). With the filter on: "Showing only tickets taken from you" + the way back.
+ */
+function TakenNotice({ showing, hidden, total, onShow, onHide }: { showing: boolean; hidden: number; total: number; onShow: () => void; onHide: () => void }) {
+  const n = showing ? total : hidden
+  const plural = n === 1 ? '' : 's'
+  return (
+    <div
+      role="status"
+      data-taken-notice={showing ? 'showing' : 'hidden'}
+      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-2 text-[12px]"
+      style={{ borderColor: tint(TAKEN_COLOR, 0.35), background: tint(TAKEN_COLOR, 0.06), borderStyle: showing ? 'solid' : 'dashed' }}
+    >
+      <MoveIcon size={13} color={lift(TAKEN_COLOR)} />
+      <span className="min-w-0 flex-1 text-[var(--ink-soft)]">
+        {showing ? (
+          <>
+            Showing only the <b style={{ color: readable(TAKEN_COLOR) }}>{total}</b> ticket{plural} taken from you — not counted as done.
+          </>
+        ) : hidden > 0 ? (
+          <>
+            <b style={{ color: readable(TAKEN_COLOR) }}>{hidden}</b> ticket{plural} taken from you {hidden === 1 ? 'is' : 'are'} not included here — un-assigned, given to someone else, called off or PR declined.
+          </>
+        ) : (
+          <>Tickets taken from you are not included here.</>
+        )}
+      </span>
+      <button
+        onClick={showing ? onHide : onShow}
+        className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
+        style={{ borderColor: tint(TAKEN_COLOR, 0.45), color: readable(TAKEN_COLOR), background: tint(TAKEN_COLOR, 0.07) }}
+      >
+        {showing ? 'Back to completed' : hidden > 0 ? `Show ${hidden === 1 ? 'it' : 'them'}` : 'Show taken tickets'}
+      </button>
+    </div>
   )
 }
 

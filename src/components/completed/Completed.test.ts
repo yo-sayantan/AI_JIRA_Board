@@ -30,16 +30,44 @@ const rows = (el: HTMLElement) => el.querySelectorAll('button[aria-label="Expand
 const chip = (el: HTMLElement, text: string) => [...el.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent?.trim().startsWith(text)) as HTMLButtonElement
 
 describe('Completed: taken from you', () => {
-  it('lists taken tickets with their banner, but never counts them as done', () => {
+  it('hides taken tickets by default and says so, and never counts them as done', () => {
     expect(takenTop.length).toBeGreaterThanOrEqual(5)
     const el = render()
-    expect(rows(el)).toBe(top.length) // every row is listed (context parents shown by default)
+    expect(rows(el)).toBe(top.length - takenTop.length) // completed rows only (context parents shown by default)
+    expect(el.querySelectorAll('[data-taken-pills]')).toHaveLength(0)
+    expect(chip(el, 'Taken from you').getAttribute('aria-pressed')).toBe('false')
     const text = el.textContent ?? ''
-    expect(text).toContain(`${takenTop.length} taken from you`)
-    expect(text).toContain('Unassigned by Priya Raman')
-    expect(text).toContain('we have to stop the pipeline move for now')
+    expect(text).toContain(`${takenTop.length} taken from you (hidden)`)
+    const notice = el.querySelector('[data-taken-notice="hidden"]') as HTMLElement
+    expect(notice, 'a notice says the taken tickets are left out').toBeTruthy()
+    expect(notice.textContent).toContain(`${takenTop.length} tickets taken from you are not included here`)
     const doneTile = [...el.querySelectorAll('div')].find((d) => d.textContent === `${top.filter((c) => c.mine !== false && !c.takenFromMe).length}Tickets done`)
     expect(doneTile, 'the Tickets done tile leaves taken rows out').toBeTruthy()
+  })
+
+  it('lists the taken tickets with their banner from the notice, and goes back to completed', () => {
+    const el = render()
+    const show = [...el.querySelectorAll('[data-taken-notice] button')][0] as HTMLButtonElement
+    act(() => show.click())
+    expect(rows(el)).toBe(takenTop.length)
+    const text = el.textContent ?? ''
+    expect(text).toContain('Unassigned by Priya Raman')
+    expect(text).toContain('we have to stop the pipeline move for now')
+    expect(el.querySelector('[data-taken-notice="showing"]')).toBeTruthy()
+    act(() => (el.querySelector('[data-taken-notice] button') as HTMLButtonElement).click())
+    expect(rows(el)).toBe(top.length - takenTop.length)
+  })
+
+  it('counts the hidden taken tickets that match a search, so a search for one never silently comes up empty', () => {
+    const el = render()
+    const target = takenTop[0]
+    const input = el.querySelector('input') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    act(() => {
+      setter.call(input, target.key)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(el.querySelector('[data-taken-notice="hidden"]')!.textContent).toMatch(/\b1 ticket taken from you is not included/)
   })
 
   it('filters to the taken tickets, then to one reason', () => {
@@ -63,6 +91,7 @@ describe('Completed: taken from you', () => {
 
   it('marks every taken row with two pills in its title line: why it left you, and whether you worked on it', () => {
     const el = render()
+    act(() => chip(el, 'Taken from you').click())
     const pills = [...el.querySelectorAll('[data-taken-pills]')]
     expect(pills).toHaveLength(takenTop.length)
     const reasons = pills.map((p) => p.querySelector('[data-taken-reason]')!.getAttribute('data-taken-reason'))
@@ -76,6 +105,7 @@ describe('Completed: taken from you', () => {
 
   it('draws worked-on and never-worked tickets differently: solid and green against hollow, dashed and grey', () => {
     const el = render()
+    act(() => chip(el, 'Taken from you').click())
     const worked = el.querySelector('[data-taken-work="worked"]') as HTMLElement
     const none = el.querySelector('[data-taken-work="none"]') as HTMLElement
     expect(worked.textContent).toBe('You worked on it')
