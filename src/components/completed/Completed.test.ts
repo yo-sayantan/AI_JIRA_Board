@@ -30,7 +30,7 @@ const rows = (el: HTMLElement) => el.querySelectorAll('button[aria-label="Expand
 const chip = (el: HTMLElement, text: string) => [...el.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent?.trim().startsWith(text)) as HTMLButtonElement
 
 describe('Completed: taken from you', () => {
-  it('hides taken tickets by default and says so, and never counts them as done', () => {
+  it('hides taken tickets by default, says so in the subtitle, and never counts them as done', () => {
     expect(takenTop.length).toBeGreaterThanOrEqual(5)
     const el = render()
     expect(rows(el)).toBe(top.length - takenTop.length) // completed rows only (context parents shown by default)
@@ -38,36 +38,37 @@ describe('Completed: taken from you', () => {
     expect(chip(el, 'Taken from you').getAttribute('aria-pressed')).toBe('false')
     const text = el.textContent ?? ''
     expect(text).toContain(`${takenTop.length} taken from you (hidden)`)
-    const notice = el.querySelector('[data-taken-notice="hidden"]') as HTMLElement
-    expect(notice, 'a notice says the taken tickets are left out').toBeTruthy()
-    expect(notice.textContent).toContain(`${takenTop.length} tickets taken from you are not included here`)
     const doneTile = [...el.querySelectorAll('div')].find((d) => d.textContent === `${top.filter((c) => c.mine !== false && !c.takenFromMe).length}Tickets done`)
     expect(doneTile, 'the Tickets done tile leaves taken rows out').toBeTruthy()
   })
 
-  it('lists the taken tickets with their banner from the notice, and goes back to completed', () => {
+  it('lists the taken tickets with their banner when the chip is turned on, and hides them again when it is off', () => {
     const el = render()
-    const show = [...el.querySelectorAll('[data-taken-notice] button')][0] as HTMLButtonElement
-    act(() => show.click())
+    act(() => chip(el, 'Taken from you').click())
     expect(rows(el)).toBe(takenTop.length)
     const text = el.textContent ?? ''
     expect(text).toContain('Unassigned by Priya Raman')
     expect(text).toContain('we have to stop the pipeline move for now')
-    expect(el.querySelector('[data-taken-notice="showing"]')).toBeTruthy()
-    act(() => (el.querySelector('[data-taken-notice] button') as HTMLButtonElement).click())
+    expect(text).not.toContain('(hidden)')
+    act(() => chip(el, 'Taken from you').click())
     expect(rows(el)).toBe(top.length - takenTop.length)
+    expect(el.querySelector('[data-taken-notice]'), 'no notice above the list').toBeNull()
   })
 
-  it('counts the hidden taken tickets that match a search, so a search for one never silently comes up empty', () => {
+  it('puts the Taken from you chip last in the filter row, and the chips it opens after it', () => {
     const el = render()
-    const target = takenTop[0]
-    const input = el.querySelector('input') as HTMLInputElement
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    act(() => {
-      setter.call(input, target.key)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    expect(el.querySelector('[data-taken-notice="hidden"]')!.textContent).toMatch(/\b1 ticket taken from you is not included/)
+    const labels = () => [...el.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent?.trim() ?? '')
+    const before = labels()
+    expect(before[before.length - 1]).toMatch(/^Taken from you/)
+    act(() => chip(el, 'Taken from you').click())
+    const after = labels()
+    const at = after.findIndex((t) => t.startsWith('Taken from you'))
+    const opened = after.slice(at + 1)
+    expect(opened.length, 'every chip it opens comes after it').toBeGreaterThanOrEqual(3)
+    expect(opened[0]).toMatch(/^You worked on it/)
+    expect(opened[1]).toMatch(/^No work of yours/)
+    // nothing the taken chip opened sits before it
+    expect(after.slice(0, at).some((t) => /^(You worked on it|No work of yours|Unassigned|Reassigned|Taken over|Called off|PR declined|Handed back)/.test(t))).toBe(false)
   })
 
   it('filters to the taken tickets, then to one reason', () => {
