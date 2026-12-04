@@ -71,6 +71,27 @@ describe('Completed: taken from you', () => {
     expect(after.slice(0, at).some((t) => /^(You worked on it|No work of yours|Unassigned|Reassigned|Taken over|Called off|PR declined|Handed back)/.test(t))).toBe(false)
   })
 
+  it('draws only chips that narrow the list: no "With a PR", and no chip that matches every row or none', () => {
+    const el = render()
+    const labels = [...el.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent?.trim() ?? '')
+    expect(labels.some((t) => t.startsWith('With a PR'))).toBe(false)
+    const listed = top.length - takenTop.length
+    for (const b of el.querySelectorAll('button[aria-pressed]')) {
+      const n = Number(b.querySelector('.tabular-nums')?.textContent)
+      const t = b.textContent ?? ''
+      if (!Number.isFinite(n) || /Taken from you|Mine only|Show context/.test(t)) continue
+      expect(n, `${t} filters something`).toBeGreaterThan(0)
+      expect(n, `${t} filters something`).toBeLessThan(listed)
+    }
+  })
+
+  it('puts the search, the PR and project chips and the view buttons in one row', () => {
+    const el = render()
+    const row = el.querySelector('input')!.closest('label')!.parentElement!
+    expect(row.textContent).toContain('Merged')
+    expect(row.textContent).toMatch(/Expand all/)
+  })
+
   it('filters to the taken tickets, then to one reason', () => {
     const el = render()
     act(() => chip(el, 'Taken from you').click())
