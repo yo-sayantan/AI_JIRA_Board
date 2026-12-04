@@ -65,15 +65,19 @@ Near-full-screen overlay (gold trophy chip) listing every Done ticket ever assig
   (`cycleTime`), branches/PRs, sub-ticket delivery table.
 - Data: weekly `completed_archive.py` rebuild (full or scoped year/since/key via the header's
   Archive menu), per-ticket `cache/*.json`, schema-version busting.
-- **Taken from you.** Tickets that were assigned to you and then taken away are listed here too — even while still
-  open with someone else, which otherwise left them on neither the board nor the archive. Each carries a banner with the
+- **Taken from you.** Tickets that were assigned to you and then taken away are kept in the archive too — even while still
+  open with someone else, which otherwise left them on neither the board nor the archive. **They are hidden by default:**
+  Completed lists completed tickets only, the subtitle says "N taken from you (hidden)", and a dashed orange notice above the
+  list says how many are not included (counted against the current search and chips, so a search for a taken ticket says so
+  instead of coming up empty) with a **Show them** button. The **Taken from you** chip (off by default) switches the list
+  to just these; the notice then reads "Showing only …" with **Back to completed**, as does **All**. Each carries a banner with the
   reason, who moved it and when, the comment written then, and what shows you had worked on it (your PRs, time In
   Progress on your name, your comments, sub-tickets you raised). Reasons, from the changelog, resolution, PRs and
   comments (`jira-intern/taken.py`, first match is the headline): **Called off** (cancelled / won't do / rejected /
   duplicate) · **PR declined** (your PRs declined, none merged) · **Back to the backlog** (someone else un-assigned it) ·
   **Taken over mid-work** (given to someone else after it was In Progress / In Review on your name) · **Reassigned before
   you started** · **You handed it back** (you un-assigned yourself before QA). The normal hand-off — it left you at QA or
-  Done — is not "taken". A **Taken from you** stat tile and filter chip (then one chip per reason) list just these; they
+  Done — is not "taken". A **Taken from you** stat tile counts them and the filter chip (then one chip per reason) lists just these; they
   are never counted in Tickets done, story points or the board's Completed count. The comment is labelled for what it is
   ("… wrote, when it moved" or "Next comment"), never as the reason itself. The ticket drawer shows the same banner.
   **Spotting them.** Every taken row carries two pills in its title line, at every width: **why** it left you (Reassigned ·
