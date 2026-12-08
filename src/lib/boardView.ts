@@ -43,6 +43,63 @@ export function splitBoard(tickets: Ticket[], terms: Term[], now: number, sectio
 }
 
 /**
+ * Keeps a parent and its sub-tickets together in one already-sorted list (a column or a space): the parent first, then
+ * its sub-tickets in the list's own order. The family takes the place of its highest member, so it never splits around
+ * other cards; sub-tickets whose parent sits elsewhere still group together. Every other card keeps its place.
+ */
+export function groupFamilies(list: Ticket[]): Ticket[] {
+  const familyOf = familyKeys(list)
+  const families = new Map<string, Ticket[]>()
+  for (const t of list) {
+    const f = familyOf(t)
+    const members = families.get(f)
+    if (members) members.push(t)
+    else families.set(f, [t])
+  }
+  if (families.size === list.length) return list
+  const out: Ticket[] = []
+  for (const t of list) {
+    const f = familyOf(t)
+    const members = families.get(f)
+    if (!members) continue
+    families.delete(f)
+    const parent = members.find((m) => m.key === f)
+    if (parent) out.push(parent)
+    for (const m of members) if (m !== parent) out.push(m)
+  }
+  return out
+}
+
+/** The family a card belongs to: its parent's key for a sub-ticket (by `parentKey`, else a parent's `subtasks` in the list), its own key otherwise. */
+function familyKeys(list: Ticket[]): (t: Ticket) => string {
+  const parentBySub = new Map<string, string>()
+  for (const t of list) for (const s of t.subtasks ?? []) if (s.key) parentBySub.set(s.key, t.key)
+  return (t) => t.parentKey || parentBySub.get(t.key) || t.key
+}
+
+export interface Family {
+  /** The parent's key — also the family's key when the parent is not in the list. */
+  id: string
+  /** Null when only sub-tickets of a parent that sits elsewhere are in the list. */
+  parent: Ticket | null
+  subs: Ticket[]
+}
+
+/** The list in `groupFamilies` order, cut into families for drawing. A card with no family is one with no subs. */
+export function familiesOf(list: Ticket[]): Family[] {
+  const familyOf = familyKeys(list)
+  const out: Family[] = []
+  for (const t of groupFamilies(list)) {
+    const id = familyOf(t)
+    let f = out[out.length - 1]
+    if (!f || f.id !== id) out.push((f = { id, parent: null, subs: [] }))
+    if (t.key === id) f.parent = t
+    else f.subs.push(t)
+  }
+  return out
+}
+
+/**
  * Ignores next sprint's queue, or finishing a sprint would never earn the empty-board celebration.
  * Held tickets DO count: they sit on the board (their own space under Blocked), so a board holding
  * only parked work is not an empty board. So do tickets in a section the user switched off — hiding

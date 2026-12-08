@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Ticket } from '../types'
-import { ALL_SECTIONS, hasActiveWork, inHiddenSection, splitBoard } from './boardView'
+import { ALL_SECTIONS, familiesOf, groupFamilies, hasActiveWork, inHiddenSection, splitBoard } from './boardView'
 
 const NOW = Date.parse('2026-10-10T12:00:00Z')
 const held: Ticket = { key: 'H-1', title: 'Parked', status: 'On Hold', column: 'hold' }
@@ -50,5 +50,44 @@ describe('board sections (Settings → Board sections)', () => {
     expect(hasActiveWork([blocked], NOW)).toBe(true)
     expect(hasActiveWork([held], NOW)).toBe(true)
     expect(hasActiveWork([], NOW)).toBe(false)
+  })
+})
+
+describe('groupFamilies — a parent and its sub-tickets sit together', () => {
+  const card = (key: string, parentKey?: string): Ticket => ({ key, title: key, status: 'In Progress', column: 'prog', parentKey })
+
+  it('pulls sub-tickets up under their parent, parent first, and leaves the rest in order', () => {
+    const list = [card('A-1'), card('P-1'), card('B-1'), card('P-1-1', 'P-1'), card('C-1'), card('P-1-2', 'P-1')]
+    expect(keys(groupFamilies(list))).toEqual(['A-1', 'P-1', 'P-1-1', 'P-1-2', 'B-1', 'C-1'])
+  })
+
+  it('a family sits where its highest member was, with the parent on top of it', () => {
+    const list = [card('P-1-1', 'P-1'), card('A-1'), card('P-1')]
+    expect(keys(groupFamilies(list))).toEqual(['P-1', 'P-1-1', 'A-1'])
+  })
+
+  it('sub-tickets whose parent is not in the list still group together', () => {
+    const list = [card('S-1', 'X-9'), card('A-1'), card('S-2', 'X-9'), card('B-1')]
+    expect(keys(groupFamilies(list))).toEqual(['S-1', 'S-2', 'A-1', 'B-1'])
+  })
+
+  it('reads the family from the parent’s subtasks when a sub-ticket has no parentKey', () => {
+    const parent = { ...card('P-1'), subtasks: [card('P-1-1')] }
+    expect(keys(groupFamilies([card('P-1-1'), card('A-1'), parent]))).toEqual(['P-1', 'P-1-1', 'A-1'])
+  })
+
+  it('a list with no families comes back unchanged', () => {
+    const list = [card('A-1'), card('B-1')]
+    expect(groupFamilies(list)).toBe(list)
+  })
+
+  it('familiesOf cuts the grouped list into families, for drawing', () => {
+    const list = [card('A-1'), card('P-1-1', 'P-1'), card('P-1'), card('S-1', 'X-9'), card('S-2', 'X-9')]
+    const fams = familiesOf(list).map((f) => ({ id: f.id, parent: f.parent?.key ?? null, subs: keys(f.subs) }))
+    expect(fams).toEqual([
+      { id: 'A-1', parent: 'A-1', subs: [] },
+      { id: 'P-1', parent: 'P-1', subs: ['P-1-1'] },
+      { id: 'X-9', parent: null, subs: ['S-1', 'S-2'] },
+    ])
   })
 })

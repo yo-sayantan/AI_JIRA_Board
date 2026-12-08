@@ -142,7 +142,7 @@ export default function App() {
   const moveTicket = useCallback(
     (key: string, to: MoveTarget, force = false) => {
       const t = shownByKey.get(key) ?? byKey.get(key)
-      if (t) void moves.moveTicket(t, to, { forceAsk: force, lookup: byKey })
+      if (t) void moves.moveTicket(t, to, { force, lookup: byKey })
     },
     [shownByKey, byKey, moves],
   )

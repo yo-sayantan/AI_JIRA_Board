@@ -99,16 +99,24 @@ describe('gates, move anyway and undo', () => {
     expect(last(toast)[0]).not.toMatch(/forc/i)
   })
 
-  it('⌥ on drop asks to move anyway rather than reporting a refusal', async () => {
+  it('⌥ on drop moves past the gate at once — no second "Move anyway?" question', async () => {
     const { moves, toast } = mountMoves()
-    await act(async () => moves().moveTicket(dev, 'done', { forceAsk: true }))
-    expect(last(toast)[0]).toMatch(/^Move D-1 to Done anyway\?/)
-    expect(lastOpts(toast)!.action!.label).toBe('Move anyway')
+    await act(async () => moves().moveTicket(dev, 'done', { force: true }))
+    expect(moves().applyOverrides([dev])[0].column).toBe('done')
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(last(toast)[0]).toContain('(moved anyway)')
+    expect(lastOpts(toast)!.action!.label).toBe('Undo')
+  })
+
+  it('⌥ on a drop no gate refuses is a plain move', async () => {
+    const { moves, toast } = mountMoves()
+    await act(async () => moves().moveTicket(dev, 'blocked', { force: true }))
+    expect(last(toast)[0]).not.toContain('(moved anyway)')
   })
 
   it('a lane refusal can never be forced', async () => {
     const { moves, toast } = mountMoves()
-    await act(async () => moves().moveTicket(dev, 'qa', { forceAsk: true }))
+    await act(async () => moves().moveTicket(dev, 'qa', { force: true }))
     expect(lastOpts(toast)).toBeUndefined()
   })
 
@@ -129,7 +137,7 @@ describe('Done is final', () => {
   it('refuses to move a Done ticket anywhere, with no way to force it', async () => {
     const done: Ticket = { key: 'F-1', title: 'Shipped', type: 'Story', status: 'Done', column: 'done' }
     const { moves, toast } = mountMoves()
-    await act(async () => moves().moveTicket(done, 'prog', { forceAsk: true }))
+    await act(async () => moves().moveTicket(done, 'prog', { force: true }))
     const call = toast.mock.calls[toast.mock.calls.length - 1]
     expect(call[0]).toContain('stays in Done')
     expect(call[2]).toBeUndefined()
@@ -163,8 +171,8 @@ describe('Next Sprint moves', () => {
 
   it('refuses an In Progress ticket, and a queued ticket anywhere but To Do, with no way to force it', async () => {
     const { moves, toast } = mountMoves()
-    await act(async () => moves().moveTicket(dev, 'next', { forceAsk: true }))
-    expect(toast.mock.calls[toast.mock.calls.length - 1][0]).toContain('Only To Do, Blocked, QA and On Hold')
+    await act(async () => moves().moveTicket(dev, 'next', { force: true }))
+    expect(toast.mock.calls[toast.mock.calls.length - 1][0]).toContain('Only To Do, Blocked, Ready for QA and On Hold')
     expect(toast.mock.calls[toast.mock.calls.length - 1][2]).toBeUndefined()
   })
 })
