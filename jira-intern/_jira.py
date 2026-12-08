@@ -3,11 +3,13 @@
 daily_fetch.py (active board), completed_archive.py (history) and devinfo.py (branches/PRs)
 all read the same Jira fields and render them the same way, so that logic lives here once.
 """
+import base64
 import json
 import os
 import re
 import ssl
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -16,17 +18,110 @@ from datetime import datetime, timezone
 from html import escape
 
 import _health
-from _config import endpoints, load_config, load_secrets
+from _config import endpoints, jira_cloud, load_config, load_secrets
 
 INTERN = os.path.dirname(os.path.abspath(__file__))
 JIRA_BASE, CONFLUENCE_BASE, BITBUCKET_BASE = endpoints(INTERN)
 BB_BASE = f"{BITBUCKET_BASE}/rest/api/1.0" if BITBUCKET_BASE else ""
+# (site, email, token) when Jira is on Atlassian Cloud — Basic auth, Cloud search and Cloud field ids.
+CLOUD = jira_cloud(INTERN)
 
-FIELDS = (
+BASE_FIELDS = (
     "summary,status,resolution,issuetype,priority,updated,created,resolutiondate,assignee,reporter,"
-    "labels,components,fixVersions,description,comment,issuelinks,parent,subtasks,"
-    "customfield_10402,customfield_57402,customfield_10404,customfield_10405,customfield_10700"
+    "labels,components,fixVersions,description,comment,issuelinks,parent,subtasks"
 )
+
+# The custom fields the fetch reads. Data Center ids are this instance's; on Cloud they are looked up by
+# name / type once per run (cloud_field_ids), with Cloud's usual ids as the fallback.
+DC_FIELD_IDS = {
+    "storyPoints": ("customfield_10402", "customfield_57402"),
+    "sprint": "customfield_10404",
+    "epicLink": "customfield_10405",
+    "acceptanceCriteria": "customfield_10700",
+}
+CLOUD_DEFAULT_FIELD_IDS = {
+    "storyPoints": ("customfield_10016",),
+    "sprint": "customfield_10020",
+    "epicLink": "customfield_10014",
+    "acceptanceCriteria": None,
+}
+_FIELD_IDS = None
+_FIELD_LOCK = threading.Lock()
+
+
+def pick_cloud_field_ids(fields):
+    """The Cloud ids from /rest/api/2/field: sprint and epic link by their Jira Software type, story points
+    by the name "Story Points" (else Jira's "Story point estimate"), acceptance criteria by name."""
+    ids = dict(CLOUD_DEFAULT_FIELD_IDS)
+
+    def by_type(suffix):
+        return next((f["id"] for f in fields if str((f.get("schema") or {}).get("custom") or "").endswith(suffix)), None)
+
+    def by_name(name):
+        return next((f["id"] for f in fields if str(f.get("name") or "").strip().lower() == name), None)
+
+    ids["sprint"] = by_type(":gh-sprint") or ids["sprint"]
+    ids["epicLink"] = by_type(":gh-epic-link") or ids["epicLink"]
+    points = [i for i in (by_name("story points"), by_type(":jsw-story-points")) if i]
+    ids["storyPoints"] = tuple(dict.fromkeys(points)) or ids["storyPoints"]
+    ids["acceptanceCriteria"] = by_name("acceptance criteria")
+    return ids
+
+
+def field_ids():
+    """{storyPoints: (ids…), sprint, epicLink, acceptanceCriteria} for this Jira."""
+    global _FIELD_IDS
+    if not CLOUD:
+        return DC_FIELD_IDS
+    with _FIELD_LOCK:
+        if _FIELD_IDS is None:
+            try:
+                _FIELD_IDS = pick_cloud_field_ids(jira_get("/rest/api/2/field", timeout=30, retries=1) or [])
+            except Exception as e:  # noqa: BLE001 — the usual Cloud ids are the best guess left
+                sys.stderr.write(f"WARN Jira Cloud field list unreadable, using the usual Cloud ids: {e}\n")
+                _FIELD_IDS = dict(CLOUD_DEFAULT_FIELD_IDS)
+        return _FIELD_IDS
+
+
+def field_id(name):
+    return field_ids()[name]
+
+
+def custom(fields, name):
+    """A custom field's value by its role (sprint, epicLink, acceptanceCriteria), whatever its id here."""
+    fid = field_id(name)
+    return fields.get(fid) if fid else None
+
+
+def issue_fields(extra=()):
+    """The search field list: the base fields plus this Jira's custom field ids."""
+    ids = field_ids()
+    wanted = [*ids["storyPoints"], ids["sprint"], ids["epicLink"], ids["acceptanceCriteria"], *extra]
+    return ",".join([BASE_FIELDS, *dict.fromkeys(i for i in wanted if i)])
+
+
+def is_subtask(fields):
+    """A sub-task. On Cloud a story under an epic has a `parent` too, so the issue type decides; a payload
+    without the type's flag falls back to the Data Center rule (only sub-tasks have a parent)."""
+    itype = fields.get("issuetype") or {}
+    return bool(itype["subtask"]) if "subtask" in itype else bool(fields.get("parent"))
+
+
+def subtask_parent(fields):
+    """A sub-task's parent ({key, id, fields}), or None — including for a story whose parent is its epic."""
+    return (fields.get("parent") or None) if is_subtask(fields) else None
+
+
+def jira_configured():
+    """A Jira credential exists: the Atlassian Cloud key, or the Data Center PAT."""
+    return bool(CLOUD) or bool(os.environ.get("JIRA_PERSONAL_TOKEN"))
+
+
+def jira_auth():
+    if CLOUD:
+        _site, email, token = CLOUD
+        return "Basic " + base64.b64encode(f"{email}:{token}".encode()).decode()
+    return f"Bearer {os.environ['JIRA_PERSONAL_TOKEN']}"
 
 # Jira issue key, e.g. PROJ-123 — shared by every entry point that accepts a key from outside.
 ISSUE_KEY_RE = re.compile(r"[A-Z][A-Z0-9]+-\d+")
@@ -172,7 +267,7 @@ def get_json(url, headers, timeout, retries=4, service=None):
 def jira_get(path, timeout=60, retries=4):
     return get_json(
         JIRA_BASE + path,
-        {"Authorization": f"Bearer {os.environ['JIRA_PERSONAL_TOKEN']}", "Accept": "application/json"},
+        {"Authorization": jira_auth(), "Accept": "application/json"},
         timeout=timeout,
         retries=retries,
         service="jira",
@@ -187,7 +282,7 @@ def jira_post(path, body, timeout=60):
         data=json.dumps(body).encode(),
         method="POST",
         headers={
-            "Authorization": f"Bearer {os.environ['JIRA_PERSONAL_TOKEN']}",
+            "Authorization": jira_auth(),
             "Accept": "application/json",
             "Content-Type": "application/json",
         },
@@ -215,8 +310,33 @@ def _legacy_status_jql(jql):
     )
 
 
-def search_jira(jql, fields=FIELDS, expand=None):
+def _search_cloud(jql, fields, expand):
+    """Jira Cloud retired /search (410 Gone): /search/jql pages with nextPageToken and reports no total."""
+    issues, seen, token = [], set(), None
+    while True:
+        params = {"jql": jql, "maxResults": 100, "fields": fields}
+        if expand:
+            params["expand"] = expand
+        if token:
+            params["nextPageToken"] = token
+        data = jira_get("/rest/api/2/search/jql?" + urllib.parse.urlencode(params))
+        batch = data.get("issues") or []
+        for issue in batch:
+            key = issue.get("key")
+            if key not in seen:
+                seen.add(key)
+                issues.append(issue)
+        token = data.get("nextPageToken")
+        if not batch or not token or data.get("isLast", True):
+            break
+    return issues
+
+
+def search_jira(jql, fields=None, expand=None):
     """Every issue matching `jql`, paginated and de-duplicated by key."""
+    fields = fields or issue_fields()
+    if CLOUD:
+        return _search_cloud(jql, fields, expand)
     issues, seen, start = [], set(), 0
     while True:
         params = {"jql": jql, "startAt": start, "maxResults": 100, "fields": fields}
@@ -443,7 +563,9 @@ def ac_list(raw):
 def person_fmt(user):
     if not user:
         return None
-    return f"{user.get('displayName')} ({(user.get('name') or user.get('key') or '').upper()})"
+    uid = (user.get("name") or user.get("key") or "").upper()
+    # Cloud users have neither (an opaque accountId only): the display name alone, never "Name ()".
+    return f"{user.get('displayName')} ({uid})" if uid else user.get("displayName")
 
 
 def issue_links(fields):
@@ -469,7 +591,7 @@ def issue_links(fields):
 def story_points(fields):
     """Story points as a number (int when integral — src/types.ts says `number | null`).
     Some Jira builds hand the estimate back as a string ("3.0"); garbage becomes None."""
-    sp = fields.get("customfield_10402") or fields.get("customfield_57402")
+    sp = next((fields.get(fid) for fid in field_id("storyPoints") if fields.get(fid)), None)
     if sp is None or sp == "":
         return None
     try:

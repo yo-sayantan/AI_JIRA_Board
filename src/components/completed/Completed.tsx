@@ -48,6 +48,13 @@ function matchesPrFilter(it: CompletedTicket, filter: null | 'any' | 'merged' | 
   return prs.some(isClosedPr)
 }
 
+/** The project / type / PR chips. */
+function matchesChips(it: CompletedTicket, proj: string | null, typ: string | null, prFilter: null | 'any' | 'merged' | 'declined') {
+  if (proj && (it.project || projectOf(it.key)) !== proj) return false
+  if (!matchesPrFilter(it, prFilter)) return false
+  return !typ || (effectiveType(it) || 'Other').trim() === typ
+}
+
 type MonthGroup = { label: string; rows: CompletedTicket[] }
 
 /** Near-full-screen overlay (slides in from the top) listing every completed ticket. Controlled by App. */
@@ -77,7 +84,7 @@ export function CompletedOverlay({
   const [q, setQ] = useState('')
   const [proj, setProj] = useState<string | null>(null)
   const [typ, setTyp] = useState<string | null>(null)
-  const [prFilter, setPrFilter] = useState<null | 'any' | 'merged' | 'declined'>(null)
+  const [prFilter, setPrFilter] = useState<null | 'merged' | 'declined'>(null)
   // "Taken from you": tickets that were mine and were un-assigned, reassigned, called off or had their PR declined.
   const [takenFilter, setTakenFilter] = useState<null | 'any' | TakenReason>(null)
   // …and of those, the ones I worked on (a PR, time In Progress, comments, sub-tickets I raised) vs the ones I only held.
@@ -107,7 +114,11 @@ export function CompletedOverlay({
       /* private mode / storage disabled — the toggle still works for this session */
     }
   }, [showContext])
-  const items = showContext ? all : mineItems
+  const listed = showContext ? all : mineItems
+  // Completed shows completed work. Tickets taken from me are hidden until the "Taken from you" chip is turned on —
+  // then the list switches to just them. Every chip count, the "N of M" line and the search work inside this pool.
+  const showingTaken = !!takenFilter || !!workFilter
+  const items = useMemo(() => listed.filter((it) => isTaken(it) === showingTaken), [listed, showingTaken])
 
   // Fresh start each time the archive reopens — don't carry over a prior search / project filter /
   // expanded rows from the last time it was open.
@@ -158,21 +169,30 @@ export function CompletedOverlay({
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [items])
 
+  // A chip earns its place only if it narrows the list: one that matches no row, or every row, filters nothing (a lone
+  // project, a type every ticket shares). It stays while selected, so it can always be turned off.
+  const useful = (n: number, active: boolean) => active || (n > 0 && n < items.length)
+  const usefulProjects = projects.filter(([p, n]) => useful(n, proj === p))
+  const usefulTypes = types.filter(([t, n]) => useful(n, typ === t))
+  const prCounts = useMemo(
+    () => ({ merged: items.filter((it) => matchesPrFilter(it, 'merged')).length, declined: items.filter((it) => matchesPrFilter(it, 'declined')).length }),
+    [items],
+  )
+
   const totalPts = useMemo(() => doneItems.reduce((s, it) => s + (it.storyPoints ?? 0), 0), [doneItems])
 
   // See lib/search — a bare number is treated as a ticket number, not as free text.
   const terms = useMemo(() => parseQuery(q), [q])
-  const chipsMatch = (it: CompletedTicket) => {
-    if (proj && (it.project || projectOf(it.key)) !== proj) return false
-    if (!matchesPrFilter(it, prFilter)) return false
-    if (!matchesTaken(it, takenFilter, workFilter)) return false
-    return !typ || (effectiveType(it) || 'Other').trim() === typ
-  }
   const filtered = useMemo(
-    () => items.filter((it) => chipsMatch(it) && matchRow(it, terms) !== null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => items.filter((it) => matchesChips(it, proj, typ, prFilter) && matchesTaken(it, takenFilter, workFilter) && matchRow(it, terms) !== null),
     [items, terms, proj, typ, prFilter, takenFilter, workFilter],
   )
+  const showTakenRows = () => {
+    setTakenFilter('any')
+    setWorkFilter(null)
+    setProj(null)
+    setTyp(null)
+  }
 
   // Pure chronology: newest first, year → month. Types are surfaced via the row
   // accents and the filter chips, never by re-ordering.
@@ -223,7 +243,7 @@ export function CompletedOverlay({
     })
   const toggleAll = () => setExpanded(allExpanded ? new Set() : new Set(filtered.map((it) => it.key)))
   const empty = all.length === 0
-  const filtering = !!q || !!proj || !!typ || !!prFilter || !!takenFilter || !!workFilter
+  const filtering = !!q || !!proj || !!typ || !!prFilter || showingTaken
 
   return (
     <AnimatePresence>
@@ -266,9 +286,9 @@ export function CompletedOverlay({
                         <b className="text-[var(--ink-soft)]">{projects.length}</b> project{projects.length === 1 ? '' : 's'}
                         {span && ` · ${span}`}
                         {taken.total > 0 && (
-                          <span title="Tickets that were assigned to you and then un-assigned, given to someone else, called off, or had your PR declined. Listed with the reason; not counted as done.">
+                          <span title="Tickets that were assigned to you and then un-assigned, given to someone else, called off, or had your PR declined. Hidden from this list until you turn on the “Taken from you” filter; never counted as done.">
                             {' · '}
-                            <b style={{ color: readable(TAKEN_COLOR) }}>{taken.total}</b> taken from you
+                            <b style={{ color: readable(TAKEN_COLOR) }}>{taken.total}</b> taken from you{showingTaken ? '' : ' (hidden)'}
                           </span>
                         )}
                         {showContext && contextCount > 0 && (
@@ -321,9 +341,10 @@ export function CompletedOverlay({
                 </div>
               ) : (
                 <>
-                  {/* controls — two rows so search and the filter chips each get room */}
+                  {/* controls — search, the PR and project chips and the view buttons share the first row; issue types and the
+                      (off by default) Taken from you chips the second. A chip that would filter nothing is not drawn. */}
                   <div className="sticky top-0 z-10 -mx-4 mb-3 border-b border-[var(--line)] bg-[var(--bg)]/95 px-4 pb-3 pt-4 backdrop-blur-xl sm:-mx-6 sm:px-6">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
                       <label className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 card-shadow transition-colors focus-within:border-[var(--muted)]">
                         <span className="text-[var(--muted)]">
                           <SearchIcon size={14} />
@@ -333,7 +354,7 @@ export function CompletedOverlay({
                           onChange={(e) => setQ(e.target.value)}
                           placeholder="Ticket no. or text — try 6115"
                           title="A bare number searches ticket numbers only (its own, its parent's, its sub-tickets' and PR numbers). Anything else is a text search."
-                          className="w-52 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--muted)] md:w-64"
+                          className="w-44 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--muted)] xl:w-56"
                         />
                         {q && (
                           <button onClick={() => setQ('')} className="text-[var(--muted)] hover:text-[var(--ink)]" aria-label="Clear search">
@@ -341,6 +362,30 @@ export function CompletedOverlay({
                           </button>
                         )}
                       </label>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <FilterChip active={proj === null && typ === null && prFilter === null && takenFilter === null && workFilter === null} color={DONE} onClick={() => { setProj(null); setTyp(null); setPrFilter(null); setTakenFilter(null); setWorkFilter(null) }} title="Clear every filter">
+                          All
+                        </FilterChip>
+                        {useful(prCounts.merged, prFilter === 'merged') && (
+                          <FilterChip active={prFilter === 'merged'} color={PR_PURPLE} onClick={() => setPrFilter(prFilter === 'merged' ? null : 'merged')} n={prCounts.merged} title="Tickets with a merged pull request">
+                            <PrStateIcon state="merged" size={11} color={lift(prFilter === 'merged' ? PR_PURPLE : 'currentColor')} />
+                            Merged
+                          </FilterChip>
+                        )}
+                        {useful(prCounts.declined, prFilter === 'declined') && (
+                          <FilterChip active={prFilter === 'declined'} color="#ef4444" onClick={() => setPrFilter(prFilter === 'declined' ? null : 'declined')} n={prCounts.declined} title="Tickets with a declined pull request (a later one may have been merged)">
+                            <PrStateIcon state="declined" size={11} color={lift(prFilter === 'declined' ? '#ef4444' : 'currentColor')} />
+                            Declined
+                          </FilterChip>
+                        )}
+                        {usefulProjects.length > 0 && <Divider />}
+                        {usefulProjects.map(([p, n]) => (
+                          <FilterChip key={p} active={proj === p} color={DONE} onClick={() => setProj(proj === p ? null : p)} n={n} title={`Only ${p} tickets`}>
+                            {p}
+                          </FilterChip>
+                        ))}
+                      </div>
 
                       <div className="ml-auto flex items-center gap-2.5">
                         {filtering && (
@@ -379,62 +424,46 @@ export function CompletedOverlay({
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <FilterChip active={proj === null && typ === null && prFilter === null && takenFilter === null && workFilter === null} color={DONE} onClick={() => { setProj(null); setTyp(null); setPrFilter(null); setTakenFilter(null); setWorkFilter(null) }} title="Clear every filter">
-                        All
-                      </FilterChip>
-                      <FilterChip active={prFilter === 'any'} color={PR_PURPLE} onClick={() => setPrFilter(prFilter === 'any' ? null : 'any')} n={items.filter((it) => matchesPrFilter(it, 'any')).length} title="Tickets with a merged or declined pull request">
-                        With a PR
-                      </FilterChip>
-                      <FilterChip active={prFilter === 'merged'} color={DONE} onClick={() => setPrFilter(prFilter === 'merged' ? null : 'merged')} n={items.filter((it) => matchesPrFilter(it, 'merged')).length} title="Tickets with a merged pull request">
-                        Merged
-                      </FilterChip>
-                      <FilterChip active={prFilter === 'declined'} color="#ef4444" onClick={() => setPrFilter(prFilter === 'declined' ? null : 'declined')} n={items.filter((it) => matchesPrFilter(it, 'declined')).length} title="Tickets with a declined pull request">
-                        Declined
-                      </FilterChip>
-                      {taken.total > 0 && (
-                        <>
-                          <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
-                          <FilterChip active={takenFilter === 'any'} color={TAKEN_COLOR} onClick={() => { setTakenFilter(takenFilter === 'any' ? null : 'any'); setWorkFilter(null) }} n={taken.total} title="Tickets taken from you — un-assigned, given to someone else, called off, or your PR declined">
-                            <MoveIcon size={11} color={lift(takenFilter === 'any' ? TAKEN_COLOR : 'currentColor')} />
-                            Taken from you
+                    {(usefulTypes.length > 0 || taken.total > 0) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {usefulTypes.map(([t, n]) => (
+                          <FilterChip key={t} active={typ === t} color={typeMeta(t).color} onClick={() => setTyp(typ === t ? null : t)} n={n} title={`Only ${t} tickets`}>
+                            <TypeIcon type={t} color={lift(typ === t ? typeMeta(t).color : 'currentColor')} size={11} />
+                            {t}
                           </FilterChip>
-                          {takenFilter && (
-                            <>
-                              <FilterChip active={workFilter === 'worked'} color={WORK_COLOR} onClick={() => setWorkFilter(workFilter === 'worked' ? null : 'worked')} n={taken.worked} title="Taken from you AFTER you had worked on it — a pull request, time In Progress, comments or sub-tickets of yours">
-                                <CheckIcon size={11} color={lift(workFilter === 'worked' ? WORK_COLOR : 'currentColor')} />
-                                You worked on it
-                              </FilterChip>
-                              <FilterChip active={workFilter === 'none'} color={NO_WORK_COLOR} onClick={() => setWorkFilter(workFilter === 'none' ? null : 'none')} n={taken.none} title="Assigned to you but never worked on: no pull request, no comment of yours, never In Progress">
-                                No work of yours
-                              </FilterChip>
-                            </>
-                          )}
-                          {takenFilter &&
-                            TAKEN_ORDER.filter((r) => taken[r] > 0).map((r) => {
-                              const m = takenMeta(r)
-                              return (
-                                <FilterChip key={r} active={takenFilter === r} color={m.color} onClick={() => setTakenFilter(takenFilter === r ? 'any' : r)} n={taken[r]} title={m.hint}>
-                                  {m.short}
+                        ))}
+                        {/* Last on purpose: taken tickets are off by default, and the chips they open follow it at the end. */}
+                        {taken.total > 0 && (
+                          <>
+                            {usefulTypes.length > 0 && <Divider />}
+                            <FilterChip active={takenFilter === 'any'} color={TAKEN_COLOR} onClick={() => (showingTaken ? (setTakenFilter(null), setWorkFilter(null)) : showTakenRows())} n={taken.total} title={showingTaken ? 'Showing only the tickets taken from you. Click to go back to your completed tickets.' : 'Off by default: tickets taken from you (un-assigned, given to someone else, called off, or your PR declined) are not in this list. Click to list only them.'}>
+                              <MoveIcon size={11} color={lift(takenFilter === 'any' ? TAKEN_COLOR : 'currentColor')} />
+                              Taken from you
+                            </FilterChip>
+                            {takenFilter && (
+                              <>
+                                <FilterChip active={workFilter === 'worked'} color={WORK_COLOR} onClick={() => setWorkFilter(workFilter === 'worked' ? null : 'worked')} n={taken.worked} title="Taken from you AFTER you had worked on it — a pull request, time In Progress, comments or sub-tickets of yours">
+                                  <CheckIcon size={11} color={lift(workFilter === 'worked' ? WORK_COLOR : 'currentColor')} />
+                                  You worked on it
                                 </FilterChip>
-                              )
-                            })}
-                        </>
-                      )}
-                      <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
-                      {projects.map(([p, n]) => (
-                        <FilterChip key={p} active={proj === p} color={DONE} onClick={() => setProj(proj === p ? null : p)} n={n} title={`Only ${p} tickets`}>
-                          {p}
-                        </FilterChip>
-                      ))}
-                      <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
-                      {types.map(([t, n]) => (
-                        <FilterChip key={t} active={typ === t} color={typeMeta(t).color} onClick={() => setTyp(typ === t ? null : t)} n={n} title={`Only ${t} tickets`}>
-                          <TypeIcon type={t} color={lift(typ === t ? typeMeta(t).color : 'currentColor')} size={11} />
-                          {t}
-                        </FilterChip>
-                      ))}
-                    </div>
+                                <FilterChip active={workFilter === 'none'} color={NO_WORK_COLOR} onClick={() => setWorkFilter(workFilter === 'none' ? null : 'none')} n={taken.none} title="Assigned to you but never worked on: no pull request, no comment of yours, never In Progress">
+                                  No work of yours
+                                </FilterChip>
+                              </>
+                            )}
+                            {takenFilter &&
+                              TAKEN_ORDER.filter((r) => taken[r] > 0).map((r) => {
+                                const m = takenMeta(r)
+                                return (
+                                  <FilterChip key={r} active={takenFilter === r} color={m.color} onClick={() => setTakenFilter(takenFilter === r ? 'any' : r)} n={taken[r]} title={m.hint}>
+                                    {m.short}
+                                  </FilterChip>
+                                )
+                              })}
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Labels the fixed rail so the columns read as columns, not as scattered chips. */}
@@ -795,6 +824,11 @@ function FilterChip({ active, color, onClick, n, title, children }: { active: bo
       {n != null && <span className="tabular-nums opacity-60">{n}</span>}
     </button>
   )
+}
+
+/** The thin rule between chip groups. */
+function Divider() {
+  return <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden />
 }
 
 /** One figure in the summary panel — data, not a control: no frame of its own, no hover, a divider between figures. */

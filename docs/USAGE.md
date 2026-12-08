@@ -10,7 +10,7 @@ A tour of what's on screen and how to drive it.
 - **Stat chips** — one per column plus scope toggles. Click to filter; click again to clear.
 - **Board** — the kanban columns: To Do · Blocked · In Progress · In Review · QA · Done. Any empty column folds to a slim rail so the columns with cards get the width (it opens to a compact *Drop here* zone while you drag); QA has a separate **QA In Progress** space under it, in the same column, for tickets the QA team has picked up (like On Hold under Blocked, but you cannot drop on it).
 - **QA lane** — QA and QA In Progress are for QA tickets (raised by you or linked to your work — type QA/Test, a `QA` label, or a "QA:" title). A ticket of yours can't be dropped there, and a QA ticket can only go to QA · QA In Progress · Blocked · On Hold · Done. A QA ticket the QA team is working ("In validation", or a dev-style "In Progress" / "In Review") is shown as **QA In Progress** — never among the dev stages; one still To Do stays in To Do until you move it to QA.
-- **Move rules** — a ticket in **Done** is final: its card can't be dragged anywhere. Next Sprint takes only To Do, Blocked, QA and On Hold cards and releases them only to To Do. In Review needs a PR (a sub-ticket can use its parent's open PR) — except **Support** tickets, which are worked without one (`jira-intern/move_rules.json`); Done needs every PR merged or declined and a QA ticket raised. While you drag, a zone that won't take the card says why. For a PR / QA rule, hold **⌥ Option** while dropping to move it anyway (you confirm in the notification). Every move can be undone from its notification for 8 s. The **Rev / Done dots** on cards show ahead of time whether those moves would go through.
+- **Move rules** — a ticket in **Done** is final: its card can't be dragged anywhere. Next Sprint takes only To Do, Blocked, Ready for QA and On Hold cards and releases them only to To Do. In Review needs a PR (a sub-ticket can use its parent's open PR) — except **Support** tickets, which are worked without one (`jira-intern/move_rules.json`); Done needs every PR merged or declined and a QA ticket raised. While you drag, a zone that won't take the card says why. For a PR / QA rule, hold **⌥ Option** while dropping to move it anyway (the drop is the confirmation — no second question). Every move can be undone from its notification for 8 s. The **Rev / Done dots** on cards show ahead of time whether those moves would go through.
 - **On Hold** — its own small space under Blocked, in the same column: drop a card on it to put the ticket On Hold in Jira; held tickets are listed there. Blocked, On Hold and QA In Progress can each be switched off in Settings → Board sections — a switched-off section and its tickets are not shown at all.
 - **Demo mode** (Settings → Features) — swaps in a sample board to try drag-and-drop and the
   gates on. Nothing reaches Jira while it is on, and your real board returns when you turn it off.
@@ -200,11 +200,13 @@ Click a row for the full detail page.
 **Where to find them:** the board shows a **Taken from you** chip beside the gold Completed button (it appears once the
 archive has found any); click it to open Completed already filtered to them. Each such row has two pills — why it left
 you, and **You worked on it** (solid green) or **No work of yours** (hollow, dashed) — so you can tell a ticket you put
-work into from one you only held. **Taken from you** — tickets that were yours and were taken away are listed too, with a coloured strip under the row:
+work into from one you only held. **Taken from you** — tickets that were yours and were taken away are **not listed by
+default**: Completed shows only what you completed, and the subtitle says how many taken tickets are hidden. Turn on the
+**Taken from you** chip (last in the filter row; its own chips appear after it) to list them, each with a coloured strip under the row:
 the reason (called off, PR declined, back to the backlog, taken over mid-work, reassigned before you started, or you
 handed it back), who moved it and when, and the comment written then. Expand the row (or open it) for the full story,
-including what you had already done on it. The **Taken from you** tile or chip lists only these, then one chip per
-reason. They are never counted as done. A ticket handed to QA in the normal way is not "taken". Run **Update completed**
+including what you had already done on it. The **Taken from you** chip lists only these, then one chip per
+reason; turning the chip off (or **All**) hides them again. They are never counted as done. A ticket handed to QA in the normal way is not "taken". Run **Update completed**
 once to fill these in.
 
 ## Keyboard

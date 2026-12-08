@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from _jira import REQUIRED_APPROVALS, bb_get, iso, jira_get
+from _jira import REQUIRED_APPROVALS, bb_get, iso, jira_get, search_jira
 
 _PR_URL_RE = re.compile(r"/projects/([^/]+)/repos/([^/]+)/pull-requests/(\d+)")
 
@@ -33,10 +33,7 @@ def resolve_issue_ids(keys):
     for i in range(0, len(keys), 100):
         chunk = keys[i : i + 100]
         try:
-            q = urllib.parse.urlencode(
-                {"jql": "key in (" + ",".join(chunk) + ")", "maxResults": 100, "fields": "summary"}
-            )
-            for issue in jira_get("/rest/api/2/search?" + q, timeout=90).get("issues", []):
+            for issue in search_jira("key in (" + ",".join(chunk) + ")", fields="summary"):
                 ids[issue["key"]] = issue["id"]
         except Exception as e:
             # Degrade: these keys get no dev info this run (callers keep their cached PRs).

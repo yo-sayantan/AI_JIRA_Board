@@ -106,5 +106,48 @@ class DayStamp(unittest.TestCase):
             self.assertEqual(stamp, datetime.now(ZoneInfo(zone)).strftime("%Y-%m-%d"), zone)
 
 
+class JiraCloud(unittest.TestCase):
+    """The Atlassian Cloud key + a *.atlassian.net site send Jira to Cloud (Confluence at its /wiki)."""
+
+    KEY = {"ATLASSIAN_EMAIL": "me@acme.test", "ATLASSIAN_TOKEN": "atl-token"}
+
+    def cloud(self, env, override=None, secrets=""):
+        with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as f:
+            f.write(secrets)
+        self.addCleanup(os.unlink, f.name)
+        base = {"ATLASSIAN_EMAIL": "", "ATLASSIAN_TOKEN": "", "ATLASSIAN_SITE_URL": "", "JIRA_URL": "", "CONFLUENCE_URL": "", "JB_SECRETS_FILE": f.name}
+        with _Override(override or {"endpoints": {"jiraBase": "https://jira.corp.test", "confluenceBase": "https://wiki.corp.test"}}), \
+                mock.patch.dict(os.environ, {**base, **env}):
+            return _config.jira_cloud(str(INTERN)), _config.endpoints(str(INTERN))
+
+    def test_the_site_url_picks_cloud_over_on_prem(self):
+        cloud, ep = self.cloud({**self.KEY, "ATLASSIAN_SITE_URL": "https://acme.atlassian.net/", "JIRA_URL": "https://jira.corp.test"})
+        self.assertEqual(cloud, ("https://acme.atlassian.net", "me@acme.test", "atl-token"))
+        self.assertEqual(ep[:2], ("https://acme.atlassian.net", "https://acme.atlassian.net/wiki"))
+
+    def test_the_token_site_is_not_a_jira_site(self):
+        cloud, ep = self.cloud({**self.KEY, "ATLASSIAN_SITE_URL": "https://id.atlassian.com/"})
+        self.assertIsNone(cloud)
+        self.assertEqual(ep[:2], ("https://jira.corp.test", "https://wiki.corp.test"))
+
+    def test_a_cloud_jira_url_is_enough(self):
+        cloud, _ = self.cloud({**self.KEY, "JIRA_URL": "https://acme.atlassian.net"})
+        self.assertEqual(cloud[0], "https://acme.atlassian.net")
+
+    def test_no_email_means_no_cloud(self):
+        cloud, _ = self.cloud({"ATLASSIAN_TOKEN": "atl-token", "ATLASSIAN_SITE_URL": "https://acme.atlassian.net"})
+        self.assertIsNone(cloud)
+
+    def test_the_secrets_file_counts(self):
+        cloud, _ = self.cloud({}, secrets="ATLASSIAN_EMAIL=me@acme.test\nATLASSIAN_TOKEN=t\nATLASSIAN_SITE_URL=https://acme.atlassian.net\n")
+        self.assertEqual(cloud, ("https://acme.atlassian.net", "me@acme.test", "t"))
+
+    def test_the_test_runner_never_reads_the_real_secrets_file(self):
+        with mock.patch.dict(os.environ, {"ATLASSIAN_EMAIL": "", "ATLASSIAN_TOKEN": "", "ATLASSIAN_SITE_URL": ""}):
+            os.environ.pop("JB_SECRETS_FILE", None)
+            with mock.patch.object(_config, "load_secrets", side_effect=AssertionError("read the real file")):
+                self.assertIsNone(_config.jira_cloud(str(INTERN)))
+
+
 if __name__ == "__main__":
     unittest.main()

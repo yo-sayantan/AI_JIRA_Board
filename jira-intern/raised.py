@@ -19,15 +19,20 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _jira import (  # noqa: E402
+    CLOUD,
     JIRA_BASE,
     build_update_log,
     changelog_done_date,
+    custom,
+    field_ids,
     is_excluded,
+    is_subtask,
     iso,
     issue_links,
     jira_get,
     light_html,
     person_fmt,
+    search_jira,
     status_column,
     story_points,
     wiki_to_html,
@@ -40,11 +45,16 @@ PAGE = 100
 
 # No comment bodies and no subtasks here; issuelinks ARE fetched — "which ticket was this
 # raised from / related to" is part of the view's contract.
-RAISED_FIELDS = (
+RAISED_BASE_FIELDS = (
     "summary,status,issuetype,priority,updated,created,resolutiondate,assignee,reporter,"
-    "labels,components,fixVersions,description,parent,issuelinks,"
-    "customfield_10402,customfield_57402,customfield_10404,customfield_10405"
+    "labels,components,fixVersions,description,parent,issuelinks"
 )
+
+
+def raised_fields():
+    ids = field_ids()
+    wanted = [*ids["storyPoints"], ids["sprint"], ids["epicLink"]]
+    return ",".join([RAISED_BASE_FIELDS, *dict.fromkeys(i for i in wanted if i)])
 
 
 def assignee_history(changelog):
@@ -68,14 +78,14 @@ def build_raised_row(issue):
     column = status_column(status)
 
     # Lineage: epic link if set, else parent — same precedence as the board's build_ticket.
-    epic_key = f.get("customfield_10405")
+    epic_key = custom(f, "epicLink")
     parent = f.get("parent")
     epic = None
     if epic_key:
         epic = {"key": epic_key, "url": f"{JIRA_BASE}/browse/{epic_key}", "relation": "epic (parent)"}
     elif parent:
         pk = parent.get("key")
-        epic = {"key": pk, "url": f"{JIRA_BASE}/browse/{pk}", "relation": "parent"}
+        epic = {"key": pk, "url": f"{JIRA_BASE}/browse/{pk}", "relation": "parent" if is_subtask(f) else "epic (parent)"}
 
     row = {
         "key": key,
@@ -103,16 +113,21 @@ def build_raised_row(issue):
         "assigneeLog": assignee_history(issue.get("changelog")),
         "updateLog": build_update_log(key, f.get("created"), status, f.get("resolutiondate"), issue.get("changelog")),
     }
-    apply_sprint(row, f.get("customfield_10404"))
+    apply_sprint(row, custom(f, "sprint"))
     return row
 
 
 def _search_parallel(jql):
     """Paginated search with every page after the first fetched CONCURRENTLY — the same
     batched parallelism the daily fetch and the archive use, applied to the one place the
-    raised refresh spends wall-clock. Page 1 reveals the total; the rest fan out."""
+    raised refresh spends wall-clock. Page 1 reveals the total; the rest fan out. Jira Cloud has no
+    startAt paging (token pages, no total), so there the pages come one after another."""
+    fields = raised_fields()
+    if CLOUD:
+        return search_jira(jql, fields=fields, expand="changelog")
+
     def page(start):
-        params = {"jql": jql, "startAt": start, "maxResults": PAGE, "fields": RAISED_FIELDS, "expand": "changelog"}
+        params = {"jql": jql, "startAt": start, "maxResults": PAGE, "fields": fields, "expand": "changelog"}
         return jira_get("/rest/api/2/search?" + urllib.parse.urlencode(params))
 
     first = page(0)
@@ -149,8 +164,9 @@ def fetch_raised(prior_rows):
     rows, seen = [], set()
     for i in issues:
         key = i.get("key")
-        # Belt and braces: some setups type sub-tasks oddly, so also drop anything parented.
-        if not key or key in seen or is_excluded(key) or (i["fields"].get("parent") or {}).get("key"):
+        # Belt and braces: some setups type sub-tasks oddly, so also drop anything parented — as a sub-task
+        # (on Cloud a story's parent is its epic, and that story is still raised work).
+        if not key or key in seen or is_excluded(key) or is_subtask(i["fields"]):
             continue
         seen.add(key)
         row = build_raised_row(i)

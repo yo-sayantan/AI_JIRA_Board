@@ -38,7 +38,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from _jira import jira_get, jira_post, load_env, status_column  # noqa: E402
+from _jira import is_subtask, jira_get, jira_post, load_env, status_column, subtask_parent  # noqa: E402
 from qa_rules import QA_LABEL, is_qa_ticket  # noqa: E402,F401  (re-exported: the board's QA test, one copy)
 
 # The drag-and-drop targets. ONE list, shared with the server (server/jobs.mjs) and the board
@@ -65,9 +65,9 @@ PREFERRED = {
 _QA_READY = ("qa", "ready for qa", "ready4qa", "awaiting qa", "qa ready", "ready for testing", "ready for test", "to test", "to be tested")
 _QA_WAITING_WORDS = {"ready", "awaiting", "pending", "queued", "moved", "handed", "for"}
 QA_LANE = ("qa", "qaip", "blocked", "hold", "done", "next")
-LANE_NAMES = "QA, QA In Progress, Blocked, On Hold, Next Sprint or Done"
+LANE_NAMES = "Ready for QA, QA In Progress, Blocked, On Hold, Next Sprint or Done"
 NEXT_FROM = ("todo", "blocked", "qa", "hold")
-LABELS = {"todo": "To Do", "blocked": "Blocked", "hold": "On Hold", "prog": "In Progress", "rev": "In Review", "qa": "QA", "qaip": "QA In Progress", "done": "Done", "next": "Next Sprint"}
+LABELS = {"todo": "To Do", "blocked": "Blocked", "hold": "On Hold", "prog": "In Progress", "rev": "In Review", "qa": "Ready for QA", "qaip": "QA In Progress", "done": "Done", "next": "Next Sprint"}
 
 
 def is_qa_in_progress(status):
@@ -89,7 +89,7 @@ def lane_blocker(current_column, target, qa_ticket, in_next=False, qa_in_progres
     if target == "next":
         here = "qaip" if current_column == "qa" and qa_in_progress else current_column
         if here not in NEXT_FROM:
-            return f"Only To Do, Blocked, QA and On Hold tickets can be moved to Next Sprint — not ones in {LABELS[here]}."
+            return f"Only To Do, Blocked, Ready for QA and On Hold tickets can be moved to Next Sprint — not ones in {LABELS[here]}."
         return None
     in_lane = current_column == "qa" or qa_ticket
     if target in ("qa", "qaip") and not in_lane:
@@ -331,8 +331,8 @@ def move(key, target, mode="normal"):
         # A QA ticket is someone else's test: no PR or QA ticket of its own to wait for. A Next Sprint hop only
         # reassigns the sprint — no PR or QA gate.
         if mode == "normal" and not (qa_ticket or here == "qa" or in_next or target == "next"):
-            parent = fields.get("parent") or None
-            is_sub = bool(parent) or bool((fields.get("issuetype") or {}).get("subtask"))
+            parent = subtask_parent(fields)
+            is_sub = is_subtask(fields)
             parent_prs, parent_qa = parent_facts(parent) if is_sub and target in ("rev", "done") else (None, None)
             blocker, warnings = evaluate(target, live_prs(issue["id"], key, parent), qa_issues_of(fields), is_sub, parent_prs, parent_qa, pr_optional((fields.get("issuetype") or {}).get("name")))
             if blocker:

@@ -5,6 +5,39 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **Linked tickets show their current status.** A link stores the linked ticket's status from when the ticket holding it
+  was last fetched, and Jira does not bump a ticket when a linked one moves. So a story untouched for days went on listing
+  its linked task as "To Do" after the task had started. When the board loads the dump (`data.ts::withCurrentLinks`),
+  each link to a ticket the dump also has as a board card, nested sub-task or Raised row takes that row's status, in the
+  drawer, Raised and the move rules. Links to tickets the dump does not have keep the stored status.
+- **⌥-drop moves at once.** Holding ⌥ while dropping on a PR / QA gate now moves the ticket straight away (`mode:
+  'force'`), with Undo in the notification. The second "Move … anyway?" notification is gone. A drop without ⌥ still
+  refuses with a *Move anyway* button, and the lane is still never forcible.
+- **Parents and sub-tickets sit together.** In every column and space, a parent and its sub-tickets are grouped, with the
+  parent first and its sub-tickets right under it (`boardView.ts::groupFamilies`). The family sits where its highest card
+  would, so it is never split around other cards. Sub-tickets whose parent is in another column (or not on the board) still
+  group together, under a one-line "↳ Sub-tickets of KEY" caption. The sub-tickets sit a step in, on a faint rail in the
+  lane's colour (`board/CardList.tsx`). Each family is one wrapper that moves and leaves like a card, so a card never
+  remounts when a sub-ticket joins or leaves its parent's column.
+- **Completed lists completed tickets only.** Tickets taken from you are hidden by default and the subtitle says
+  "N taken from you (hidden)". The **Taken from you** chip, off by default and last in the filter row, switches the list to just them; the
+  chips it opens follow it at the end. Chip counts
+  and "N of M" count the list you are looking at.
+- **A tighter Completed filter bar.** Search, the Merged / Declined PR chips, the project chips and the view buttons share
+  one row; issue types and Taken from you sit in the second. "With a PR" is gone (it duplicated Merged), and a chip that
+  matches no row or every row is not drawn unless selected.
+- **The QA lane is "Ready for QA", like the Jira board.** The lane's own space (QA tickets waiting to be tested) is now
+  titled **Ready for QA**, beside **QA In Progress**, in the lane title, rail, drop zones, move notices and the refusals
+  `transition.py` sends back (`columns.ts` label, `LANE_NAMES` / `LABELS` on both sides). Drops still go to Jira's
+  "Ready for QA" and "QA In Progress" statuses first.
+- **Jira on Atlassian Cloud.** With the Atlassian Cloud key (`ATLASSIAN_TOKEN` + `ATLASSIAN_EMAIL`) and a `*.atlassian.net`
+  site (`ATLASSIAN_SITE_URL`, else a Cloud `JIRA_URL` / `endpoints.jiraBase`), every fetch, refresh and move talks to Jira
+  Cloud with Basic auth instead of the on-prem Jira, and Confluence links are recognised at the site's `/wiki`. Searches use
+  `/rest/api/2/search/jql` with `nextPageToken` (Cloud answers the old `/search` with 410 Gone). Sprint, epic link, story
+  points and acceptance criteria are read through the site's own field ids, looked up once per run (`_jira.field_ids`).
+  On Cloud a story's `parent` is its epic, so only a real sub-task (`issuetype.subtask`) nests under a parent, is judged
+  against a parent's code, or is left out of Raised by me (`_jira.is_subtask` / `subtask_parent`) — a QA sub-task created on
+  Cloud now shows under its story and as its own card. Without the Cloud key the on-prem path is unchanged.
 - **A refresh marks the card it just changed.** A dot in the card's column colour, with one soft ring, appears beside the key of a ticket whose update changed, including one that moved to another lane. It goes after 4 seconds and never shows on the first load.
 - **Lanes wear their own colour.** Each lane title is a ribbon in that lane's colour with a filled gradient count, the lane washes in its colour from the top, and the sprint progress bar is a gradient. Glass, the gold Completed pill, card colours and the hover lift stay.
 - **Coloured labels clear AA in light and dark.** Coloured text goes through `readable()` — the colour mixed toward the ink just far enough in the light theme, unchanged in dark. A filled badge goes through `fillFor()`: a strong colour a touch deeper with white text, a bright one kept bright with near-black text. The muted grey is `#5f6b82`. Refresh and Save keep their colours a step deeper.
