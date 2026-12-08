@@ -27,7 +27,7 @@ import rules from '../../jira-intern/move_rules.json'
 const QA_LANE: ReadonlySet<MoveTarget> = new Set<MoveTarget>(['qa', 'qaip', 'blocked', 'hold', 'done', 'next'])
 /** Where a ticket must be sitting to be moved into Next Sprint. */
 const NEXT_FROM: ReadonlySet<MoveTarget> = new Set<MoveTarget>(['todo', 'blocked', 'qa', 'hold'])
-const LANE_NAMES = 'QA, QA In Progress, Blocked, On Hold, Next Sprint or Done'
+const LANE_NAMES = 'Ready for QA, QA In Progress, Blocked, On Hold, Next Sprint or Done'
 
 /** Issue types that need no pull request to reach In Review (jira-intern/move_rules.json, shared with the server). */
 export const isPrOptional = (type: string | null | undefined): boolean =>
@@ -102,7 +102,7 @@ export function laneBlocker(t: LaneTicket, to: MoveTarget, now: number = Date.no
   // Next Sprint is a one-way street in and out: nothing but To Do leaves it, and only four places enter it.
   if (from === 'next') return to === 'todo' ? null : `A Next Sprint ticket can only be moved back to To Do — not to ${targetLabel(to)}.`
   if (to === 'next') {
-    return NEXT_FROM.has(from) ? null : `Only To Do, Blocked, QA and On Hold tickets can be moved to Next Sprint — not ones in ${targetLabel(from)}.`
+    return NEXT_FROM.has(from) ? null : `Only To Do, Blocked, Ready for QA and On Hold tickets can be moved to Next Sprint — not ones in ${targetLabel(from)}.`
   }
   const qa = inQaLane(t)
   if ((to === 'qa' || to === 'qaip') && !qa) return `Only QA tickets can be moved to ${targetLabel(to)} — this ticket is not one.`

@@ -359,3 +359,55 @@ class QaTicketLane(unittest.TestCase):
     def test_a_qa_subtask_not_started_or_finished_keeps_its_column(self):
         self.assertEqual(self.sub("QA: verify the flow", status="To Do")["column"], "todo")
         self.assertEqual(self.sub("QA: verify the flow", status="Done")["column"], "done")
+
+
+def _cloud_issue(key, type_name, subtask, parent=None):
+    fields = {"summary": key, "status": {"name": "To Do"}, "issuetype": {"name": type_name, "subtask": subtask},
+              "created": CREATED, "updated": CREATED, "labels": []}
+    if parent:
+        fields["parent"] = {"key": parent, "id": "9", "fields": {"summary": "P"}}
+    return {"key": key, "id": key[-1], "fields": fields}
+
+
+class CloudParents(unittest.TestCase):
+    """On Jira Cloud a story's `parent` is its epic: it stays a ticket of its own, raised and on the board,
+    and only real sub-tasks nest under a parent."""
+
+    def test_a_story_under_an_epic_is_not_a_subticket(self):
+        story = _cloud_issue("PROJ-5", "Story", False, parent="PROJ-1")
+        with mock.patch.object(daily_fetch, "DEV", {}), mock.patch.object(daily_fetch, "BB_OK", False), \
+                mock.patch.object(daily_fetch, "comments_for", return_value=([], 0, None)):
+            ticket = daily_fetch.build_ticket(story, None, None)
+        self.assertIsNone(ticket["parentKey"])
+        self.assertEqual(ticket["epic"]["relation"], "epic (parent)")
+
+    def test_a_subtask_still_names_its_parent(self):
+        sub = _cloud_issue("PROJ-6", "Sub-Task", True, parent="PROJ-5")
+        with mock.patch.object(daily_fetch, "DEV", {}), mock.patch.object(daily_fetch, "BB_OK", False), \
+                mock.patch.object(daily_fetch, "comments_for", return_value=([], 0, None)):
+            ticket = daily_fetch.build_ticket(sub, None, None)
+        self.assertEqual(ticket["parentKey"], "PROJ-5")
+
+    def test_a_card_from_another_jira_is_rebuilt_even_when_unchanged(self):
+        issue = _cloud_issue("PROJ-5", "Story", False)
+        state = {"status": "To Do", "last_update": daily_fetch.iso(CREATED)}
+        here = {"key": "PROJ-5", "title": "old", "url": f"{daily_fetch.JIRA_BASE}/browse/PROJ-5"}
+        elsewhere = {**here, "url": "https://old-jira.corp.test/browse/PROJ-5"}
+        with mock.patch.object(daily_fetch, "DEV", {}), mock.patch.object(daily_fetch, "BB_OK", False), \
+                mock.patch.object(daily_fetch, "refresh_prs_only", lambda t, k: t), \
+                mock.patch.object(daily_fetch, "comments_for", return_value=([], 0, None)) as full:
+            self.assertEqual(daily_fetch.build_ticket(issue, here, state)["title"], "old")  # fast path
+            full.assert_not_called()
+            rebuilt = daily_fetch.build_ticket(issue, elsewhere, state)
+        full.assert_called_once()
+        self.assertEqual(rebuilt["url"], f"{daily_fetch.JIRA_BASE}/browse/PROJ-5")
+
+    def test_raised_keeps_the_story_and_drops_the_subtask(self):
+        import raised
+
+        issues = [_cloud_issue("PROJ-5", "Story", False, parent="PROJ-1"), _cloud_issue("PROJ-6", "Sub-Task", True, parent="PROJ-5")]
+        with mock.patch.object(raised, "_search_parallel", return_value=issues):
+            rows, ok = raised.fetch_raised([])
+        self.assertTrue(ok)
+        self.assertEqual([r["key"] for r in rows], ["PROJ-5"])
+        self.assertEqual(rows[0]["epic"], {"key": "PROJ-1", "url": f"{raised.JIRA_BASE}/browse/PROJ-1", "relation": "epic (parent)"})

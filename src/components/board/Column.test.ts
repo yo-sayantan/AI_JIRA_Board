@@ -104,7 +104,7 @@ describe('Column — empty columns and the On Hold space', () => {
     const testing = { key: 'Q-2', title: 'Testing', status: 'QA In Progress', column: 'qa' as const }
     const onMove = vi.fn()
     const s = render({ meta: COLUMN_META.qa, tickets: [waiting, testing], onMove })
-    expect(s.getAttribute('aria-label')).toBe('QA · 1 · QA In Progress · 1')
+    expect(s.getAttribute('aria-label')).toBe('Ready for QA · 1 · QA In Progress · 1')
     const groups = [...s.querySelectorAll('[role=group]')]
     expect(groups).toHaveLength(1)
     expect(groups[0].getAttribute('aria-label')).toBe('QA In Progress · 1')
@@ -115,7 +115,7 @@ describe('Column — empty columns and the On Hold space', () => {
   })
 
   it('an empty QA folds to a rail that names both spaces; with only picked-up cards it stays open', () => {
-    expect(render({ meta: COLUMN_META.qa }).getAttribute('aria-label')).toBe('QA and QA In Progress — empty')
+    expect(render({ meta: COLUMN_META.qa }).getAttribute('aria-label')).toBe('Ready for QA and QA In Progress — empty')
     act(() => root!.unmount())
     const testing = { key: 'Q-2', title: 'Testing', status: 'QA In Progress', column: 'qa' as const }
     const s = render({ meta: COLUMN_META.qa, tickets: [testing] })
@@ -138,9 +138,9 @@ describe('Column — empty columns and the On Hold space', () => {
     const waiting = { key: 'Q-1', title: 'Waiting', status: 'Ready for QA', column: 'qa' as const }
     const s = render({ meta: COLUMN_META.qa, tickets: [waiting], showQaInProgress: false })
     expect(s.querySelector('[role=group]')).toBeNull()
-    expect(s.getAttribute('aria-label')).toBe('QA · 1')
+    expect(s.getAttribute('aria-label')).toBe('Ready for QA · 1')
     act(() => root!.unmount())
-    expect(render({ meta: COLUMN_META.qa, showQaInProgress: false }).getAttribute('aria-label')).toBe('QA — empty')
+    expect(render({ meta: COLUMN_META.qa, showQaInProgress: false }).getAttribute('aria-label')).toBe('Ready for QA — empty')
   })
 
   it('Blocked off but On Hold on: the column is just On Hold — its name, its target, no Blocked box', () => {

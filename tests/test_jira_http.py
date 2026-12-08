@@ -298,5 +298,94 @@ class CaBundle(unittest.TestCase):
         self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
 
 
+CLOUD = ("https://acme.atlassian.net", "me@acme.test", "atl-token")
+CLOUD_FIELDS = [
+    {"id": "customfield_10020", "name": "Sprint", "schema": {"custom": "com.pyxis.greenhopper.jira:gh-sprint"}},
+    {"id": "customfield_11259", "name": "Sprint (BIS)", "schema": {"custom": "com.atlassian.jira.plugin.system.customfieldtypes:textfield"}},
+    {"id": "customfield_10014", "name": "Epic Link", "schema": {"custom": "com.pyxis.greenhopper.jira:gh-epic-link"}},
+    {"id": "customfield_10016", "name": "Story point estimate", "schema": {"custom": "com.pyxis.greenhopper.jira:jsw-story-points"}},
+    {"id": "customfield_10040", "name": "Story Points", "schema": {"custom": "com.atlassian.jira.plugin.system.customfieldtypes:float"}},
+    {"id": "customfield_10976", "name": "Acceptance Criteria", "schema": {}},
+    {"id": "customfield_13114", "name": "Acceptance Criteria-Requirements", "schema": {}},
+]
+
+
+class JiraCloud(unittest.TestCase):
+    """Jira on Atlassian Cloud: Basic auth with the Atlassian key, /search/jql token paging (the old /search is
+    410 Gone there), custom field ids read from the site, and a parent that may be an epic."""
+
+    def setUp(self):
+        for name, value in (("CLOUD", CLOUD), ("_FIELD_IDS", None)):
+            patcher = mock.patch.object(_jira, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_cloud_signs_in_with_email_and_token(self):
+        self.assertEqual(_jira.jira_auth(), "Basic bWVAYWNtZS50ZXN0OmF0bC10b2tlbg==")
+        self.assertTrue(_jira.jira_configured())
+
+    def test_data_center_keeps_its_bearer_pat(self):
+        with mock.patch.object(_jira, "CLOUD", None), mock.patch.dict(os.environ, {"JIRA_PERSONAL_TOKEN": "pat"}):
+            self.assertEqual(_jira.jira_auth(), "Bearer pat")
+        with mock.patch.object(_jira, "CLOUD", None), mock.patch.dict(os.environ, {"JIRA_PERSONAL_TOKEN": ""}):
+            self.assertFalse(_jira.jira_configured())
+
+    def test_search_pages_with_next_page_token(self):
+        pages = [
+            {"issues": [{"key": "A-1"}, {"key": "A-2"}], "nextPageToken": "t2", "isLast": False},
+            {"issues": [{"key": "A-2"}, {"key": "A-3"}], "isLast": True},
+        ]
+        with mock.patch.object(_jira, "jira_get", side_effect=pages) as get:
+            issues = _jira.search_jira("project = A", fields="summary", expand="changelog")
+        self.assertEqual([i["key"] for i in issues], ["A-1", "A-2", "A-3"])
+        paths = [c.args[0] for c in get.call_args_list]
+        self.assertTrue(all(p.startswith("/rest/api/2/search/jql?") for p in paths))
+        second = urllib.parse.parse_qs(paths[1].split("?", 1)[1])
+        self.assertEqual((second["nextPageToken"], second["expand"]), (["t2"], ["changelog"]))
+
+    def test_a_page_without_a_token_ends_the_search(self):
+        with mock.patch.object(_jira, "jira_get", side_effect=[{"issues": [{"key": "A-1"}], "isLast": False}]) as get:
+            self.assertEqual([i["key"] for i in _jira.search_jira("x", fields="summary")], ["A-1"])
+        self.assertEqual(get.call_count, 1)
+
+    def test_field_ids_come_from_the_site(self):
+        ids = _jira.pick_cloud_field_ids(CLOUD_FIELDS)
+        self.assertEqual(ids, {
+            "storyPoints": ("customfield_10040", "customfield_10016"),
+            "sprint": "customfield_10020",
+            "epicLink": "customfield_10014",
+            "acceptanceCriteria": "customfield_10976",
+        })
+
+    def test_an_unreadable_field_list_falls_back_to_the_usual_cloud_ids(self):
+        with mock.patch.object(_jira, "jira_get", side_effect=RuntimeError("down")):
+            self.assertEqual(_jira.field_ids(), _jira.CLOUD_DEFAULT_FIELD_IDS)
+
+    def test_fields_read_through_the_site_ids(self):
+        with mock.patch.object(_jira, "jira_get", return_value=CLOUD_FIELDS) as get:
+            fields = {"customfield_10040": 5.0, "customfield_10014": "A-9", "customfield_10020": [{"name": "S1"}]}
+            self.assertEqual(_jira.story_points(fields), 5)
+            self.assertEqual(_jira.story_points({"customfield_10016": 3}), 3)
+            self.assertEqual(_jira.custom(fields, "epicLink"), "A-9")
+            self.assertEqual(_jira.custom(fields, "sprint"), [{"name": "S1"}])
+            self.assertIn("customfield_10976", _jira.issue_fields().split(","))
+        get.assert_called_once()  # looked up once, then cached
+
+    def test_a_storys_epic_parent_does_not_make_it_a_subtask(self):
+        story = {"issuetype": {"name": "Story", "subtask": False}, "parent": {"key": "A-1"}}
+        sub = {"issuetype": {"name": "Sub-Task", "subtask": True}, "parent": {"key": "A-2"}}
+        self.assertFalse(_jira.is_subtask(story))
+        self.assertIsNone(_jira.subtask_parent(story))
+        self.assertEqual(_jira.subtask_parent(sub), {"key": "A-2"})
+
+    def test_without_the_type_flag_a_parent_still_means_subtask(self):
+        self.assertTrue(_jira.is_subtask({"issuetype": {"name": "Sub-task"}, "parent": {"key": "A-1"}}))
+        self.assertFalse(_jira.is_subtask({"issuetype": {"name": "Story"}}))
+
+    def test_a_cloud_person_has_no_empty_id(self):
+        self.assertEqual(_jira.person_fmt({"displayName": "Doe, Sam", "accountId": "712020:x"}), "Doe, Sam")
+        self.assertEqual(_jira.person_fmt({"displayName": "Sam", "name": "c1"}), "Sam (C1)")
+
+
 if __name__ == "__main__":
     unittest.main()

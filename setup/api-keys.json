@@ -39,8 +39,8 @@
       "required": false,
       "why": "One token for Atlassian Cloud",
       "usedBy": [
-        "Bitbucket (when no HTTP access token is set)",
-        "Jira · Confluence · Bitbucket Cloud (coming)"
+        "Jira Cloud: every fetch, refresh and move",
+        "Bitbucket (when no HTTP access token is set)"
       ],
       "getIt": "id.atlassian.com → Security → API tokens → Create API token",
       "keys": [
@@ -52,19 +52,17 @@
           "env": "ATLASSIAN_EMAIL",
           "label": "Account email",
           "kind": "email",
-          "planned": true,
           "hint": "Cloud API calls sign in with this email plus the token."
         },
         {
           "env": "ATLASSIAN_SITE_URL",
           "label": "Site URL",
           "kind": "url",
-          "planned": true,
           "optional": true,
           "hint": "Your Cloud site, e.g. https://your-org.atlassian.net — not id.atlassian.com (that is where tokens are made)."
         }
       ],
-      "details": "One API token for Jira, Confluence and Bitbucket on Atlassian Cloud, as they move off on-prem.",
+      "details": "With the token, the email and a Cloud site URL, the board reads and moves your tickets on Jira Cloud instead of the on-prem Jira (the Jira token is then not used). Confluence links are read from the same site's /wiki.",
       "group": "atlassian"
     },
     {

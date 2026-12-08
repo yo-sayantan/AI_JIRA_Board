@@ -61,7 +61,7 @@ export const BOARD_COLUMNS: ColumnMeta[] = [
   },
   {
     key: 'qa',
-    label: 'QA',
+    label: 'Ready for QA',
     accent: '#6aa9a1',
     emoji: '🧪',
     slim: true,

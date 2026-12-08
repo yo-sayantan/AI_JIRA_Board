@@ -103,7 +103,7 @@ export const FEATURES = [
     label: 'Next Sprint section',
     hint: 'The sprint that has not started, at the end of To Do',
     detail:
-      'Gives the To Do column a second space at its end — a separate header and box, like QA In Progress under QA — holding the tickets in a dated future sprint or the READY / REFINEMENT bucket, so upcoming work stays visible without mixing into this sprint\'s To Do. Drop To Do, Blocked, QA or On Hold cards on it to queue them (Jira: nearest future sprint); from it they can only go back to To Do. Off hides those tickets entirely.',
+      'Gives the To Do column a second space at its end — a separate header and box, like QA In Progress under QA — holding the tickets in a dated future sprint or the READY / REFINEMENT bucket, so upcoming work stays visible without mixing into this sprint\'s To Do. Drop To Do, Blocked, Ready for QA or On Hold cards on it to queue them (Jira: nearest future sprint); from it they can only go back to To Do. Off hides those tickets entirely.',
   },
   {
     key: 'completedArchive',
@@ -158,7 +158,7 @@ export const FEATURES = [
     label: 'Drag to change status',
     hint: 'Drop a card in another column to move it in Jira',
     detail:
-      'Drag a card to another column and the ticket is transitioned in Jira in the background. QA and QA In Progress take only QA tickets, and a QA ticket moves only among QA, QA In Progress, Blocked, On Hold and Done. In Review needs a pull request (a sub-ticket may use its parent\'s open one); Done needs every PR merged or declined and a QA ticket raised. A refused zone says why while you drag; hold ⌥ while dropping to move anyway, past a PR / QA rule. Every move can be undone from its notification for a few seconds. Needs the local server.',
+      'Drag a card to another column and the ticket is transitioned in Jira in the background. Ready for QA and QA In Progress take only QA tickets, and a QA ticket moves only among Ready for QA, QA In Progress, Blocked, On Hold and Done. In Review needs a pull request (a sub-ticket may use its parent\'s open one); Done needs every PR merged or declined and a QA ticket raised. A refused zone says why while you drag; hold ⌥ while dropping to move anyway, past a PR / QA rule. Every move can be undone from its notification for a few seconds. Needs the local server.',
   },
   {
     key: 'moveReadiness',

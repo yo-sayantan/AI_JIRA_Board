@@ -307,7 +307,7 @@ class NextSprint(unittest.TestCase):
         for column in ("todo", "blocked", "hold", "qa"):
             self.assertIsNone(lane_blocker(column, "next", qa_ticket=False), column)
         for column in ("prog", "rev"):
-            self.assertIn("Only To Do, Blocked, QA and On Hold", lane_blocker(column, "next", qa_ticket=False), column)
+            self.assertIn("Only To Do, Blocked, Ready for QA and On Hold", lane_blocker(column, "next", qa_ticket=False), column)
 
     def test_qa_in_progress_may_not_enter(self):
         self.assertIn("not ones in QA In Progress", lane_blocker("qa", "next", qa_ticket=True, qa_in_progress=True))

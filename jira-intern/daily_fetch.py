@@ -23,7 +23,6 @@ from _jira import (  # noqa: E402
     BITBUCKET_BASE,
     CONFLUENCE_BASE,
     EXCLUDE_PROJECTS,
-    FIELDS,
     ISSUE_KEY_RE,
     JIRA_BASE,
     REQUIRED_APPROVALS,
@@ -31,9 +30,13 @@ from _jira import (  # noqa: E402
     build_update_log,
     changelog_done_date,
     comments_for,
+    custom,
     is_excluded,
+    is_subtask,
     iso,
+    issue_fields,
     issue_links,
+    jira_configured,
     jira_get,
     light_html,
     load_env,
@@ -41,6 +44,7 @@ from _jira import (  # noqa: E402
     search_jira,
     status_column,
     story_points,
+    subtask_parent,
     wiki_to_html,
 )
 from _jira import bb_get as _bb_get  # noqa: E402
@@ -51,8 +55,9 @@ from qa_rules import is_qa_ticket, qa_column  # noqa: E402
 from raised import build_raised_row, fetch_raised  # noqa: E402
 
 INTERN = os.path.dirname(os.path.abspath(__file__))
-# Host-only form, used to recognise Confluence links among a ticket's remote links.
-CONFLUENCE_HOST = CONFLUENCE_BASE.split("://")[-1].split("/")[0] if CONFLUENCE_BASE else ""
+# Recognises Confluence links among a ticket's remote links. Host plus path: on Cloud, Confluence is
+# <site>/wiki and Jira links share the host.
+CONFLUENCE_HOST = CONFLUENCE_BASE.split("://")[-1].rstrip("/") if CONFLUENCE_BASE else ""
 _ME = identity(INTERN)
 USER = {"name": _ME["name"], "accountId": _ME["accountId"], "jiraBase": JIRA_BASE}
 MY_ACCOUNT = _ME["accountId"].upper()
@@ -573,7 +578,7 @@ def build_basic_subtask(si, parent_key, prior=None):
         "pr": {"state": "none"},
         "prs": [],
     }
-    apply_sprint(sub, sf.get("customfield_10404"))
+    apply_sprint(sub, custom(sf, "sprint"))
     return apply_code(sub, sk, prior or {})
 
 
@@ -602,33 +607,35 @@ def build_ticket(issue, prior, state_entry, force_refresh=False):
     #     touches Jira's `updated`, and a PR can still land after the ticket itself is closed.
     #   • Sprint: starting/closing a SPRINT edits the sprint object, not the issues in it, so
     #     an issue's `updated` never moves when its sprint goes future → active → closed. Jira
-    #     still reports the sprint's CURRENT state on every read of customfield_10404 though —
+    #     still reports the sprint's CURRENT state on every read of the sprint field though —
     #     it's already in `f` from this run's search, so refreshing it here costs nothing.
     #     (Without this, a ticket can get stuck in the Next Sprint bar forever once its sprint
     #     starts, because the fast path was returning a stale, deep-copied `prior["sprint"]`.)
+    #   • A card built against another Jira (the on-prem → Cloud move keeps `updated`) is rebuilt once.
     prev = state_entry or {}
     if (
         prior and not force_refresh
         and prev.get("status") == status
         and prev.get("last_update") == iso(f.get("updated"))
+        and str(prior.get("url") or f"{JIRA_BASE}/").startswith(f"{JIRA_BASE}/")
     ):
         ticket = copy.deepcopy(prior)
         ticket["column"] = column  # the status → column rules can change between runs (e.g. a QA ticket's lane)
         if ticket.get("resolved") and column != "done":
             ticket["resolved"] = None  # self-heal: a reopened ticket must not keep a resolved date
-        apply_sprint(ticket, f.get("customfield_10404"))
+        apply_sprint(ticket, custom(f, "sprint"))
         return refresh_prs_only(ticket, key)
 
     comments, comment_count, latest_comment = comments_for(key, f)
 
-    epic_key = f.get("customfield_10405")
-    parent = f.get("parent")
+    epic_key = custom(f, "epicLink")
+    parent = subtask_parent(f)
     epic = None
     if epic_key:
         epic = {"key": epic_key, "url": f"{JIRA_BASE}/browse/{epic_key}", "relation": "epic (parent)"}
-    elif parent:
-        pk = parent.get("key")
-        epic = {"key": pk, "url": f"{JIRA_BASE}/browse/{pk}", "relation": "parent"}
+    elif f.get("parent"):
+        pk = f["parent"].get("key")
+        epic = {"key": pk, "url": f"{JIRA_BASE}/browse/{pk}", "relation": "parent" if parent else "epic (parent)"}
 
     desc_html = light_html(wiki_to_html(f.get("description")))
     conf, ext = extract_links(
@@ -638,7 +645,7 @@ def build_ticket(issue, prior, state_entry, force_refresh=False):
     )
 
     # Branches/PRs from Jira dev-status (+ Bitbucket supplement); carry forward on failure.
-    info = code_for(key, prior, (f.get("parent") or {}).get("key"))
+    info = code_for(key, prior, (parent or {}).get("key"))
     if info is None:
         prs = copy.deepcopy((prior or {}).get("prs") or [])
         branches = copy.deepcopy((prior or {}).get("branches") or [])
@@ -690,7 +697,7 @@ def build_ticket(issue, prior, state_entry, force_refresh=False):
         "components": [c.get("name") for c in f.get("components") or [] if c.get("name")],
         "fixVersions": [v.get("name") for v in f.get("fixVersions") or [] if v.get("name")],
         "description": desc_html,
-        "acceptanceCriteria": ac_list(f.get("customfield_10700")),
+        "acceptanceCriteria": ac_list(custom(f, "acceptanceCriteria")),
         "comments": comments,
         "related": issue_links(f),
         "confluence": conf,
@@ -701,7 +708,7 @@ def build_ticket(issue, prior, state_entry, force_refresh=False):
         "sources": (prior or {}).get("sources") or [{"title": f"Jira {key}", "url": f"{JIRA_BASE}/browse/{key}"}],
         "updateLog": update_log,
     }
-    apply_sprint(ticket, f.get("customfield_10404"))
+    apply_sprint(ticket, custom(f, "sprint"))
     apply_builds(ticket, key, prior or {})
     apply_vuln_fixes(ticket, key, prior or {})
     apply_dynatrace(ticket, key, prior or {})
@@ -775,7 +782,7 @@ def main():
 def _main(existing_path, state_path):
     global BB_OK, DEV
 
-    if not os.environ.get("JIRA_PERSONAL_TOKEN"):
+    if not jira_configured():
         if not os.path.isfile(existing_path):
             # Same answer as with a dump (exit 2 = configuration: no token) so the runner stops here and the board says
             # "add it with the key button" — exit 1 used to fall through to the missing LLM agent and read "tooling missing".
@@ -858,7 +865,8 @@ def _main(existing_path, state_path):
                 "parent in (" + ",".join(active_keys) + ") ORDER BY key ASC", expand="changelog"
             )
             for si in sub_issues:
-                pk = ((si.get("fields") or {}).get("parent") or {}).get("key")
+                # On Cloud an epic's stories answer `parent in (…)` too — only sub-tasks nest.
+                pk = (subtask_parent(si.get("fields") or {}) or {}).get("key")
                 if pk:
                     subs_by_parent.setdefault(pk, []).append(si)
         except Exception as e:
@@ -876,7 +884,7 @@ def _main(existing_path, state_path):
     # code too (devinfo.scope_to_subtask), so the parent joins the batch.
     parent_ids = {}
     for i in issues:
-        ref = (i.get("fields") or {}).get("parent") or {}
+        ref = subtask_parent(i.get("fields") or {}) or {}
         if ref.get("key"):
             dev_keys.append(ref["key"])
             if ref.get("id"):
@@ -1039,8 +1047,8 @@ def _main(existing_path, state_path):
 
 
 def fetch_issue(key):
-    """One issue with the same FIELDS + changelog the daily search returns."""
-    q = urllib.parse.urlencode({"expand": "changelog", "fields": FIELDS})
+    """One issue with the same fields + changelog the daily search returns."""
+    q = urllib.parse.urlencode({"expand": "changelog", "fields": issue_fields()})
     return jira_get(f"/rest/api/2/issue/{urllib.parse.quote(key)}?{q}")
 
 
@@ -1101,8 +1109,8 @@ def refresh_one(key):
         raise SystemExit("refresh_one: bad key")
     if is_excluded(key):
         raise SystemExit(f"refresh_one: {key} is in excludeProjects — refused")
-    if not os.environ.get("JIRA_PERSONAL_TOKEN"):
-        raise SystemExit("refresh_one: JIRA_PERSONAL_TOKEN missing")
+    if not jira_configured():
+        raise SystemExit("refresh_one: no Jira key (JIRA_PERSONAL_TOKEN, or the Atlassian Cloud key)")
 
     existing_path = os.path.join(INTERN, "data.json")
     state_path = os.path.join(INTERN, ".state.json")
@@ -1132,7 +1140,7 @@ def refresh_one(key):
     # Sub-tasks of this parent (if any) — same batch shape as the daily path.
     subs_by_parent = {}
     try:
-        sub_issues = search_jira(f"parent = {key} ORDER BY key ASC", expand="changelog")
+        sub_issues = [si for si in search_jira(f"parent = {key} ORDER BY key ASC", expand="changelog") if is_subtask(si.get("fields") or {})]
         if sub_issues:
             subs_by_parent[key] = sub_issues
     except Exception as e:
@@ -1142,7 +1150,7 @@ def refresh_one(key):
     dev_keys = [key]
     for si in (subs_by_parent or {}).get(key, []):
         dev_keys.append(si["key"])
-    parent_ref = (issue.get("fields") or {}).get("parent") or {}
+    parent_ref = subtask_parent(issue.get("fields") or {}) or {}
     if parent_ref.get("key"):
         dev_keys.append(parent_ref["key"])  # a sub-task is judged against its parent's code
     try:
@@ -1175,7 +1183,7 @@ def refresh_one(key):
         ticket["subtaskCount"] = prior.get("subtaskCount") or len(ticket["subtasks"])
 
     # Parent link when refreshing a sub-task in isolation.
-    parent = (issue.get("fields") or {}).get("parent")
+    parent = subtask_parent(issue.get("fields") or {})
     if parent and parent.get("key") and not ticket.get("parentKey"):
         ticket["parentKey"] = parent["key"]
 
@@ -1227,8 +1235,8 @@ def refresh_raised_only():
     cheap pull that keeps that list current without touching tickets[] or completed[].
     """
     load_env()
-    if not os.environ.get("JIRA_PERSONAL_TOKEN"):
-        raise SystemExit("refresh_raised: JIRA_PERSONAL_TOKEN missing")
+    if not jira_configured():
+        raise SystemExit("refresh_raised: no Jira key (JIRA_PERSONAL_TOKEN, or the Atlassian Cloud key)")
     existing_path = os.path.join(INTERN, "data.json")
     data = json.load(open(existing_path)) if os.path.isfile(existing_path) else {"tickets": [], "completed": []}
     before = len(data.get("raised") or [])
