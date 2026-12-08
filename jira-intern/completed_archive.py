@@ -40,8 +40,11 @@ from _jira import (  # noqa: E402
     ac_list,
     changelog_done_date,
     comments_from_issue,
+    custom,
     fetch_comments,
     is_excluded,
+    is_subtask,
+    jira_configured,
     jira_get,
     iso,
     issue_links,
@@ -52,6 +55,7 @@ from _jira import (  # noqa: E402
     search_keys,
     status_column,
     story_points,
+    subtask_parent,
     wiki_to_html,
 )
 from _sprint import apply_sprint  # noqa: E402
@@ -198,14 +202,15 @@ def build_completed(issue, prior, dev_map, children, pr_overrides, mine, inherit
     else:
         comments, comment_count, latest_comment = [], (f.get("comment") or {}).get("total", 0), None
 
-    parent = f.get("parent") or {}
+    parent = subtask_parent(f) or {}
     parent_key = parent.get("key")
     parent_title = (parent.get("fields") or {}).get("summary")
-    epic_key = f.get("customfield_10405")
+    epic_key = custom(f, "epicLink")
+    lineage = (f.get("parent") or {}).get("key")
     if epic_key:
         epic = {"key": epic_key, "url": f"{JIRA_BASE}/browse/{epic_key}", "relation": "epic (parent)"}
-    elif parent_key:
-        epic = {"key": parent_key, "url": f"{JIRA_BASE}/browse/{parent_key}", "relation": "parent"}
+    elif lineage:
+        epic = {"key": lineage, "url": f"{JIRA_BASE}/browse/{lineage}", "relation": "parent" if parent_key else "epic (parent)"}
     else:
         epic = (details or {}).get("epic")
 
@@ -248,7 +253,7 @@ def build_completed(issue, prior, dev_map, children, pr_overrides, mine, inherit
         "components": [c.get("name") for c in f.get("components") or [] if c.get("name")],
         "fixVersions": [v.get("name") for v in f.get("fixVersions") or [] if v.get("name")],
         "description": light_html(wiki_to_html(f.get("description"))),
-        "acceptanceCriteria": ac_list(f.get("customfield_10700")),
+        "acceptanceCriteria": ac_list(custom(f, "acceptanceCriteria")),
         "comments": comments,
         "related": issue_links(f),
         "confluence": (details or {}).get("confluence") or [],
@@ -261,7 +266,7 @@ def build_completed(issue, prior, dev_map, children, pr_overrides, mine, inherit
         "subtasks": subtasks,
         "subtaskCount": len(subtasks),
     }
-    apply_sprint(ticket, f.get("customfield_10404"))
+    apply_sprint(ticket, custom(f, "sprint"))
     ticket.update(dev_fields(key, dev_map, prior, parent_key))
     if pr_overrides.get(key) and ticket["pr"].get("state") == "none":
         ticket["pr"] = pr_overrides[key]
@@ -292,8 +297,9 @@ def my_identity():
     neither is known: then nothing is judged and earlier `takenFromMe` verdicts are kept."""
     try:
         me = jira_get("/rest/api/2/myself", timeout=30, retries=1) or {}
-        if me.get("key") or me.get("name"):
-            return {"key": me.get("key"), "name": me.get("name"), "displayName": me.get("displayName")}
+        # Cloud has no user key or name: its changelog names people by accountId, so that is the key there.
+        if me.get("key") or me.get("name") or me.get("accountId"):
+            return {"key": me.get("key") or me.get("accountId"), "name": me.get("name"), "displayName": me.get("displayName")}
     except Exception as e:
         sys.stderr.write(f"WARN /myself unreadable, using the configured identity: {e}\n")
     try:
@@ -500,7 +506,7 @@ def fetch_qa_children(parent_keys, me=None):
             found[k] = []
         for si in issues:
             f = si.get("fields") or {}
-            pk = (f.get("parent") or {}).get("key")
+            pk = (subtask_parent(f) or {}).get("key")
             if pk not in found:
                 continue
             if is_qa_ticket((f.get("issuetype") or {}).get("name"), f.get("summary"), f.get("labels")) or (me and _reported_by(si, me)):
@@ -509,7 +515,7 @@ def fetch_qa_children(parent_keys, me=None):
 
 
 def _main(ts):
-    if not os.environ.get("JIRA_PERSONAL_TOKEN"):
+    if not jira_configured():
         prepend_status(f"**{ts}** — Jira unavailable (no token). Left data.json + cache unchanged.")
         print(json.dumps({"error": "no jira token", "stopped": True}))
         return 1
@@ -561,7 +567,7 @@ def _main(ts):
         mine = [i for i in mine if not is_excluded(i["key"])]
     issues = {i["key"]: i for i in mine}
     mine_keys = set(issues)  # capture BEFORE adding context parents
-    parent_keys = {((i.get("fields") or {}).get("parent") or {}).get("key") for i in mine}
+    parent_keys = {(subtask_parent(i.get("fields") or {}) or {}).get("key") for i in mine}
     parent_keys.discard(None)
 
     # ── 2. Pull in the PARENT of each of my sub-tickets, for lineage/context only — even when
@@ -574,7 +580,7 @@ def _main(ts):
     # ── 3. Nest ONLY my own sub-tickets under their parent (they are already in `mine`).
     children_by_parent = {}
     for key in mine_keys:
-        pk = ((issues[key].get("fields") or {}).get("parent") or {}).get("key")
+        pk = (subtask_parent(issues[key].get("fields") or {}) or {}).get("key")
         if pk:
             children_by_parent.setdefault(pk, []).append(issues[key])
 
@@ -600,7 +606,7 @@ def _main(ts):
     # Only top-level tickets can have sub-tasks, so a sub-ticket row is not asked.
     set_progress("archive", done=0, total=total, phase="qa", pct=5)
     qa_by_parent = fetch_qa_children(
-        (k for k in stale if not ((issues[k].get("fields") or {}).get("parent") or {}).get("key")), me=me
+        (k for k in stale if not is_subtask(issues[k].get("fields") or {})), me=me
     )
     # `mine` per rebuilt key — the scoped search result is not a membership set (see mine_flags).
     set_progress("archive", done=0, total=total, phase="membership", pct=5)
@@ -614,7 +620,7 @@ def _main(ts):
     for key in stale:
         dev_targets.update(c["key"] for c in children_by_parent.get(key, []))
         # A sub-ticket is judged against its parent's code, so the parent joins the batch.
-        ref = (issues[key].get("fields") or {}).get("parent") or {} if key in issues else {}
+        ref = subtask_parent(issues[key].get("fields") or {}) or {} if key in issues else {}
         if ref.get("key"):
             dev_targets.add(ref["key"])
             if ref.get("id"):

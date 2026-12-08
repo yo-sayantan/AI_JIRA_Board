@@ -13,6 +13,8 @@ See docs/SETUP.md for how to create ~/.ai/config.json.
 import copy
 import json
 import os
+import sys
+import urllib.parse
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -196,17 +198,48 @@ def _strip(url):
     return str(url or "").strip().rstrip("/")
 
 
+def _is_cloud_site(url):
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    return host.endswith(".atlassian.net")
+
+
+def jira_cloud(intern_dir):
+    """(site, email, token) when Jira lives on Atlassian Cloud, else None.
+
+    Cloud is configured by the Atlassian Cloud key (ATLASSIAN_EMAIL + ATLASSIAN_TOKEN, Basic auth) and a
+    `*.atlassian.net` site: ATLASSIAN_SITE_URL, else JIRA_URL / endpoints.jiraBase when one of those is the
+    Cloud site. Configured Cloud wins over an on-prem JIRA_URL. Env wins over setup/.env, as everywhere.
+    Under the unittest runner only env counts unless JB_SECRETS_FILE names a file, so a developer's real
+    keys never turn the suites into Cloud runs."""
+    hermetic = "unittest" in sys.modules and not os.environ.get("JB_SECRETS_FILE")
+    secrets = {} if hermetic else load_secrets(intern_dir)
+
+    def pick(name):
+        return str(os.environ.get(name) or secrets.get(name) or "").strip()
+
+    email, token = pick("ATLASSIAN_EMAIL"), pick("ATLASSIAN_TOKEN")
+    if not (email and token):
+        return None
+    ep = load_config(intern_dir).get("endpoints") or {}
+    for url in (pick("ATLASSIAN_SITE_URL"), pick("JIRA_URL"), ep.get("jiraBase")):
+        if url and _is_cloud_site(_strip(url)):
+            return _strip(url), email, token
+    return None
+
+
 def endpoints(intern_dir):
     """(jira_base, confluence_base, bitbucket_base) from config — no hardcoded company hosts.
 
     Env vars win so a container or a one-off run can override without touching config:
     JIRA_URL / CONFLUENCE_URL / BITBUCKET_URL (JIRA_URL is already the name used by the
-    MCP servers and the secrets file, so this keeps one vocabulary).
+    MCP servers and the secrets file, so this keeps one vocabulary). When Jira is on Atlassian
+    Cloud (jira_cloud), Jira is the Cloud site and Confluence is its /wiki.
     """
     ep = load_config(intern_dir).get("endpoints") or {}
+    cloud = jira_cloud(intern_dir)
     return (
-        _strip(os.environ.get("JIRA_URL") or ep.get("jiraBase")),
-        _strip(os.environ.get("CONFLUENCE_URL") or ep.get("confluenceBase")),
+        cloud[0] if cloud else _strip(os.environ.get("JIRA_URL") or ep.get("jiraBase")),
+        f"{cloud[0]}/wiki" if cloud else _strip(os.environ.get("CONFLUENCE_URL") or ep.get("confluenceBase")),
         _strip(os.environ.get("BITBUCKET_URL") or ep.get("bitbucketBase")),
     )
 

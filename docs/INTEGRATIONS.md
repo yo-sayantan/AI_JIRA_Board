@@ -8,11 +8,20 @@ How the pieces talk to each other and to the outside world. Companion to `DATA-F
 - Auth: `Authorization: Bearer $JIRA_PERSONAL_TOKEN` (`_jira.py::jira_get`), TLS with a relaxed
   context (on-prem instances behind private CAs), retry-with-backoff on 5xx/network
   (`get_json`, 4 retries), 120s timeout.
-- One field list (`_jira.py::FIELDS`) shared by all fetches: summary, status, issuetype,
+- **Jira Cloud** (`_config.jira_cloud`: `ATLASSIAN_TOKEN` + `ATLASSIAN_EMAIL` + a `*.atlassian.net` site): the same
+  paths on the Cloud site with `Authorization: Basic <email:token>` (`_jira.jira_auth`). Differences handled in `_jira.py`:
+  searches go to `/rest/api/2/search/jql` and page with `nextPageToken` (no `total`; `/search` is 410 Gone there);
+  custom field ids are looked up once per run from `/rest/api/2/field` (`field_ids`: sprint and epic link by Jira Software
+  type, story points by name, acceptance criteria by name; Cloud's usual ids when the list cannot be read); people carry an
+  `accountId` only, so a stored assignee is the bare display name. A story's `parent` is its EPIC on Cloud: every "is this a
+  sub-task / who is its parent" question goes through `is_subtask` / `subtask_parent` (the issue type's `subtask` flag), and
+  the `parent in (…)` results are filtered to sub-tasks. Dev-status (`/rest/dev-status/latest/…`) works on Cloud as is —
+  PRs still come from Bitbucket Server through Jira's link.
+- One field list (`_jira.py::issue_fields`) shared by all fetches: summary, status, issuetype,
   priority, updated, created, resolutiondate, assignee, reporter, labels, components,
   fixVersions, description, comment, issuelinks, parent, subtasks, and the instance's custom
-  fields (story points ×2, sprint, epic link, acceptance criteria). The raised fetch uses a
-  lighter list (`raised.py::RAISED_FIELDS`) — no comment bodies, no subtasks.
+  fields (story points, sprint, epic link, acceptance criteria — `field_ids`). The raised fetch uses a
+  lighter list (`raised.py::raised_fields`) — no comment bodies, no subtasks.
 - `expand=changelog` rides along with every search: it powers status timelines
   (`build_update_log`), done-date fallback (`changelog_done_date` — `resolutiondate` is null when
   a ticket jumps straight to Done), and the Raised view's assignee hand-off trail

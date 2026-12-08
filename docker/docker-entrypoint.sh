@@ -35,8 +35,8 @@ fi
 #    skipped with a clear message instead of a failed run.
 SECRETS="${JB_SECRETS_FILE:-/app/setup/.env}"
 have_token() {
-  [ -n "${JIRA_PERSONAL_TOKEN:-}" ] && return 0
-  [ -f "$SECRETS" ] && grep -qE '^(export[[:space:]]+)?JIRA_PERSONAL_TOKEN=[^[:space:]#]+' "$SECRETS"
+  [ -n "${JIRA_PERSONAL_TOKEN:-}${ATLASSIAN_TOKEN:-}" ] && return 0
+  [ -f "$SECRETS" ] && grep -qE '^(export[[:space:]]+)?(JIRA_PERSONAL_TOKEN|ATLASSIAN_TOKEN)=[^[:space:]#]+' "$SECRETS"
 }
 if [ -f "$SECRETS" ]; then
   log "secrets file present at $SECRETS"
@@ -78,7 +78,7 @@ done
 # leftover lock looks "live" forever and wedges Refresh / Rebuild archive.
 run_fetch() {
   if ! have_token; then
-    log "no JIRA_PERSONAL_TOKEN found — skipping fetch; board serves last saved data"
+    log "no Jira key found (JIRA_PERSONAL_TOKEN or ATLASSIAN_TOKEN) — skipping fetch; board serves last saved data"
     return 0
   fi
   local runner="$INTERN_DIR/local-runner/run-intern.sh"

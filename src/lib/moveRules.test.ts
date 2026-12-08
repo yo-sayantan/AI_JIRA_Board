@@ -104,7 +104,7 @@ describe('Next Sprint', () => {
   })
   it('nothing else may: not In Progress, In Review and not QA In Progress (Done is final anyway)', () => {
     for (const t of [at('prog', 'In Progress'), at('rev', 'In Review'), { ...qaReady, status: 'QA In Progress' }]) {
-      expect(laneBlocker(t, 'next'), t.column).toMatch(/Only To Do, Blocked, QA and On Hold/)
+      expect(laneBlocker(t, 'next'), t.column).toMatch(/Only To Do, Blocked, Ready for QA and On Hold/)
       expect(checkMove(t, 'next').kind).toBe('lane') // never forcible
     }
   })

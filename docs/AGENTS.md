@@ -260,6 +260,11 @@ deployed from** (see `docs/DEPLOYMENT.md` → "the data mount follows the deploy
 
 - `search_jira` retries `statusCategory = Done` as explicit statuses on 400 (old Jira);
   `fetch_raised` retries without `subTaskIssueTypes()` the same way.
+- Jira may be on Atlassian Cloud (`_config.jira_cloud`: the Atlassian key + a `*.atlassian.net` site — `id.atlassian.com`
+  is where tokens are made, not a site). Then: Basic auth, `/rest/api/2/search/jql` token paging (never `/search`, 410 there),
+  custom field ids from `_jira.field_ids()` (never a hard-coded `customfield_…` — read them with `custom(fields, role)`), and a
+  story's `parent` is its EPIC — ask `is_subtask` / `subtask_parent`, never `fields.parent`, whether something is a sub-task.
+  Under `unittest` the Cloud check reads env only (not `setup/.env`) unless `JB_SECRETS_FILE` is set.
 - A sub-task shares its parent's PR/branch in Jira's dev-status whenever its commits sit on the
   parent's branch. That code is the PARENT's: `devinfo.scope_to_subtask` strips it from the
   sub-task (unless the PR title / branch name has the sub-task's key) in every path that fills
