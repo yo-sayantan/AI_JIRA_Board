@@ -1,4 +1,4 @@
-import type { CompletedTicket, JiraData, Ticket } from './types'
+import type { CompletedTicket, JiraData, LinkRef, RaisedTicket, Ticket } from './types'
 import { COLUMN_META, mapStatusToColumn } from './lib/columns'
 import { qaColumn } from './lib/moveRules'
 import { projectOf } from './lib/format'
@@ -34,6 +34,37 @@ function normalizeTicket(t: Ticket): Ticket {
     done: t.done ?? column === 'done',
     onHold: t.onHold ?? column === 'hold',
   }
+}
+
+/**
+ * Each ticket's status as this dump knows it now: active tickets (and their nested sub-tasks) are fetched every run,
+ * Raised rows too. Standalone rows win over nested copies. The weekly archive is not a source — it can be older than a link.
+ */
+function currentStatuses(tickets: Ticket[], raised: RaisedTicket[]): Map<string, string> {
+  const statusOf = new Map<string, string>()
+  const add = (t: { key: string; status?: string | null }) => {
+    if (typeof t.status === 'string' && t.status) statusOf.set(t.key, t.status)
+  }
+  for (const r of raised) add(r)
+  for (const t of tickets) for (const s of t.subtasks ?? []) if (isTicketLike(s)) add(s)
+  for (const t of tickets) add(t)
+  return statusOf
+}
+
+/**
+ * A link keeps the linked ticket's status from when the ticket HOLDING it was last fetched, and Jira does not touch a
+ * ticket when one it links to moves — so an unchanged ticket went on showing an old status (a link saying "To Do" long
+ * after that ticket started). Where the dump has the linked ticket itself, its own status is used. Unchanged rows keep
+ * their identity, so memoised cards do not re-render.
+ */
+function withCurrentLinks<T extends { related?: LinkRef[]; subtasks?: Ticket[] }>(t: T, statusOf: ReadonlyMap<string, string>): T {
+  const fresh = (r: LinkRef) => (r.key ? statusOf.get(r.key) : undefined)
+  const related = t.related?.some((r) => fresh(r) !== undefined && fresh(r) !== r.status)
+    ? t.related.map((r) => (fresh(r) !== undefined && fresh(r) !== r.status ? { ...r, status: fresh(r) } : r))
+    : t.related
+  const subs = t.subtasks?.map((s) => (isTicketLike(s) ? withCurrentLinks(s, statusOf) : s))
+  const subtasks = subs && subs.some((s, i) => s !== t.subtasks![i]) ? subs : t.subtasks
+  return related === t.related && subtasks === t.subtasks ? t : { ...t, related, subtasks }
 }
 
 /** When did this ticket become Done? resolved is canonical; lastUpdate is the fallback
@@ -95,8 +126,12 @@ export function loadArchivedKeys(raw: JiraData | null): Set<string> {
  * Never mutates the input (the fixture is a shared module constant).
  */
 function prepare(raw: JiraData, now: number, archivedKeys: ReadonlySet<string>): { data: JiraData; userArchived: string[] } {
-  const tickets = (Array.isArray(raw.tickets) ? raw.tickets : []).filter(isTicketLike).map(normalizeTicket)
-  const completed: CompletedTicket[] = Array.isArray(raw.completed) ? raw.completed.filter((c): c is CompletedTicket => isTicketLike(c)) : []
+  const loaded = (Array.isArray(raw.tickets) ? raw.tickets : []).filter(isTicketLike).map(normalizeTicket)
+  const rawRaised = Array.isArray(raw.raised) ? raw.raised : undefined
+  const statusOf = currentStatuses(loaded, (rawRaised ?? []).filter((r): r is RaisedTicket => isTicketLike(r)))
+  const tickets = loaded.map((t) => withCurrentLinks(t, statusOf))
+  const raised = rawRaised?.map((r) => (isTicketLike(r) ? withCurrentLinks(r, statusOf) : r))
+  const completed: CompletedTicket[] = Array.isArray(raw.completed) ? raw.completed.filter((c): c is CompletedTicket => isTicketLike(c)).map((c) => withCurrentLinks(c, statusOf)) : []
   const completedKeys = new Set(completed.map((c) => c.key))
 
   const board: Ticket[] = []
@@ -124,6 +159,7 @@ function prepare(raw: JiraData, now: number, archivedKeys: ReadonlySet<string>):
       ...raw,
       tickets: board,
       completed,
+      ...(raised ? { raised } : {}),
       notes: Array.isArray(raw.notes) ? raw.notes : [],
     },
     userArchived,

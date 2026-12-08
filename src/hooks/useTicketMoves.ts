@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ColumnKey, Ticket } from '../types'
 import { MOVE_TARGETS, targetLabel, type MoveTarget } from '../lib/columns'
-import { checkMove, moveTargetOf, shortReason, type TicketLookup } from '../lib/moveRules'
+import { checkMove, moveTargetOf, type TicketLookup } from '../lib/moveRules'
 import { demoMoveVerdict } from '../demo'
 import { moveTicketInJira, type MoveMode } from '../lib/runner'
 import type { ToastFn } from './useToasts'
 
 export interface MoveRequest {
   mode?: MoveMode
-  /** ⌥ was held on drop: the user asked to move past a PR / QA gate anyway — confirm first. */
-  forceAsk?: boolean
+  /** ⌥ was held on drop: the user asked to move past a PR / QA gate anyway — that drop is the confirmation. */
+  force?: boolean
   /** The tickets the board knows, so a sub-ticket's parent can be read for the gates. */
   lookup?: TicketLookup
   /** Where the card is now, when that is not where the ticket's data says (an Undo right after a move). */
@@ -30,7 +30,7 @@ interface Pin {
  * Drag-and-drop status changes. The card lands at the bottom of its new column the moment it is
  * dropped and Jira is updated in the background; the user keeps working meanwhile. The move rules
  * (lib/moveRules.ts) are checked first against the cached data: the QA lane refuses outright; a PR /
- * QA gate refuses with a "Move anyway" button (⌥ on drop asks the same question up front). When Jira
+ * QA gate refuses with a "Move anyway" button (⌥ on drop moves anyway, with no second question). When Jira
  * refuses, the pin is dropped and the card slides back — with "Move anyway" when the refusal was a
  * gate. A finished move offers Undo. Toasts with a button are priority toasts (useToasts): they show at
  * once, stay longer than plain ones and pause under the pointer, so Undo is always there to press. A successful move keeps the card where it was
@@ -81,7 +81,7 @@ export function useTicketMoves({
 
   const moveTicket = useCallback(
     async (ticket: Ticket, to: MoveTarget, req: MoveRequest = {}) => {
-      const mode = req.mode ?? 'normal'
+      let mode = req.mode ?? 'normal'
       const from = req.from ?? moveTargetOf(ticket)
       const key = ticket.key
       if (to === from || !MOVE_TARGETS.has(to)) return
@@ -92,9 +92,11 @@ export function useTicketMoves({
         const c = checkMove(ticket, to, req.lookup)
         if (c.kind === 'lane') return void toast(`${key} stays where it is. ${c.reason}`, 'error')
         if (c.kind === 'gate' && mode === 'normal') {
-          const force = { label: 'Move anyway', run: () => void moveRef.current(ticket, to, { ...req, mode: 'force' }) }
-          const msg = req.forceAsk ? `Move ${key} to ${label} anyway? ${shortReason(c)}.` : `${key} stays in ${targetLabel(from)}. ${c.reason}`
-          return void toast(msg, req.forceAsk ? 'info' : 'error', { action: force })
+          if (req.force) mode = 'force'
+          else {
+            const force = { label: 'Move anyway', run: () => void moveRef.current(ticket, to, { ...req, mode: 'force' }) }
+            return void toast(`${key} stays in ${targetLabel(from)}. ${c.reason}`, 'error', { action: force })
+          }
         }
       }
       if (inFlight.current.has(key)) return void toast(`${key} is already being moved.`, 'info')

@@ -1,5 +1,5 @@
 import { memo, useRef, useState, type DragEvent, type Ref } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { HOLD_COLUMN, NEXT_SPRINT_SECTION, QA_IN_PROGRESS, columnMode, columnWidth, isQaInProgress, type ColumnMeta, type MoveTarget } from '../../lib/columns'
 import { MOVE_OK, checkMove, readinessOf, type MoveCheck, type TicketLookup } from '../../lib/moveRules'
 import type { Ticket } from '../../types'
@@ -7,6 +7,7 @@ import { DRAG_MIME, TicketCard } from './TicketCard'
 import { futureSprintOf, sprintWhen } from '../../lib/format'
 import { CalendarIcon, ColumnIcon, PauseIcon } from '../common/Icons'
 import { SubSection } from './SubSection'
+import { CardList } from './CardList'
 import { DeniedNote, LandingSlot, SpaceHeader, dropBoxStyle, deniedOpacity } from './boardParts'
 import { lift, readable } from '../../lib/tone'
 
@@ -113,7 +114,7 @@ export const Column = memo(function Column({
   const [hot, setHot] = useState<DropTarget | null>(null)
   // Whether the ticket being dragged may land on each of this column's zones (lib/moveRules.ts). A zone
   // it may not use is dimmed and says why; it never arms, so the cursor shows "not allowed" instead of a
-  // false promise — except a PR / QA gate with ⌥ held, which arms and forces (after a confirm).
+  // false promise — except a PR / QA gate with ⌥ held, which arms and forces (the drop itself is the confirmation).
   const ownTarget: MoveTarget = meta.key
   const checkFor = (target: MoveTarget): MoveCheck => (dragged ? checkMove(dragged, target, lookup) : MOVE_OK)
   const ownCheck = checkFor(ownTarget)
@@ -263,9 +264,7 @@ export const Column = memo(function Column({
             style={{ ...dropBoxStyle(meta.accent, over === 'col'), opacity: deniedOpacity(ownDenied, over === 'col') }}
             title={ownDenied?.reason ?? undefined}
           >
-            <AnimatePresence mode="popLayout" initial={false}>
-              {own.map(card)}
-            </AnimatePresence>
+            <CardList tickets={own} card={card} calm={calm} accent={meta.accent} />
             <LandingSlot accent={meta.accent} show={over === 'col'} label={dropLabel} />
             {own.length === 0 && over !== 'col' && (
               <motion.div
@@ -288,7 +287,7 @@ export const Column = memo(function Column({
               accent={sub.accent}
               icon={<SubIcon sub={sub} size={12} />}
               tickets={subTickets}
-              card={card}
+              cards={(list) => <CardList tickets={list} card={card} calm={calm} accent={sub.accent} />}
               over={over === 'sub'}
               hot={dragActive && hot === 'sub'}
               dragging={dragging}

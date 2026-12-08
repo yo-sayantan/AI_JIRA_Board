@@ -1,6 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BOARD_COLUMNS } from '../../lib/columns'
-import { ALL_SECTIONS, type BoardSections } from '../../lib/boardView'
+import { ALL_SECTIONS, groupFamilies, type BoardSections } from '../../lib/boardView'
 import type { ColumnKey, Ticket } from '../../types'
 import type { MoveTarget } from '../../lib/columns'
 import type { TicketLookup } from '../../lib/moveRules'
@@ -8,7 +8,8 @@ import { compareFutureSprints, futureSprintOf, priorityMeta } from '../../lib/fo
 import { Column } from './Column'
 
 // Within a column: most urgent first, then most recently touched. The Done column
-// instead shows the freshest win on top (priority is moot once it's shipped).
+// instead shows the freshest win on top (priority is moot once it's shipped). A parent and
+// its sub-tickets in the same column or space then sit together, parent first (groupFamilies).
 const byUrgency = (a: Ticket, b: Ticket) =>
   priorityMeta(b.priority).rank - priorityMeta(a.priority).rank ||
   (b.lastUpdate ?? '').localeCompare(a.lastUpdate ?? '')
@@ -67,16 +68,19 @@ export const Board = memo(function Board({
     const pin = (t: Ticket) => bottomOrder?.get(t.key) ?? 0
     for (const [key, list] of groups) {
       const natural = key === 'done' ? byRecency : byUrgency
-      list.sort((a, b) => pin(a) - pin(b) || natural(a, b))
+      groups.set(key, groupFamilies(list.sort((a, b) => pin(a) - pin(b) || natural(a, b))))
     }
     return groups
   }, [tickets, bottomOrder])
-  const sortedSpace = (list?: Ticket[]) => {
-    if (!list) return undefined
-    const pin = (t: Ticket) => bottomOrder?.get(t.key) ?? 0
-    return [...list].sort((a, b) => pin(a) - pin(b) || byUrgency(a, b))
-  }
-  const heldSorted = useMemo(() => sortedSpace(held), [held, bottomOrder]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sortedSpace = useCallback(
+    (list?: Ticket[]) => {
+      if (!list) return undefined
+      const pin = (t: Ticket) => bottomOrder?.get(t.key) ?? 0
+      return groupFamilies([...list].sort((a, b) => pin(a) - pin(b) || byUrgency(a, b)))
+    },
+    [bottomOrder],
+  )
+  const heldSorted = useMemo(() => sortedSpace(held), [held, sortedSpace])
   // Next Sprint: grouped by sprint (soonest first, undated grooming buckets last) so each group gets its caption.
   const queuedSorted = useMemo(() => {
     const list = sortedSpace(nextSprint)
@@ -87,7 +91,7 @@ export const Board = memo(function Board({
       const y = sp(b)
       return x && y ? compareFutureSprints(x, y) : 0
     })
-  }, [nextSprint, bottomOrder, now]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [nextSprint, sortedSpace, now])
   // Blocked is also the home of the On Hold space: with Blocked off and On Hold on the column stays, as On Hold alone.
   const shown = BOARD_COLUMNS.filter((c) => c.key !== 'blocked' || sections.blocked || held !== undefined)
   const cols = focus ? shown.filter((c) => c.key === focus) : shown

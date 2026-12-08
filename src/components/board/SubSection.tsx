@@ -1,5 +1,4 @@
 import { memo, type ReactNode } from 'react'
-import { AnimatePresence } from 'motion/react'
 import type { Ticket } from '../../types'
 import type { MoveCheck } from '../../lib/moveRules'
 import { LandingSlot, SpaceHeader, deniedOpacity, dropBoxStyle } from './boardParts'
@@ -17,7 +16,7 @@ export const SubSection = memo(function SubSection({
   accent,
   icon,
   tickets,
-  card,
+  cards,
   over,
   dragging,
   droppable,
@@ -35,8 +34,8 @@ export const SubSection = memo(function SubSection({
   accent: string
   icon: ReactNode
   tickets: Ticket[]
-  /** The column's card renderer, so cards here look and behave like every other card. */
-  card: (t: Ticket) => ReactNode
+  /** The column's card-list renderer (CardList), so cards here look, group and behave like every other card. */
+  cards: (tickets: Ticket[]) => ReactNode
   /** A card is hovering this section. */
   over: boolean
   /** A card is being dragged somewhere on the board. */
@@ -86,9 +85,7 @@ export const SubSection = memo(function SubSection({
                 {g.cap.detail && <span className="font-medium text-[var(--muted)]">· {g.cap.detail}</span>}
               </div>
             )}
-            <AnimatePresence mode="popLayout" initial={false}>
-              {g.tickets.map(card)}
-            </AnimatePresence>
+            {cards(g.tickets)}
           </div>
         ))}
         {droppable && <LandingSlot accent={accent} show={over} label={texts.slot} />}
