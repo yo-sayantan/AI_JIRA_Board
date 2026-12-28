@@ -76,7 +76,7 @@ body {
   color: var(--ink);
   background:
     radial-gradient(1100px 700px at 12% -8%, color-mix(in oklab, var(--bg-2), white 3%), transparent 60%),
-    radial-gradient(1000px 600px at 100% 0%, color-mix(in oklab, var(--bg-2), #6d5bd0 5%), transparent 55%),
+    radial-gradient(1000px 600px at 100% 0%, color-mix(in oklab, var(--bg-2), #2f86ff 5%), transparent 55%),
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -658,6 +658,41 @@ select.jb-field:disabled {
   .jb-confetti { display: none; }
 }
 .jb-no-anim .jb-confetti { display: none; }
+
+/* ── Flow buttons (lib/brand.ts — the values here must match it; brand.test.ts checks) ─────────────────────────────
+   The board's primary buttons: In Progress blue → In Review purple → Up next pink, a white label at 4.79:1 on every stop,
+   a two-colour glow (blue spills left, pink right) and a 1px top light. On a pointer hover the warmer purple → pink layer
+   cross-fades in (opacity only — composited, no repaint of the label) and the glow deepens. Hover is fast and quiet: these
+   are pressed many times a day. No hover on touch (a tap fires a false hover); with Motion & animations off or reduced
+   motion the global rules above make it an instant colour change, which is all it is. The label is never washed over. */
+.jb-flow-btn {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  background-image: linear-gradient(135deg, #106ee5, #9b44e7, #d12b83);
+  box-shadow: -6px 8px 20px -10px rgba(47, 134, 255, 0.6), 6px 8px 20px -10px rgba(236, 72, 153, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.18);
+  transition: box-shadow 160ms ease;
+}
+.jb-flow-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: linear-gradient(135deg, #9e48eb, #d53086);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+/* Nothing to do (Save with no changes): no glow. A busy Refresh is disabled too, but keeps it while it fills. */
+.jb-flow-btn:disabled:not([aria-busy='true']) { box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .jb-flow-btn:not(:disabled):hover::before { opacity: 1; }
+  .jb-flow-btn:not(:disabled):hover {
+    box-shadow: -7px 10px 26px -10px rgba(47, 134, 255, 0.8), 7px 10px 26px -10px rgba(236, 72, 153, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

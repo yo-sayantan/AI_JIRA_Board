@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { CopyButton } from '../common/ui'
 import { FlaskIcon, KeyIcon, RefreshIcon, TicketGlyph } from '../common/Icons'
 import { lift, tint } from '../../lib/tone'
+import { FLOW_GLYPH } from '../../lib/brand'
 
 
 export function EmptyState({
@@ -36,7 +37,7 @@ export function EmptyState({
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 240, damping: 14 }}
           className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl text-[32px]"
-          style={{ background: 'linear-gradient(135deg, #6d5bd0, #3b82f6)' }}
+          style={{ background: FLOW_GLYPH }}
         >
           <TicketGlyph size={30} />
         </motion.div>
@@ -51,8 +52,7 @@ export function EmptyState({
             whileTap={{ scale: 0.95 }}
             onClick={onRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-60"
-            style={{ background: 'linear-gradient(135deg, #6d5bd0, #3b82f6)' }}
+            className="jb-flow-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-60"
           >
             <span className={`inline-flex ${refreshing ? 'animate-spin' : ''}`}>
               <RefreshIcon size={15} color="#fff" />

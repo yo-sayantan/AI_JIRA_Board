@@ -1,3 +1,4 @@
+import { FLOW_GLYPH_STOPS, FLOW_STOPS } from '../../lib/brand'
 import { useId } from 'react'
 
 // Self-contained inline SVG icon set (no CDN — works offline from file://).
@@ -35,8 +36,8 @@ export function RefreshIcon({ size = 16, className = '', color }: IP) {
       {!color && (
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7c5cff" />
-            <stop offset="1" stopColor="#22b8ff" />
+            <stop offset="0" stopColor={FLOW_GLYPH_STOPS.from} />
+            <stop offset="1" stopColor={FLOW_GLYPH_STOPS.to} />
           </linearGradient>
         </defs>
       )}
@@ -340,12 +341,15 @@ export function WarningIcon({ size = 14, className = '', color = '#f59e0b' }: IP
   )
 }
 
-export function TrophyIcon({ size = 16, className = '', glint = false }: IP & { glint?: boolean }) {
+/** Gold by default (the Shipped identity). With `color`, one-colour — e.g. white on a flow tile, where gold would not read. */
+export function TrophyIcon({ size = 16, className = '', glint = false, color }: IP & { glint?: boolean }) {
+  const cup = color ?? '#fbbf24'
+  const line = color ?? '#f59e0b'
   return (
     <svg {...svg(size, className)}>
-      <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="1.3" strokeLinejoin="round" />
-      <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" stroke="#f59e0b" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M10 13.5h4M9 20h6M12 13.5V17" stroke="#f59e0b" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" fill={cup} stroke={line} strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" stroke={line} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M10 13.5h4M9 20h6M12 13.5V17" stroke={line} strokeWidth="1.8" strokeLinecap="round" />
       {glint && (
         <g className="trophy-glint">
           <path d="M11.5 5l0.5 1.3 1.3 0.5-1.3 0.5-0.5 1.3-0.5-1.3-1.3-0.5 1.3-0.5z" fill="#fffdf2" />
@@ -446,7 +450,7 @@ export function TicketGlyph({ size = 18, className = '' }: IP) {
   return (
     <svg width={px(size)} height={px(size)} viewBox="0 0 24 24" className={className} aria-hidden>
       <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4 2 2 0 0 1 0-4z" fill="#fff" opacity="0.95" />
-      <path d="M12 6v12" stroke="#6d5bd0" strokeWidth="1.6" strokeDasharray="1.6 2.4" />
+      <path d="M12 6v12" stroke={FLOW_STOPS.mid} strokeWidth="1.6" strokeDasharray="1.6 2.4" />
     </svg>
   )
 }

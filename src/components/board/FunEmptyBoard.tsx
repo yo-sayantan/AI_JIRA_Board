@@ -1,58 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CopyButton } from '../common/ui'
-import { EyeOffIcon, RefreshIcon } from '../common/Icons'
+import { EyeOffIcon, RefreshIcon, TrophyIcon } from '../common/Icons'
 import { RUN_COMMAND } from '../../lib/runner'
+import { FLOW_GLYPH } from '../../lib/brand'
 
+// Lines about THIS board (its lanes, the intern, Shipped, Raised) — no emoji tags, no stock internet phrases.
 const QUIPS = [
-  'No tickets assigned. Either you shipped everything or JIRA is bluffing. 🃏',
-  'Inbox zero, sprint hero. Go enjoy a coffee. ☕',
-  'The board is empty. This is either a miracle or a misconfiguration. ✨',
-  'Zero tickets. Somewhere a project manager just felt a disturbance in the Force. 🌌',
-  'Nothing assigned to you. Quick, look busy. 👀',
-  'All clear, captain. Nothing on the radar. 🛰️',
-  'You reached the end of the backlog. There is nothing here. Touch grass. 🌱',
-  'No work? Bold of JIRA to assume that survives till lunch. 🍔',
-  'Board: 0. You: 1. Enjoy the W. 🏆',
-  'It’s quiet… too quiet. 🤠',
-  'Story points: zero. That’s not a story. That’s a rumor. 📖',
-  'Your burndown burned all the way up. In the good way. 🔥',
-  'Status: unassigned. Mood: unbothered. 😎',
-  'The backlog looked at you and blinked first. 👁️',
-  'No tickets, no stand-up small talk. A rare double win. 🎤',
-  'JIRA searched your name and got a 404. 🔍',
-  'You closed the loop so hard the board filed for unemployment. 📭',
-  'Velocity: infinite. Work: none. Physics has left the chat. 📉',
-  'This column is so empty it echoes. 🔊',
-  'Your WIP limit is zero, and you are still under it. 🧘',
-  'To Do, In Progress, Review: all clear. You speedran the SDLC. ⏱️',
-  'The only blocker left is deciding what to do with the afternoon. 🌤️',
-  'Sprint goal met by doing nothing. They will want a write-up. 📝',
-  'The tickets feared you and transferred themselves. 🏃',
-  'An empty board is a kanban that went on holiday. 🏖️',
-  'No open PRs. Somehow that still feels like a threat. 🐙',
-  'Definition of Done: you. ✅',
-  'Blank canvas. Picasso would be jealous. Your PM, less so. 🎨',
-  'Nothing to estimate. You can’t point at what isn’t there. 👉',
-  'Capacity full. Allocation empty. This is the dream ticket. 🎟️',
-  'JIRA tried to assign you something and lost its nerve. 🐔',
-  'Your name is on zero issues. HR said congratulations. 🎉',
-  'The board is clearer than the requirements ever were. 💎',
-  'Zero bugs. Either the code is perfect or the tests gave up. 🐛',
-  'Stand-up will be short. “Nothing.” Then sit down. 🪑',
-  'You outran the backlog. It is still tying its shoes. 👟',
-  'No subtasks, no parents, no drama. A functional family. 👪',
-  'So quiet you can hear a story point drop. 🪙',
-  'Unassigned and unbothered. A whole personality. 💅',
-  'Your queue has one item: you, leaving. 🚪',
-  'Epic: none. Story: none. The plot is that you finished. 🎬',
-  'JIRA has nothing on you. Literally. 🕵️',
-  'The only ticket left is the one to the coffee machine. 🎫',
-  'Blocked by: absolutely nothing. A personal first. 🚧',
-  'You didn’t clear the board. You ghosted it. 👻',
-  'Retrospective item: “No tickets.” Action item: don’t ruin it. 📌',
-  'Scope: zero. Creep: also zero. A healthy relationship. 💔',
-  'The sprint asked for a status. You sent a postcard. ✉️',
+  'Every lane folded to a rail. That is the whole board today.',
+  'The intern checked Jira and came back empty-handed.',
+  'Nothing in review, so nobody is waiting on your PR.',
+  'Up next is empty too. Enjoy it until planning.',
+  'Your last ticket is sitting in Shipped. Go have a look at it.',
+  'Not a single readiness dot on the board.',
+  'Stand-up will take you about four seconds.',
+  'Blocked is empty. Nobody to chase today.',
+  'QA has nothing of yours to test.',
+  'Refresh again if you like. The answer stays the same.',
+  'No tickets, so nothing can be taken from you either.',
+  'Even On Hold is empty, and On Hold never empties.',
+  'Your burndown is a flat line along the floor.',
+  'Nothing assigned. Raised is there if you miss the feeling.',
 ]
 
 /** rx/ry are fractions of the distance from the section center to its edge. */
@@ -149,10 +117,10 @@ export function FunEmptyBoard({
           initial={{ scale: 0.6, rotate: -10 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-          className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl text-[34px]"
-          style={{ background: 'linear-gradient(135deg, #6d5bd0, #3b82f6)' }}
+          className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl"
+          style={{ background: FLOW_GLYPH }}
         >
-          🎉
+          <TrophyIcon size={30} color="#fff" />
         </motion.div>
 
         <h2 className="mb-1 text-[15px] font-bold uppercase tracking-wider text-[var(--muted)]">All clear. Go touch grass.</h2>
@@ -177,8 +145,7 @@ export function FunEmptyBoard({
             whileTap={{ scale: 0.95 }}
             onClick={onRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-60"
-            style={{ background: 'linear-gradient(135deg, #6d5bd0, #3b82f6)' }}
+            className="jb-flow-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-60"
           >
             <span className={`inline-flex ${refreshing ? 'animate-spin' : ''}`}>
               <RefreshIcon size={15} color="#fff" />
