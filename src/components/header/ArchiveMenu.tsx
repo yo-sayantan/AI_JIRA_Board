@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import type { ArchiveScope } from '../../lib/runner'
 import { APP_CONFIG } from '../../lib/appConfig'
 import { TrophyIcon } from '../common/Icons'
+import { SHIPPED_GLYPH, SHIPPED_SHADOW } from '../../lib/brand'
 import { ScopeMenu, StopButton } from './ScopeMenu'
 import { EASE_IN_OUT, PRESSABLE } from '../../lib/motion'
 
@@ -62,7 +63,7 @@ export function ArchiveMenu({ served, busy, blocked, done, total, pct, parallel,
           aria-expanded={open}
           title={busy ? 'Rebuilding Shipped. Open for progress.' : 'Rebuild Shipped — all closed tickets, a date range, or one ticket'}
           className={`jb-raise relative grid h-9 w-9 place-items-center overflow-hidden rounded-xl text-white card-shadow${busy ? ' jb-archive-busy' : ''}`}
-          style={{ ['--hue' as string]: GREEN, background: 'linear-gradient(135deg, #10d29a, #16a34a)', boxShadow: '0 6px 16px -8px rgba(16,185,129,0.75)' }}
+          style={{ ['--hue' as string]: GREEN, background: SHIPPED_GLYPH, boxShadow: `0 6px 16px -8px ${SHIPPED_SHADOW}` }}
         >
           {busy && (
             <motion.span

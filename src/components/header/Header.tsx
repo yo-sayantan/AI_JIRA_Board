@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom'
 import { switchTheme } from '../../lib/themeTransition'
 import { lift, readable, tint } from '../../lib/tone'
 import { FILL, HOVER_SCALE, PRESS, PRESSABLE, PRESS_SCALE } from '../../lib/motion'
+import { FLOW_GLOW, FLOW_GLYPH } from '../../lib/brand'
 
 export type RunProgress = {
   done: number
@@ -44,8 +45,6 @@ function ProgressButton({
   ariaLabel,
   title,
   idleLabel,
-  gradient,
-  shadow,
   idleIcon,
 }: {
   busy: boolean
@@ -55,8 +54,6 @@ function ProgressButton({
   ariaLabel: string
   title: string
   idleLabel: string
-  gradient: string
-  shadow: string
   idleIcon: ReactNode
 }) {
   const pctNum = busy ? Math.max(0, Math.min(100, displayPct(progress))) : 0
@@ -79,8 +76,9 @@ function ProgressButton({
           : title
       }
       // Fixed width so the label swapping (idle text ↔ x/y · %) never resizes the button.
-      className="jb-raise relative inline-flex h-9 w-[168px] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[13px] font-bold text-white transition-[filter] hover:brightness-[1.08]"
-      style={{ ['--hue' as string]: '#2684ff', background: gradient, boxShadow: `0 6px 18px -6px ${shadow}`, opacity: disabled && !busy ? 0.6 : 1 }}
+      // .jb-flow-btn (styles/index.css): the flow fill, its glow and the hover cross-fade; the lift comes from whileHover.
+      className="jb-flow-btn relative inline-flex h-9 w-[168px] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[13px] font-bold"
+      style={{ opacity: disabled && !busy ? 0.6 : 1 }}
     >
       {/* Dimming scrim over the UNFILLED (right) portion — recedes as pct grows, so the deep bright colour "fills
           in" from the left. scaleX instead of animating `left`: the fill updates on every progress tick, during a fetch, and a
@@ -203,7 +201,7 @@ export const Header = memo(function Header({
             animate={{ rotate: 0, scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 300, damping: 18 }}
             className="grid h-9 w-9 place-items-center rounded-xl"
-            style={{ background: 'linear-gradient(135deg, #6d5bd0, #3b82f6)' }}
+            style={{ background: FLOW_GLYPH, boxShadow: FLOW_GLOW }}
           >
             <TicketGlyph size={20} />
           </motion.span>
@@ -308,9 +306,6 @@ export const Header = memo(function Header({
                 : `Reload the latest data dump from disk${shortcuts ? '  (r)' : ''}`
             }
             idleLabel={served ? 'Refresh board' : 'Reload'}
-            // The same violet-to-blue, a step deeper: white on it is 5.2 / 4.8:1 (was 4.4 / 3.6, under AA for the label).
-            gradient="linear-gradient(135deg, #6d4ff0, #1a6fe0)"
-            shadow="rgba(26,111,224,0.55)"
             idleIcon={<RefreshIcon size={15} color="#fff" />}
           />
 
