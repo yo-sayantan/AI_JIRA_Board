@@ -26,7 +26,7 @@ class LevelPriceCaps(unittest.TestCase):
     def test_caps_by_level(self):
         self.assertEqual([worker.level_allows("low", row(o)) for o in (0.5, 1, 1.2)], [True, True, False])
         self.assertEqual([worker.level_allows("moderate", row(o)) for o in (4.5, 5, 6)], [True, True, False])
-        self.assertEqual([worker.level_allows("high", row(o)) for o in (6, 9.99, 10, 12)], [True, True, False, False])
+        self.assertEqual([worker.level_allows("high", row(o)) for o in (6, 9.99, 10, 10.01, 12)], [True, True, True, False, False])
 
     def test_max_runs_everything(self):
         self.assertTrue(worker.level_allows("full", row(12, costly=True)))

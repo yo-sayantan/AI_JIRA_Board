@@ -15,7 +15,7 @@ mirrored by `src/lib/settings.ts::effortForLevel`), and **which cloud models it 
 |---|---|
 | **Low** | up to $1 |
 | **Medium** | up to $5 |
-| **High** | under $10 (never a costly model) |
+| **High** | up to $10 (never a costly model) |
 | **Max** | every model, costly ones included (a costly model always runs at Medium effort) |
 
 The rest of the list stays visible but greyed out. Lowering the level while a model outside it is selected switches
@@ -35,7 +35,7 @@ Backend choice is independent of level:
   checkbox, Ollama.app on the host via `host.docker.internal:11434` (Apple-Silicon Metal; use for
   14B+ models). Ticket text never leaves the machine.
 - **Cloud** — Cursor, Anthropic (Claude), or Gemini, with per-provider model dropdowns and (Cursor
-  an effort setting (Low · Medium · High · Auto). The models, their efforts and the costly line (output ≥ $10 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised
+  an effort setting (Low · Medium · High · Auto). The models, their efforts and the costly line (output ≥ $15 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised
   ticket text goes to that provider under its terms.
 
 Preferences relevant to jobs mirror to `jira-intern/.settings.json` (`server/settings.mjs`), which

@@ -704,7 +704,7 @@ EFFORT_FOR_LEVEL = {"low": "low", "moderate": "medium", "high": "high", "full": 
 
 # What each level may spend: the highest output price (USD per 1M tokens) of a cloud model it can run, and whether that
 # price itself is allowed. Max has no cap. Mirrors src/lib/cloudModels.ts::LEVEL_PRICE_CAP.
-LEVEL_PRICE_CAP = {"low": (1.0, True), "moderate": (5.0, True), "high": (10.0, False)}
+LEVEL_PRICE_CAP = {"low": (1.0, True), "moderate": (5.0, True), "high": (10.0, True)}
 
 
 def level_allows(level, row):

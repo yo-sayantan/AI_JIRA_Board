@@ -15,6 +15,12 @@ import cloud_config as cc  # noqa: E402
 ALL = ["low", "medium", "high", "auto"]
 
 
+
+def _file_count(provider):
+    """How many models the real cloud-models.json lists for a provider (the tests follow the file, not a fixed number)."""
+    path = Path(__file__).resolve().parents[1] / "ai-intern" / "cloud-models.json"
+    return sum(1 for m in json.loads(path.read_text(encoding="utf-8"))["models"] if m.get("provider") == provider)
+
 def cfg_from(obj):
     """Load a config written to a temp file (a distinct path each time, so the mtime cache never lies)."""
     d = tempfile.mkdtemp()
@@ -32,7 +38,7 @@ class Loading(unittest.TestCase):
     def test_the_shipped_file_loads_clean_and_lists_all_three_providers(self):
         cfg = cc.load()
         self.assertEqual(cfg["problems"], [])
-        self.assertEqual(cfg["costlyOutputUsd"], 10)
+        self.assertEqual(cfg["costlyOutputUsd"], 15)
         for provider in cc.PROVIDERS:
             self.assertGreaterEqual(len(cc.entries(provider, cfg)), 2, provider)
 
@@ -66,8 +72,8 @@ class Loading(unittest.TestCase):
 
 class Costly(unittest.TestCase):
     MODELS = [
-        {"provider": "claude", "id": "cheap", "name": "Cheap", "outputUsd": 9.99},
-        {"provider": "claude", "id": "edge", "name": "Edge", "outputUsd": 10},
+        {"provider": "claude", "id": "cheap", "name": "Cheap", "outputUsd": 14.99},
+        {"provider": "claude", "id": "edge", "name": "Edge", "outputUsd": 15},
         {"provider": "claude", "id": "dear", "name": "Dear", "outputUsd": 25},
         {"provider": "claude", "id": "forced", "name": "Forced", "outputUsd": 1, "costly": True},
         {"provider": "claude", "id": "pardoned", "name": "Pardoned", "outputUsd": 50, "costly": False},
@@ -187,26 +193,27 @@ class WorkerUse(unittest.TestCase):
     def test_the_settings_payload_is_the_file_per_provider(self):
         from unittest import mock
         keys = {"CURSOR_API_KEY": "k1", "ANTHROPIC_API_KEY": "k2", "GEMINI_API_KEY": ""}
-        catalog = cat(("gpt-5.6-luna", "GPT-5.6 Luna", ["low", "high"]))
+        catalog = cat(("gpt-6-luna", "GPT-6 Luna", ["low", "high"]))
         with mock.patch.object(self.worker, "file_secret", side_effect=lambda n: keys[n]), mock.patch.object(self.worker, "list_cursor_models", return_value=catalog):
             out = self.worker._fetch_cloud_models()
-        self.assertEqual(out["costlyOutputUsd"], 10)
+        self.assertEqual(out["costlyOutputUsd"], 15)
         self.assertTrue(out["cursor"]["configured"] and out["claude"]["configured"] and not out["gemini"]["configured"])
         self.assertEqual(out["gemini"]["models"], [])
         self.assertIn("GEMINI_API_KEY", out["gemini"]["error"])
-        luna = next(m for m in out["cursor"]["models"] if m["id"] == "gpt-5.6-luna")
+        luna = next(m for m in out["cursor"]["models"] if m["id"] == "gpt-6-luna")
         self.assertEqual((luna["inCatalog"], luna["costly"], luna["efforts"]), (True, False, ALL))
-        self.assertEqual({m["id"] for m in out["claude"]["models"]}, {"claude-haiku-5-5", "claude-haiku-4-5"})
+        self.assertEqual({m["id"] for m in out["claude"]["models"]}, {"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"})
         # Most of the file's Cursor models are not in this one-model catalog: still listed, and nothing is said about it.
         self.assertIsNone(out["cursor"]["error"])
-        self.assertGreater(len(out["cursor"]["models"]), 10)
+        self.assertEqual(len(out["cursor"]["models"]), _file_count("cursor"))
+        self.assertGreater(_file_count("cursor"), 1)
 
     def test_an_unreadable_cursor_catalog_still_lists_the_file(self):
         from unittest import mock
         with mock.patch.object(self.worker, "file_secret", return_value="k"), mock.patch.object(self.worker, "list_cursor_models", side_effect=RuntimeError("HTTP 401")):
             out = self.worker._fetch_cloud_models()
         self.assertIsNone(out["cursor"]["error"])  # the list is the file; an unreadable catalog is not the user's concern
-        self.assertGreater(len(out["cursor"]["models"]), 10)
+        self.assertEqual(len(out["cursor"]["models"]), _file_count("cursor"))
         self.assertIsNone(out["cursor"]["models"][0]["inCatalog"])
 
     def test_only_a_listed_model_may_run(self):

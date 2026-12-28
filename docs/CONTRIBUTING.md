@@ -115,7 +115,7 @@ and gemini, optional for cursor, whose id is looked up by name in your key's Cur
 `efforts`) and it appears in Preferences; delete the entry and it is gone. The file is bind-mounted into AI-Intern and
 re-read within a minute: no rebuild, no restart (the guide's price page, served by the board, picks it up on the next
 deploy). `efforts` is any of `low`, `medium`, `high`, `auto` — the effort dropdown offers exactly those. A model is
-**costly** when `outputUsd` is at or above `costlyOutputUsd` (default 10, set at the top of the file) or its own
+**costly** when `outputUsd` is at or above `costlyOutputUsd` (default 15, set at the top of the file) or its own
 `costly` says so; a costly model gets the ⚠ and is fixed at Medium effort (its dropdown is disabled) unless `costlyShowEffort` is true. A missing
 `outputUsd` is filled from `ai-intern/cursor-prices.json` (Cursor's published table, also the guide's price page);
 matching ignores punctuation and case (`claude-sonnet-5-5` = `claude-sonnet-5.5` = "Claude Sonnet 5.5"), see

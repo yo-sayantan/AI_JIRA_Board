@@ -3,7 +3,7 @@
 That file IS the list: add a model and it appears in Settings, delete one and it is gone, no code change. Each
 entry names a provider (cursor · claude · gemini), the model, the efforts it may run at (low · medium · high ·
 auto) and, optionally, its output price. A model is COSTLY when its output price is at or above
-`costlyOutputUsd` (default 10, set in the same file) — or whatever an entry's own `costly` says. Costly models get
+`costlyOutputUsd` (default 15, set in the same file) — or whatever an entry's own `costly` says. Costly models get
 the ⚠ and, by default, no effort choice (`costlyShowEffort` switches that on).
 
 Cursor entries may give just a `name` ("GPT-5.6 Luna"): the id Cursor expects is then looked up in YOUR key's
@@ -26,7 +26,7 @@ CONFIG_PATH = HERE / "cloud-models.json"
 
 PROVIDERS = ("cursor", "claude", "gemini")
 EFFORT_CHOICES = ("low", "medium", "high", "auto")
-DEFAULT_COSTLY_USD = 10.0
+DEFAULT_COSTLY_USD = 15.0
 # Default maker shown in the Settings grouping when an entry names none and the price table does not know it.
 MAKER = {"cursor": "Cursor", "claude": "Anthropic", "gemini": "Google"}
 
@@ -59,7 +59,7 @@ def load(path: Path = CONFIG_PATH) -> dict:
     if threshold is None:
         threshold = DEFAULT_COSTLY_USD
         if "costlyOutputUsd" in raw:
-            problems.append("costlyOutputUsd must be a number — using 10")
+            problems.append("costlyOutputUsd must be a number — using 15")
     for i, entry in enumerate(raw.get("models") or []):
         where = f"models[{i}]"
         if not isinstance(entry, dict):
