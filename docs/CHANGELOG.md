@@ -5,10 +5,24 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **More cheap cloud models, priced from Cursor's page, and roomier levels.** `cursor-prices.json` is now Cursor's Models &
+  pricing page as published (63 rows: the included pool, current third-party models and its "Older models", with US data
+  residency). The offered list is cheapest-first: **Low** Claude Haiku 5.5, GPT-6 Luna, Gemini 3.1 Flash-Lite (Gemini key) ·
+  **Moderate** Composer 2.5, Gemini 3.8 Flash ($3.75), GPT-6.1 Terra · **High** Grok 4.7, Claude Sonnet 5.6, GPT-6.2 Sol ·
+  **Max** Claude Opus 5.6, Gemini 4 Argon and Cursor's **Auto** router (no fixed price, so Max only). Claude 5.6 and GPT-6.2 Sol
+  replace 5.5 / 6.1 Sol in Cursor at the same price. **High** now allows up to $10 (was under $10) and the costly line moved
+  from $10 to $15, so Sonnet and Sol run at High with their effort choices; only the $20 models are ⚠ costly.
 - **Settings is now Preferences.** The header button, its tooltip and the window's title say **Preferences**, as do the
   notices, the server's and the AI intern's messages that point there, the deploy script's output, the help guide and the
   docs. Export now downloads `jira-board-preferences.json`; Import still reads any earlier `jira-board-settings.json`. Saved
   choices, the `/api/settings` route and `jb-settings` are unchanged, so nothing has to be set again.
+- **A current, approved cloud model list with today's prices.** `ai-intern/cloud-models.json` now offers, through Cursor:
+  Composer 2.5 and Grok 4.7 (Cursor's included pool), Claude Haiku / Sonnet / Opus 5.5, GPT-6 Luna, GPT-6.1 Terra / Sol and
+  Gemini 3.8 Flash / 4 Argon; with an Anthropic key, Claude Haiku / Sonnet / Opus 5.5; with a Gemini key, Gemini 3.8 Flash
+  and 4 Argon. Gone: retired or superseded models (Claude Haiku 4.5, GPT-5.4 Mini, GPT-5.6 Luna / Terra, Gemini 2.5–3.7
+  Flash and 3.1 Pro, Grok 4.6) and models outside the company's approved list (GLM 5.3 / 5.3 Flash, Kimi K2.7 Code, Muse
+  Spark 1.3). Each row says how it is billed (included pool, or API list price + Cursor's token rate) and any price
+  caveat. `cursor-prices.json` gains the new models at list price, marked until they are re-read from Cursor's page.
 - **Linked tickets show their current status.** A link stores the linked ticket's status from when the ticket holding it
   was last fetched, and Jira does not bump a ticket when a linked one moves. So a story untouched for days went on listing
   its linked task as "To Do" after the task had started. When the board loads the dump (`data.ts::withCurrentLinks`),

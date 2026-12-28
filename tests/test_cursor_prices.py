@@ -18,17 +18,21 @@ class Matching(unittest.TestCase):
             self.assertEqual(cp.price_of({"id": spelling})["name"], "Claude Sonnet 5.5", spelling)
 
     def test_display_name_and_alias_also_match(self):
-        self.assertEqual(cp.price_of({"id": "x1", "label": "GPT-5.6 Luna"})["name"], "GPT-5.6 Luna")
+        self.assertEqual(cp.price_of({"id": "x1", "label": "GPT-6.1 Terra"})["name"], "GPT-6.1 Terra")
         self.assertEqual(cp.price_of({"id": "x2", "label": "x2", "aliases": ["kimi-k2.7-code"]})["name"], "Kimi K2.7 Code")
 
     def test_variant_suffixes_bill_as_the_base_model(self):
-        self.assertEqual(cp.price_of({"id": "gpt-5-high"})["name"], "GPT-5")
+        self.assertEqual(cp.price_of({"id": "gpt-6-luna-high"})["name"], "GPT-6 Luna")
         self.assertEqual(cp.price_of({"id": "claude-4-sonnet-thinking"})["name"], "Claude 4 Sonnet")
         self.assertEqual(cp.price_of({"id": "claude-4.5-opus-high-thinking"})["name"], "Claude 4.5 Opus")
 
     def test_max_is_a_model_not_a_suffix(self):
-        self.assertEqual(cp.price_of({"id": "gpt-5.1-codex-max"})["name"], "GPT-5.1 Codex Max")
-        self.assertEqual(cp.price_of({"id": "gpt-5.1-codex"})["name"], "GPT-5.1 Codex")
+        # "-max" is never stripped like -high / -thinking: an unknown "max" model is not billed as its base
+        self.assertIsNone(cp.price_of({"id": "grok-4.7-max"}))
+        self.assertEqual(cp.price_of({"id": "grok-4.7"})["name"], "Grok 4.7")
+
+    def test_a_longer_context_model_keeps_its_own_price(self):
+        self.assertEqual((cp.price_of({"id": "grok-4.7-500k"})["name"], cp.price_of({"id": "grok-4.7-500k"})["output"]), ("Grok 4.7 500k", 12))
 
     def test_unknown_models_are_not_guessed(self):
         self.assertIsNone(cp.price_of({"id": "gpt-9-unknown"}))
@@ -48,6 +52,21 @@ class MatchingVersions(unittest.TestCase):
 class PriceTable(unittest.TestCase):
     def test_the_whole_cursor_table_is_on_file(self):
         self.assertGreaterEqual(len(TABLE["models"]), 55)
+        # the page's three tables: the included pool, current third-party models, older models
+        self.assertTrue(any(m.get("included") for m in TABLE["models"]))
+        self.assertTrue(any(m.get("older") for m in TABLE["models"]))
+        self.assertTrue(any(not m.get("included") and not m.get("older") for m in TABLE["models"]))
+
+    def test_every_offered_cursor_model_with_a_price_row_matches_it(self):
+        import cloud_config as cc
+        for entry in cc.entries("cursor", cc.load()):
+            row = cp.price_of({"id": entry.get("id") or cc.slug(entry["name"]), "label": entry["name"]})
+            if entry["name"] == "Auto":
+                self.assertIsNone(row, "Auto has no fixed price")
+                continue
+            self.assertIsNotNone(row, entry["name"])
+            self.assertFalse(row.get("older"), f"{entry['name']} is an older model on Cursor's page")
+            self.assertEqual(row["output"], entry["outputUsd"], entry["name"])
 
     def test_names_are_unique_and_every_row_is_priced(self):
         names = [m["name"] for m in TABLE["models"]]

@@ -1,26 +1,54 @@
 {
   "_readme": "THE list of cloud models in Preferences → AI → Cloud. Add a model and it appears there, delete one and it goes — no code change; the AI worker re-reads this file on its next model fetch (a restart of the jira-ai container is not needed). Each entry: provider (cursor | claude | gemini); name (shown in Preferences; for Cursor also how the id is found in YOUR key's Cursor catalog); id (the exact API model id — required for claude and gemini, optional for cursor); maker (the group in the dropdown); outputUsd (USD per 1M output tokens — omit it and the Cursor price table in cursor-prices.json is used); efforts (any of low, medium, high, auto — the effort dropdown offers exactly these; auto = the model's own default, no instruction added); costly (true/false, optional — otherwise a model is costly when outputUsd >= costlyOutputUsd); note (a pricing caveat shown with the model). Order here = order in the dropdown within its maker.",
-  "_costly": "A costly model gets the ⚠ and its cost note. Set the line below to move it; or set \"costly\" on a single model.",
-  "costlyOutputUsd": 10,
+  "_costly": "A costly model gets the ⚠ and its cost note, runs only at Max and (with costlyShowEffort false) is fixed at Medium effort. Set the line below to move it; or set \"costly\" on a single model. Levels: Low up to $1 · Moderate up to $5 · High up to $10 · Max everything (per 1M output tokens).",
+  "costlyOutputUsd": 15,
   "_costlyShowEffort": "false: a costly model is fixed at Medium effort and its effort dropdown is disabled. true: it offers the efforts listed for it.",
   "costlyShowEffort": false,
-  "checked": "2026-10-08",
+  "checked": "2026-12-29",
+  "_sources": "Prices: Cursor's Models & pricing page (read 29 Dec 2026 — see cursor-prices.json). Which models: the current list on that page, kept to the company's approved models, cheapest first within each level. Left out: the page's \"Older models\" (Claude 4.x, GPT-5.x, Gemini 2.5–3.7, GLM, Kimi, Muse Spark), models a newer one replaces at the same price (Claude 5.5 → 5.6 and GPT-6 / 6.1 Sol → 6.2 Sol in Cursor), models outside the approved list (Gemini 4 Carbon / Hydrogen / Neon, Gemini Helium, Muse Ember / Wonder) and the $40–50 tier (Claude Fable 5.2, GPT-6.x Astra).",
   "models": [
+    {
+      "provider": "cursor",
+      "name": "Claude Haiku 5.5",
+      "id": "claude-haiku-5-5",
+      "maker": "Anthropic",
+      "outputUsd": 0.5,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Above 100k input tokens it bills 5x ($2.50 output)."
+    },
+    {
+      "provider": "cursor",
+      "name": "GPT-6 Luna",
+      "maker": "OpenAI",
+      "outputUsd": 0.5,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+    },
     {
       "provider": "cursor",
       "name": "Composer 2.5",
       "id": "composer-2.5",
       "maker": "Cursor",
       "outputUsd": 2.5,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Included in Cursor's weekly usage pool; this rate applies only beyond it."
     },
     {
       "provider": "cursor",
-      "name": "Grok 4.6",
-      "id": "grok-4.6",
-      "maker": "Cursor",
-      "outputUsd": 6.0,
-      "efforts": ["low", "medium", "high", "auto"]
+      "name": "Gemini 3.8 Flash",
+      "id": "gemini-3.8-flash",
+      "maker": "Google",
+      "outputUsd": 3.75,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+    },
+    {
+      "provider": "cursor",
+      "name": "GPT-6.1 Terra",
+      "maker": "OpenAI",
+      "outputUsd": 5.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
     },
     {
       "provider": "cursor",
@@ -28,18 +56,59 @@
       "id": "grok-4.7",
       "maker": "Cursor",
       "outputUsd": 6.0,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Included in Cursor's weekly usage pool; this rate applies only beyond it. Above 256k input tokens it bills 2x."
     },
     {
       "provider": "cursor",
+      "name": "Claude Sonnet 5.6",
+      "maker": "Anthropic",
+      "outputUsd": 10.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Adaptive thinking is always on."
+    },
+    {
+      "provider": "cursor",
+      "name": "GPT-6.2 Sol",
+      "maker": "OpenAI",
+      "outputUsd": 10.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+    },
+    {
+      "provider": "cursor",
+      "name": "Auto",
+      "maker": "Cursor",
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Cursor's router (Teams / Enterprise) picks an included or a third-party model per request, so there is no fixed price: it runs only at Max. An included route draws on the pool; a third-party route bills at that model's rate."
+    },
+    {
+      "provider": "cursor",
+      "name": "Claude Opus 5.6",
+      "maker": "Anthropic",
+      "outputUsd": 20.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Adaptive thinking is always on."
+    },
+    {
+      "provider": "cursor",
+      "name": "Gemini 4 Argon",
+      "maker": "Google",
+      "outputUsd": 20.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+    },
+    {
+      "provider": "claude",
       "name": "Claude Haiku 5.5",
       "id": "claude-haiku-5-5",
       "maker": "Anthropic",
       "outputUsd": 0.5,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Above 100k input tokens it bills 5x ($2.50 output)."
     },
     {
-      "provider": "cursor",
+      "provider": "claude",
       "name": "Claude Sonnet 5.5",
       "id": "claude-sonnet-5-5",
       "maker": "Anthropic",
@@ -47,127 +116,36 @@
       "efforts": ["low", "medium", "high", "auto"]
     },
     {
-      "provider": "cursor",
-      "name": "GPT-5.6 Luna",
-      "id": "gpt-5.6-luna",
-      "maker": "OpenAI",
-      "outputUsd": 1.2,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "GPT-5.4 Mini",
-      "maker": "OpenAI",
-      "outputUsd": 4.5,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "GPT-5.6 Terra",
-      "id": "gpt-5.6-terra",
-      "maker": "OpenAI",
-      "outputUsd": 12.0,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "Gemini 3.8 Flash",
-      "id": "gemini-3.8-flash",
-      "maker": "Google",
-      "outputUsd": 3.5,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "Gemini 3.1 Pro",
-      "id": "gemini-3.1-pro",
-      "maker": "Google",
-      "outputUsd": 12.0,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "GLM 5.3 Flash",
-      "maker": "Z.ai",
-      "outputUsd": 0.5,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "GLM 5.3",
-      "maker": "Z.ai",
-      "outputUsd": 4.4,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "Kimi K2.7 Code",
-      "maker": "Moonshot",
-      "outputUsd": 4.0,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "cursor",
-      "name": "Muse Spark 1.3",
-      "id": "muse-spark-1.3",
-      "maker": "Meta",
-      "outputUsd": 4.25,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
       "provider": "claude",
-      "name": "Claude Haiku 5.5",
-      "id": "claude-haiku-5-5",
+      "name": "Claude Opus 5.5",
+      "id": "claude-opus-5-5",
       "maker": "Anthropic",
-      "outputUsd": 0.5,
+      "outputUsd": 20.0,
       "efforts": ["low", "medium", "high", "auto"]
     },
     {
-      "provider": "claude",
-      "name": "Claude Haiku 4.5",
-      "id": "claude-haiku-4-5",
-      "maker": "Anthropic",
-      "outputUsd": 5.0,
-      "efforts": ["low", "medium", "high", "auto"]
+      "provider": "gemini",
+      "name": "Gemini 3.1 Flash-Lite",
+      "id": "gemini-3.1-flash-lite",
+      "maker": "Google",
+      "outputUsd": 0.4,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Google's list price on the company's approved-model list; not in Cursor's list."
     },
     {
       "provider": "gemini",
       "name": "Gemini 3.8 Flash",
       "id": "gemini-3.8-flash",
       "maker": "Google",
-      "outputUsd": 3.5,
+      "outputUsd": 3.75,
       "efforts": ["low", "medium", "high", "auto"]
     },
     {
       "provider": "gemini",
-      "name": "Gemini 3.7 Flash",
-      "id": "gemini-3.7-flash",
+      "name": "Gemini 4 Argon",
+      "id": "gemini-4-argon",
       "maker": "Google",
-      "outputUsd": 3.5,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "gemini",
-      "name": "Gemini 3.6 Flash",
-      "id": "gemini-3.6-flash",
-      "maker": "Google",
-      "outputUsd": 7.5,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "gemini",
-      "name": "Gemini 3.5 Flash",
-      "id": "gemini-3.5-flash",
-      "maker": "Google",
-      "outputUsd": 9.0,
-      "efforts": ["low", "medium", "high", "auto"]
-    },
-    {
-      "provider": "gemini",
-      "name": "Gemini 2.5 Flash",
-      "id": "gemini-2.5-flash",
-      "maker": "Google",
-      "outputUsd": 2.5,
+      "outputUsd": 20.0,
       "efforts": ["low", "medium", "high", "auto"]
     }
   ]

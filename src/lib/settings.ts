@@ -335,8 +335,8 @@ export const AI_LEVELS: {
   {
     key: 'high',
     label: 'High',
-    hint: 'Longer timeout, high effort · models under $10/M out',
-    plus: ['Noticeably better notes than Medium', 'Room for 14B local models', 'Cloud models under $10 per 1M output'],
+    hint: 'Longer timeout, high effort · models up to $10/M out',
+    plus: ['Noticeably better notes than Medium', 'Room for 14B local models', 'Cloud models up to $10 per 1M output'],
     cons: ['Slower than Medium', 'More cloud tokens per report'],
   },
   {

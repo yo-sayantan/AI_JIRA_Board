@@ -5,7 +5,7 @@ import type { CloudModelChoice } from './runner'
  * Costly = the worker's verdict (output price at or above cloud-models.json's `costlyOutputUsd`, or the entry's own
  * `costly`). A payload without the flag falls back to the default $10 line.
  */
-export const DEFAULT_COSTLY_USD = 10
+export const DEFAULT_COSTLY_USD = 15
 
 export function isPricey(m: { costly?: boolean; price?: { output: number | null } | null } | null | undefined): boolean {
   if (typeof m?.costly === 'boolean') return m.costly
@@ -21,11 +21,11 @@ export function isPricey(m: { costly?: boolean; price?: { output: number | null 
 export const LEVEL_PRICE_CAP: Record<AiLevel, { max: number; inclusive: boolean } | null> = {
   low: { max: 1, inclusive: true },
   moderate: { max: 5, inclusive: true },
-  high: { max: 10, inclusive: false },
+  high: { max: 10, inclusive: true },
   full: null,
 }
 
-/** "up to $1" · "up to $5" · "under $10" · "every model" — the same rule in words, for hints. */
+/** "up to $1" · "up to $5" · "up to $10" · "every model" — the same rule in words, for hints. */
 export function levelPriceText(level: AiLevel): string {
   const cap = LEVEL_PRICE_CAP[level]
   return !cap ? 'every model' : `${cap.inclusive ? 'up to' : 'under'} ${usd(cap.max)} per 1M output`
