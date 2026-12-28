@@ -70,8 +70,7 @@ export function useInternJobs({
   const [refreshingKeys, setRefreshingKeys] = useState<ReadonlySet<string>>(new Set())
   const runningRef = useRef(running)
   runningRef.current = running
-  const refreshingKeysRef = useRef(refreshingKeys)
-  refreshingKeysRef.current = refreshingKeys
+  const refreshPromises = useRef(new Map<string, Promise<void>>())
   const runWatch = useRef<{ stop: () => void; toastId: number } | null>(null)
 
   const endRun = useCallback(() => {
@@ -211,43 +210,58 @@ export function useInternJobs({
       const quiet = !!opts.quiet
       if (demo) return void toast(DEMO_REFUSED, 'info')
       if (!served) return void toast('Single-ticket refresh needs the local server — run `npm run serve`.', 'info')
-      if (refreshingKeysRef.current.has(key)) return void (quiet ? undefined : toast(`${key} is already queued.`, 'info'))
-      setRefreshingKeys((prev) => new Set(prev).add(key))
-      const toastId = quiet ? -1 : toast(`Fetching latest status for ${key}…`, 'loading')
-      const finish = (msg: string, kind: 'info' | 'success' | 'error') => {
-        if (toastId >= 0) dismiss(toastId)
-        dropRefreshingKey(key)
-        if (!quiet || kind === 'error') toast(msg, kind)
+      const inflight = refreshPromises.current.get(key)
+      if (inflight) {
+        if (!quiet) toast(`${key} is already queued.`, 'info')
+        return inflight
       }
-
-      const start = await startTicketRefresh(key)
-      if (start?.queueFull) return finish('The refresh queue is full — try again in a moment.', 'info')
-      if (!start?.ok) return finish(`Couldn't start refresh for ${key}.`, 'error')
-      const position = start.position ?? 0
-      if (!quiet && start.already) toast(`${key} is already in the refresh queue.`, 'info')
-      else if (!quiet && position > 0) toast(`${key} queued (#${position + 1}) — will run next.`, 'info')
-
-      const startedAt = Date.now()
-      const ceiling = TICKET_CEILING_MS + Math.max(0, position) * TICKET_QUEUE_STEP_MS
-      let misses = 0
-      const stop = subscribeStatus((s) => {
-        if (!s) {
-          if (++misses < 4) return
-          stop()
-          return finish('Lost the server — is it still running?', 'error')
+      const run = (async () => {
+        setRefreshingKeys((prev) => new Set(prev).add(key))
+        const toastId = quiet ? -1 : toast(`Fetching latest status for ${key}…`, 'loading')
+        const finish = (msg: string, kind: 'info' | 'success' | 'error') => {
+          if (toastId >= 0) dismiss(toastId)
+          dropRefreshingKey(key)
+          if (!quiet || kind === 'error') toast(msg, kind)
         }
-        misses = 0
-        const exit = s.refreshExits?.[key]
-        const pending = s.refreshingKeys?.includes(key)
-        const timedOut = Date.now() - startedAt > ceiling
-        if ((pending || typeof exit !== 'number') && !timedOut) return
-        stop()
-        if (exit === 0 && !pending) {
-          finish(`${key} updated.`, 'success')
-          return void reload()
-        }
-        finish(typeof exit === 'number' && exit !== 0 ? `${key} refresh failed (exit ${exit}).` : `${key} refresh timed out.`, 'error')
-      }, TICKET_POLL_MS)
+
+        const start = await startTicketRefresh(key)
+        if (start?.queueFull) return finish('The refresh queue is full — try again in a moment.', 'info')
+        if (!start?.ok) return finish(`Couldn't start refresh for ${key}.`, 'error')
+        const position = start.position ?? 0
+        if (!quiet && start.already) toast(`${key} is already in the refresh queue.`, 'info')
+        else if (!quiet && position > 0) toast(`${key} queued (#${position + 1}) — will run next.`, 'info')
+
+        const startedAt = Date.now()
+        const ceiling = TICKET_CEILING_MS + Math.max(0, position) * TICKET_QUEUE_STEP_MS
+        let misses = 0
+        await new Promise<void>((resolve) => {
+          const stop = subscribeStatus((s) => {
+            if (!s) {
+              if (++misses < 4) return
+              stop()
+              finish('Lost the server — is it still running?', 'error')
+              return resolve()
+            }
+            misses = 0
+            const exit = s.refreshExits?.[key]
+            const pending = s.refreshingKeys?.includes(key)
+            const timedOut = Date.now() - startedAt > ceiling
+            if ((pending || typeof exit !== 'number') && !timedOut) return
+            stop()
+            if (exit === 0 && !pending) {
+              finish(`${key} updated.`, 'success')
+              void reload().finally(resolve)
+              return
+            }
+            finish(typeof exit === 'number' && exit !== 0 ? `${key} refresh failed (exit ${exit}).` : `${key} refresh timed out.`, 'error')
+            resolve()
+          }, TICKET_POLL_MS)
+        })
+      })().finally(() => {
+        refreshPromises.current.delete(key)
+      })
+      refreshPromises.current.set(key, run)
+      return run
     },
     [served, demo, toast, dismiss, dropRefreshingKey, reload],
   )
