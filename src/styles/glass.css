@@ -84,22 +84,23 @@
   --glass-sat: 115%;
 }
 
-/* ── Ambient background: a faint hint of colour for the glass to pick up — mostly white / near-black ─────────────── */
+/* ── Ambient background: a faint hint of colour for the glass to pick up — mostly white / near-black. The hues are the
+   board's flow (lib/brand.ts): In Progress blue, In Review purple, Up next pink — the same sweep as the buttons. ──── */
 body {
   background:
-    radial-gradient(900px 640px at 4% -10%, rgba(99, 102, 241, 0.09), transparent 62%),
-    radial-gradient(780px 560px at 100% 0%, rgba(236, 72, 153, 0.05), transparent 60%),
-    radial-gradient(960px 720px at 76% 110%, rgba(20, 184, 166, 0.07), transparent 60%),
-    radial-gradient(720px 540px at -6% 96%, rgba(59, 130, 246, 0.06), transparent 60%),
+    radial-gradient(900px 640px at 4% -10%, rgba(47, 134, 255, 0.09), transparent 62%),
+    radial-gradient(780px 560px at 100% 0%, rgba(176, 92, 255, 0.05), transparent 60%),
+    radial-gradient(960px 720px at 76% 110%, rgba(236, 72, 153, 0.06), transparent 60%),
+    radial-gradient(720px 540px at -6% 96%, rgba(47, 134, 255, 0.05), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
 .dark body {
   background:
-    radial-gradient(900px 640px at 4% -10%, rgba(99, 102, 241, 0.1), transparent 62%),
-    radial-gradient(780px 560px at 100% 0%, rgba(217, 70, 239, 0.05), transparent 60%),
-    radial-gradient(960px 720px at 76% 110%, rgba(20, 184, 166, 0.05), transparent 60%),
-    radial-gradient(720px 540px at -6% 96%, rgba(37, 99, 235, 0.07), transparent 60%),
+    radial-gradient(900px 640px at 4% -10%, rgba(47, 134, 255, 0.1), transparent 62%),
+    radial-gradient(780px 560px at 100% 0%, rgba(176, 92, 255, 0.05), transparent 60%),
+    radial-gradient(960px 720px at 76% 110%, rgba(236, 72, 153, 0.05), transparent 60%),
+    radial-gradient(720px 540px at -6% 96%, rgba(47, 134, 255, 0.06), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }

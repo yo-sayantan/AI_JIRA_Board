@@ -5,6 +5,14 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
+  and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
+  a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink
+  right) and a 1px top light; on hover the button warms into purple → pink and the glow deepens (`.jb-flow-btn`). A white
+  label stays at AA on every stop, at rest and on hover (the old blue end was 3.7:1 under "Run the intern" and "Reload the board"). The
+  page glow takes the same hues; Rebuild Shipped uses the
+  Done green (its white icon was 2:1). The all-clear board shows a white trophy instead of 🎉, and its lines are about this
+  board (lanes, the intern, Shipped, Raised) instead of 48 stock jokes each ending in an emoji. The footer badge loses its ✦.
 - **Preferences no longer says a working Cursor key is missing.** The AI list waited on Cursor's catalog (a 30 s call made on
   every list fetch, only when the key is present) while the browser gave up after 8 s, and the dialog read the unanswered
   request as "CURSOR_API_KEY missing" — the key dialog's Test, meanwhile, passed. The worker now keeps the catalog (10 min;

@@ -515,9 +515,8 @@ export function SettingsPanel({
                 type="button"
                 onClick={save}
                 disabled={!dirty}
-                className="h-8 rounded-lg px-3.5 text-[12px] font-bold text-white transition-opacity disabled:cursor-default disabled:opacity-40"
-                // The AI violet a step deeper, so the white label clears AA (5.4:1; the plain #a855f7 is 4.0).
-                style={{ background: 'linear-gradient(135deg, #9333ea, #7c3aed)' }}
+                // .jb-flow-btn: the same fill, glow and hover as Refresh (lib/brand.ts); the glow goes while there is nothing to save.
+                className="jb-flow-btn h-8 rounded-lg px-3.5 text-[12px] font-bold disabled:cursor-default disabled:opacity-40"
                 title={dirty ? 'Save and close' : 'Nothing changed yet'}
               >
                 Save
