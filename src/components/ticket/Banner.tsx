@@ -38,7 +38,7 @@ export function BannerIcon({ hue, children }: { hue: string; children: ReactNode
 
 /** The small-caps label that says what the banner is — the same size and tone on every banner. */
 export function BannerLabel({ children }: { children: ReactNode }) {
-  return <span className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">{children}</span>
+  return <span className="text-[0.59375rem] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">{children}</span>
 }
 
 /** Label over title, with chips after — the banner's main line. */
@@ -47,7 +47,7 @@ export function BannerHead({ hue, label, title, chips }: { hue: string; label: s
     <span className="flex min-w-0 flex-col gap-0.5">
       <BannerLabel>{label}</BannerLabel>
       <span className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] font-extrabold leading-tight" style={{ color: readable(hue) }}>
+        <span className="text-[0.8125rem] font-extrabold leading-tight" style={{ color: readable(hue) }}>
           {title}
         </span>
         {chips}
@@ -58,5 +58,5 @@ export function BannerHead({ hue, label, title, chips }: { hue: string; label: s
 
 /** A right-hand meta line (when, by whom) — muted, small caps, never competing with the title. */
 export function BannerMeta({ children }: { children: ReactNode }) {
-  return <span className="ml-auto shrink-0 text-[10px] font-medium uppercase tracking-wide text-[var(--muted)]">{children}</span>
+  return <span className="ml-auto shrink-0 text-[0.625rem] font-medium uppercase tracking-wide text-[var(--muted)]">{children}</span>
 }

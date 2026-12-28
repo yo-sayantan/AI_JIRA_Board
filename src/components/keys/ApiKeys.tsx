@@ -153,22 +153,22 @@ export function ApiKeysDialog({
           >
             <header className="flex shrink-0 items-center gap-2.5 border-b border-[var(--line)] px-5 py-3">
               <KeyIcon size={15} color={lift('#f59e0b')} />
-              <h2 className="text-[15px] font-extrabold text-[var(--ink)]">API keys</h2>
-              <span className="text-[12px] font-semibold tabular-nums text-[var(--muted)]">
+              <h2 className="text-[0.9375rem] font-extrabold text-[var(--ink)]">API keys</h2>
+              <span className="text-[0.75rem] font-semibold tabular-nums text-[var(--muted)]">
                 {status ? `${counts.ready} of ${counts.total} set` : failed ? '' : 'loading…'}
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close API keys"
-                className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-[18px] leading-none text-[var(--muted)] hover:bg-[var(--surface-solid)] hover:text-[var(--ink)]"
+                className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-[1.125rem] leading-none text-[var(--muted)] hover:bg-[var(--surface-solid)] hover:text-[var(--ink)]"
               >
                 ×
               </button>
             </header>
 
             {failed && (
-              <p className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] px-5 py-2 text-[12px] text-[#e11d48] dark:text-[#fb7185]" role="alert">
+              <p className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] px-5 py-2 text-[0.75rem] text-[#e11d48] dark:text-[#fb7185]" role="alert">
                 Could not read the saved keys{status ? ' — showing the last known state' : ''}.
                 <button type="button" onClick={onRefresh} className="font-bold underline">
                   Retry
@@ -187,17 +187,17 @@ export function ApiKeysDialog({
                   return (
                     <div key={group.id} className="mb-4 last:mb-0">
                       <div className="mb-1.5 flex items-center px-2">
-                        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">{group.name}</h3>
+                        <h3 className="text-[0.65625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">{group.name}</h3>
                         {bad > 0 && (
                           <span
-                            className="ml-auto rounded-full px-1.5 text-[10px] font-bold tabular-nums"
+                            className="ml-auto rounded-full px-1.5 text-[0.625rem] font-bold tabular-nums"
                             style={{ color: lift(badColor), background: tint(badColor, 0.12) }}
                             title={`${bad} in this group ${bad === 1 ? 'needs' : 'need'} attention`}
                           >
                             {bad} ⚠
                           </span>
                         )}
-                        <span className={`${bad > 0 ? 'ml-2' : 'ml-auto'} text-[10.5px] font-semibold tabular-nums text-[var(--muted)]`}>
+                        <span className={`${bad > 0 ? 'ml-2' : 'ml-auto'} text-[0.65625rem] font-semibold tabular-nums text-[var(--muted)]`}>
                           {ready}/{services.length}
                         </span>
                       </div>
@@ -234,7 +234,7 @@ export function ApiKeysDialog({
               </div>
             </div>
 
-            <footer className="shrink-0 border-t border-[var(--line)] px-5 py-2.5 text-[11.5px] leading-snug text-[var(--muted)]">
+            <footer className="shrink-0 border-t border-[var(--line)] px-5 py-2.5 text-[0.71875rem] leading-snug text-[var(--muted)]">
               Saved to <code>setup/.env</code> on this machine — git-ignored, never baked into an image. The board only ever
               gets the masked value back.
             </footer>
@@ -300,16 +300,16 @@ function ServiceNavItem({
         <ServiceIcon service={service} ready={ready} size={30} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="text-[13px] font-bold" style={{ color: active ? selectedText(service.color) : ready ? lift(service.color) : 'var(--ink-soft)' }}>
+            <span className="text-[0.8125rem] font-bold" style={{ color: active ? selectedText(service.color) : ready ? lift(service.color) : 'var(--ink-soft)' }}>
               {service.name}
             </span>
             {service.required && !ready && (
-              <span className="text-[10px] font-bold" style={{ color: lift('#f59e0b') }}>
+              <span className="text-[0.625rem] font-bold" style={{ color: lift('#f59e0b') }}>
                 required
               </span>
             )}
           </span>
-          <span className="block text-[11px] leading-snug text-[var(--muted)] [text-wrap:pretty]">{service.why}</span>
+          <span className="block text-[0.6875rem] leading-snug text-[var(--muted)] [text-wrap:pretty]">{service.why}</span>
         </span>
         {/* A fixed slot: the dot comes and goes, the row never shifts. No dot = never called. */}
         <span className="grid h-4 w-4 shrink-0 place-items-center" title={health.detail}>
@@ -373,17 +373,17 @@ function ServicePanel({
           <ServiceIcon service={service} ready={ready} size={40} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[17px] font-extrabold [text-wrap:balance]" style={{ color: ready ? lift(service.color) : 'var(--ink)' }}>
+              <h3 className="text-[1.0625rem] font-extrabold [text-wrap:balance]" style={{ color: ready ? lift(service.color) : 'var(--ink)' }}>
                 {service.name}
               </h3>
               <span
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                className="rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold"
                 style={{ color: lift(pill.color), background: tint(pill.color, 0.12), border: `1px solid ${tint(pill.color, 0.4)}` }}
               >
                 {pill.text}
               </span>
             </div>
-            <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-soft)] [text-wrap:pretty]">{service.details}</p>
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-[var(--ink-soft)] [text-wrap:pretty]">{service.details}</p>
           </div>
           <motion.button
             type="button"
@@ -394,7 +394,7 @@ function ServicePanel({
             aria-label={`Test ${service.name} connection`}
             aria-busy={busy || undefined}
             title={blocker ?? `Check the saved ${service.name} key against its host`}
-            className="h-9 shrink-0 rounded-lg border px-4 text-[12.5px] font-bold transition-[background-color] duration-150 disabled:cursor-default disabled:opacity-45"
+            className="h-9 shrink-0 rounded-lg border px-4 text-[0.78125rem] font-bold transition-[background-color] duration-150 disabled:cursor-default disabled:opacity-45"
             style={{ color: lift(testColor), borderColor: tint(testColor, 0.45), background: tint(testColor, 0.08) }}
           >
             {busy ? 'Testing…' : 'Test connection'}
@@ -407,7 +407,7 @@ function ServicePanel({
         {/* A fixed one-line slot for the result, so a test never changes the card's height. */}
         <p
           aria-hidden="true"
-          className="mt-4 flex h-9 items-center gap-2 rounded-lg px-3 text-[12px] font-semibold"
+          className="mt-4 flex h-9 items-center gap-2 rounded-lg px-3 text-[0.75rem] font-semibold"
           title={view?.title ?? (blocker || undefined)}
           style={
             view
@@ -418,46 +418,46 @@ function ServicePanel({
           <span className="min-w-0 truncate">{busy ? 'Testing…' : view ? view.text : blocker ? `Can't test yet — ${blocker}` : 'Not tested yet'}</span>
         </p>
         {/* The latest real call by anything (fetch, AI worker, Test) — a fixed one-line row, so it never resizes the card. */}
-        <p className="mt-2 flex h-7 items-center gap-2 px-1 text-[11.5px] font-semibold" title={health.detail} style={{ color: lift(health.color ?? 'var(--muted)') }}>
+        <p className="mt-2 flex h-7 items-center gap-2 px-1 text-[0.71875rem] font-semibold" title={health.detail} style={{ color: lift(health.color ?? 'var(--muted)') }}>
           <span className="grid h-3 w-3 shrink-0 place-items-center" aria-hidden="true">
             {health.color && <span className="h-2 w-2 rounded-full" style={{ background: health.color, boxShadow: `0 0 0 3px ${tint(health.color, 0.18)}` }} />}
           </span>
-          <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Live status</span>
+          <span className="shrink-0 text-[0.625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Live status</span>
           <span className="min-w-0 truncate">{health.tone === 'none' ? 'Not called yet' : health.detail}</span>
         </p>
         {/* What the last fetch did with this source (looked up N tickets / not configured / carried forward) — a fixed one-line row too. */}
         {proofSource && (
-          <p data-last-fetch className="flex h-7 items-center gap-2 px-1 text-[11.5px] font-semibold" title={fetched.text} style={{ color: lift(fetched.color ?? 'var(--muted)') }}>
+          <p data-last-fetch className="flex h-7 items-center gap-2 px-1 text-[0.71875rem] font-semibold" title={fetched.text} style={{ color: lift(fetched.color ?? 'var(--muted)') }}>
             <span className="grid h-3 w-3 shrink-0 place-items-center" aria-hidden="true">
               {fetched.color && <span className="h-2 w-2 rounded-full" style={{ background: fetched.color, boxShadow: `0 0 0 3px ${tint(fetched.color, 0.18)}` }} />}
             </span>
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Last fetch</span>
+            <span className="shrink-0 text-[0.625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Last fetch</span>
             <span className="min-w-0 truncate">{fetched.text}</span>
           </p>
         )}
       </section>
 
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface-solid)] p-5">
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-[12px] sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-          <dt className="pt-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Used by</dt>
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-[0.75rem] sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+          <dt className="pt-0.5 text-[0.65625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Used by</dt>
           <dd className="flex flex-wrap gap-1.5">
             {service.usedBy.map((u) => (
               <span
                 key={u}
-                className="rounded-md px-2 py-0.5 text-[11.5px] font-medium"
+                className="rounded-md px-2 py-0.5 text-[0.71875rem] font-medium"
                 style={{ color: lift(service.color), background: tint(service.color, 0.08), border: `1px solid ${tint(service.color, 0.3)}` }}
               >
                 {u}
               </span>
             ))}
           </dd>
-          <dt className="pt-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Get it</dt>
+          <dt className="pt-0.5 text-[0.65625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Get it</dt>
           <dd className="leading-relaxed text-[var(--ink-soft)] [text-wrap:pretty]">{service.getIt}</dd>
         </dl>
       </section>
 
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface-solid)] p-5">
-        <h4 className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
+        <h4 className="mb-3 text-[0.65625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
           {service.keys.length === 1 ? 'Key' : 'Keys'}
         </h4>
         <div className="space-y-5">
@@ -473,7 +473,7 @@ function ServicePanel({
 /** Small quiet tag beside a field label (optional · not used yet). */
 function Tag({ text }: { text: string }) {
   return (
-    <span className="rounded-full border px-2 py-px text-[10.5px] font-medium" style={{ color: lift(QUIET), borderColor: tint(QUIET, 0.4), background: tint(QUIET, 0.08) }}>
+    <span className="rounded-full border px-2 py-px text-[0.65625rem] font-medium" style={{ color: lift(QUIET), borderColor: tint(QUIET, 0.4), background: tint(QUIET, 0.08) }}>
       {text}
     </span>
   )
@@ -532,7 +532,7 @@ function KeyField({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <label htmlFor={inputId} className="text-[12.5px] font-semibold text-[var(--ink-soft)]">
+        <label htmlFor={inputId} className="text-[0.78125rem] font-semibold text-[var(--ink-soft)]">
           {field.label}
         </label>
         {field.optional && <Tag text="optional" />}
@@ -540,13 +540,13 @@ function KeyField({
         {/* The save note sits on the label line, so saving never changes the field's height. */}
         <span
           aria-hidden="true"
-          className="ml-auto max-w-[50%] truncate text-[11.5px] font-semibold"
+          className="ml-auto max-w-[50%] truncate text-[0.71875rem] font-semibold"
           title={note?.text}
           style={{ color: lift(note?.error ? '#e11d48' : color) }}
         >
           {note?.text ?? ''}
         </span>
-        <code className="font-mono text-[10.5px] text-[var(--muted)]">{field.env}</code>
+        <code className="font-mono text-[0.65625rem] text-[var(--muted)]">{field.env}</code>
       </div>
       <div className="flex items-center gap-2">
       <div className="relative min-w-0 flex-1">
@@ -567,7 +567,7 @@ function KeyField({
           }}
           onKeyDown={(e) => e.key === 'Enter' && enabled && void submit(draft.trim())}
           // A saved secret's mask sits in the placeholder; drawn in ink, it reads as the value.
-          className={`jb-key-input h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-3 font-mono text-[12.5px] transition-[border-color,box-shadow] duration-150 focus:shadow-[0_0_0_3px_rgba(127,127,127,0.12)] text-[var(--ink)] outline-none focus:border-[var(--muted)] ${
+          className={`jb-key-input h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-3 font-mono text-[0.78125rem] transition-[border-color,box-shadow] duration-150 focus:shadow-[0_0_0_3px_rgba(127,127,127,0.12)] text-[var(--ink)] outline-none focus:border-[var(--muted)] ${
             secret ? 'pr-10' : ''
           } ${saved.set && secret ? 'placeholder:text-[var(--ink-soft)]' : 'placeholder:text-[var(--muted)]'}`}
         />
@@ -592,7 +592,7 @@ function KeyField({
           onClick={() => void submit(draft.trim())}
           aria-label={`Save ${field.label}`}
           aria-busy={busy || undefined}
-          className="h-9 rounded-lg px-4 text-[12.5px] font-bold transition-opacity disabled:cursor-default disabled:opacity-35"
+          className="h-9 rounded-lg px-4 text-[0.78125rem] font-bold transition-opacity disabled:cursor-default disabled:opacity-35"
           style={{ background: enabled ? `linear-gradient(135deg, ${color}, ${tint(color, 0.75)})` : QUIET, color: onFill(enabled ? color : QUIET) }}
           title={enabled ? `Save ${field.env}` : saved.set ? 'Type a new value to replace the saved one' : 'Paste a value first'}
         >
@@ -604,7 +604,7 @@ function KeyField({
             disabled={busy}
             onClick={() => (confirmRemove ? void submit('') : setConfirmRemove(true))}
             onBlur={() => setConfirmRemove(false)}
-            className="h-9 rounded-lg border px-3 text-[12px] font-semibold"
+            className="h-9 rounded-lg border px-3 text-[0.75rem] font-semibold"
             style={{ color: lift('#e11d48'), borderColor: tint('#e11d48', confirmRemove ? 0.6 : 0.3), background: tint('#e11d48', confirmRemove ? 0.1 : 0.03) }}
             aria-label={confirmRemove ? `Confirm removing ${field.env}` : `Remove ${field.env}`}
           >
@@ -614,7 +614,7 @@ function KeyField({
       </div>
       </div>
       {hint && (
-        <p id={hintId} className="text-[11.5px] leading-snug text-[var(--muted)] [text-wrap:pretty]">
+        <p id={hintId} className="text-[0.71875rem] leading-snug text-[var(--muted)] [text-wrap:pretty]">
           {hint}
         </p>
       )}

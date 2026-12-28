@@ -63,15 +63,15 @@ function BranchCard({ name, state }: { name: string; state?: PrState | null }) {
         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md" style={{ background: tint(color, 0.14), boxShadow: `inset 0 0 0 1px ${tint(color, 0.22)}` }} aria-hidden>
           <BranchIcon size={11} color={lift(color)} />
         </span>
-        <span className="truncate text-[10px] font-bold uppercase tracking-wide" style={{ color: readable(color) }}>
+        <span className="truncate text-[0.625rem] font-bold uppercase tracking-wide" style={{ color: readable(color) }}>
           {label}
         </span>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold" style={{ color: done ? lift('#16a34a') : failed ? lift('#ef4444') : 'var(--muted)' }} aria-live="polite">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[0.625rem] font-semibold" style={{ color: done ? lift('#16a34a') : failed ? lift('#ef4444') : 'var(--muted)' }} aria-live="polite">
           {done ? <CheckIcon size={11} color={lift('#22c55e')} /> : <CopyIcon size={11} color={failed ? lift('#ef4444') : undefined} />}
           {done ? 'Copied' : failed ? 'Copy failed' : 'Copy'}
         </span>
       </span>
-      <code className="line-clamp-2 break-all font-mono text-[11.5px] font-medium leading-snug text-[var(--ink)]">{name}</code>
+      <code className="line-clamp-2 break-all font-mono text-[0.71875rem] font-medium leading-snug text-[var(--ink)]">{name}</code>
     </motion.button>
   )
 }

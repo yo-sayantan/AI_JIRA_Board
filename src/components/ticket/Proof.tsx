@@ -44,7 +44,7 @@ export function ProofPanel({ ticket, now, timeZone }: { ticket: Ticket; now: num
           {vulnNote && <ProofNoteLine note={vulnNote} carriedFrom={vf?.scannedAt} />}
           {vf && (
             <>
-              <div className="text-[10.5px] text-[var(--muted)]" title={`Project ${vf.project} · asked ${vf.scannedAt}`}>
+              <div className="text-[0.65625rem] text-[var(--muted)]" title={`Project ${vf.project} · asked ${vf.scannedAt}`}>
                 Compared <span className="font-mono text-[var(--ink-soft)]">{vulnScanLine(vf)}</span>
                 {vf.note ? ` — ${vf.note}` : ''}
                 {vulnReadLine(vf) && <div className="mt-0.5">{vulnReadLine(vf)}</div>}
@@ -76,7 +76,7 @@ export function ProofPanel({ ticket, now, timeZone }: { ticket: Ticket; now: num
             <DynatraceRow key={`${n}|${i.url}`} item={i} now={now} timeZone={timeZone} />
           ))}
           {dt && typeof dt.moreLinks === 'number' && dt.moreLinks > 0 && (
-            <div className="text-[10.5px] text-[var(--muted)]">
+            <div className="text-[0.65625rem] text-[var(--muted)]">
               +{dt.moreLinks} more Dynatrace {dt.moreLinks === 1 ? 'link' : 'links'} in the ticket {dt.moreLinks === 1 ? 'was' : 'were'} not read — open the ticket in Jira.
             </div>
           )}
@@ -104,15 +104,15 @@ export function ProofGroup({
   return (
     <section aria-label={`${title} · ${source}`} className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span className="text-[12px] font-bold text-[var(--ink)]">{title}</span>
+        <span className="text-[0.75rem] font-bold text-[var(--ink)]">{title}</span>
         <span
-          className="rounded-md border px-1.5 text-[10px] font-bold leading-[16px]"
+          className="rounded-md border px-1.5 text-[0.625rem] font-bold leading-[1rem]"
           style={{ color: `color-mix(in srgb, ${lift(color)} 80%, var(--ink))`, borderColor: tint(color, 0.45), background: tint(color, 0.07) }}
         >
           {source}
         </span>
-        {typeof count === 'number' && <span className="text-[10.5px] text-[var(--muted)]">{count}</span>}
-        {note && <span className="ml-auto truncate text-[10.5px] text-[var(--muted)]">{note}</span>}
+        {typeof count === 'number' && <span className="text-[0.65625rem] text-[var(--muted)]">{count}</span>}
+        {note && <span className="ml-auto truncate text-[0.65625rem] text-[var(--muted)]">{note}</span>}
       </div>
       <div className="flex flex-col gap-2">{children}</div>
     </section>

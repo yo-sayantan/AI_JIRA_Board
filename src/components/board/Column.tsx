@@ -275,7 +275,7 @@ export const Column = memo(function Column({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 // Compact when a second space follows: this part then has nothing to say.
-                className={`flex items-center justify-center rounded-lg text-[11px] italic text-[var(--muted)] ${stacked ? 'py-3' : 'py-6'}`}
+                className={`flex items-center justify-center rounded-lg text-[0.6875rem] italic text-[var(--muted)] ${stacked ? 'py-3' : 'py-6'}`}
               >
                 {emptyHint}
               </motion.div>
@@ -323,7 +323,7 @@ function RailBox({ boxRef, accent, label, stacked, sub }: { boxRef?: Ref<HTMLDiv
       style={dropBoxStyle(accent, false)}
     >
       {sub && <SubIcon sub={sub} size={11} color={lift(accent)} />}
-      <span className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', color: readable(accent) }}>
+      <span className="text-[0.625rem] font-bold uppercase tracking-[0.18em]" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', color: readable(accent) }}>
         {label}
       </span>
     </div>
@@ -365,11 +365,11 @@ function DropZone({
       {denied ? (
         <DeniedNote check={denied} alt={alt} active={active} inline />
       ) : (
-        <span className="text-[11px] font-bold leading-tight" style={{ color: readable(accent) }}>
+        <span className="text-[0.6875rem] font-bold leading-tight" style={{ color: readable(accent) }}>
           {active ? 'Release' : 'Drop here'}
         </span>
       )}
-      <span className="text-[10px] font-semibold uppercase leading-tight tracking-wider" style={{ color: readable(accent) }}>
+      <span className="text-[0.625rem] font-semibold uppercase leading-tight tracking-wider" style={{ color: readable(accent) }}>
         {label}
       </span>
     </div>

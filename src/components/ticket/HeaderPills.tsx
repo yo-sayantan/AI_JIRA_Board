@@ -163,7 +163,7 @@ function PillIcon({ pill, ticket }: { pill: HeaderPill; ticket: Ticket }): React
  * long fix version truncates at `max-w-[16rem]`, the full text is in the tooltip. `cursor-default` + `select-none`:
  * a banner, not a control.
  */
-const SHAPE = 'inline-flex h-7 max-w-[16rem] shrink-0 cursor-default select-none items-center gap-1.5 rounded-full border pl-2 pr-3 text-[11px] font-semibold leading-none whitespace-nowrap'
+const SHAPE = 'inline-flex h-7 max-w-[16rem] shrink-0 cursor-default select-none items-center gap-1.5 rounded-full border pl-2 pr-3 text-[0.6875rem] font-semibold leading-none whitespace-nowrap'
 
 export function HeaderPills({ ticket }: { ticket: Ticket }) {
   const pills = headerPills(ticket)

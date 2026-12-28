@@ -13,7 +13,7 @@ export function VulnChip({ vf }: { vf: VulnFixes }) {
   const s = vulnSummary(vf)
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-[3px] whitespace-nowrap rounded-md border px-1.5 text-[10px] font-bold leading-[16px]"
+      className="inline-flex shrink-0 items-center gap-[3px] whitespace-nowrap rounded-md border px-1.5 text-[0.625rem] font-bold leading-[1rem]"
       style={{ color: readable(s.color), borderColor: tint(s.color, 0.45), background: tint(s.color, 0.07) }}
       title={vulnTooltip(vf)}
       aria-label={`Checkmarx: ${s.fixed} of ${s.total} vulnerabilities fixed`}
@@ -29,13 +29,13 @@ export function VulnRow({ item }: { item: VulnFixItem }) {
   const m = vulnStatusMeta(item.status)
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.6875rem]">
         <Pill color={m.color} filled title={`Checkmarx: ${m.label}`}>
           <span aria-hidden>{m.glyph}</span>
           {m.label}
         </Pill>
         <span
-          className="rounded-md border px-1.5 py-0.5 text-[10.5px] font-bold"
+          className="rounded-md border px-1.5 py-0.5 text-[0.65625rem] font-bold"
           style={{ color: readable(m.color), borderColor: tint(m.color, 0.45), background: tint(m.color, 0.07) }}
           title="What the ticket names"
         >
@@ -43,15 +43,15 @@ export function VulnRow({ item }: { item: VulnFixItem }) {
         </span>
         <span className="break-all font-mono font-bold text-[var(--ink)]">{item.target}</span>
         {item.severity && (
-          <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--ink-soft)]" title="Severity in Checkmarx">
+          <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 text-[0.65625rem] font-semibold text-[var(--ink-soft)]" title="Severity in Checkmarx">
             {item.severity}
           </span>
         )}
       </div>
-      {item.location && <div className="break-all rounded-md bg-[var(--surface-solid)] px-2 py-1 font-mono text-[10.5px] text-[var(--ink-soft)]">{item.location}</div>}
-      {item.detail && <div className="text-[11px] text-[var(--muted)]">{item.detail}</div>}
+      {item.location && <div className="break-all rounded-md bg-[var(--surface-solid)] px-2 py-1 font-mono text-[0.65625rem] text-[var(--ink-soft)]">{item.location}</div>}
+      {item.detail && <div className="text-[0.6875rem] text-[var(--muted)]">{item.detail}</div>}
       {(item.foundOnBase || item.foundOnBranch) && (
-        <div className="font-mono text-[10.5px] text-[var(--muted)]" title="Versions of this package that carry a finding in each scan (a package with no finding does not appear in a scan's results)">
+        <div className="font-mono text-[0.65625rem] text-[var(--muted)]" title="Versions of this package that carry a finding in each scan (a package with no finding does not appear in a scan's results)">
           Versions with findings on base: {item.foundOnBase?.join(', ') || 'none'} · branch: {item.foundOnBranch?.join(', ') || 'none'}
         </div>
       )}
@@ -74,7 +74,7 @@ export function ProofNoteLine({ note, carriedFrom, carriedWhat = 'results' }: { 
       role="status"
       data-proof-note
       data-state={note.state}
-      className="flex items-start gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold"
+      className="flex items-start gap-2 rounded-lg border px-3 py-2 text-[0.6875rem] font-semibold"
       style={{ color: readable(color), borderColor: tint(color, 0.4), background: tint(color, 0.07) }}
     >
       <span aria-hidden className="shrink-0">

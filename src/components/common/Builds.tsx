@@ -34,7 +34,7 @@ export function BuildChip({ build, now, total = 1 }: { build: JenkinsBuild; now:
   const tip = buildTooltip(build, now) + (total > 1 ? `\n+${total - 1} more in ${envLabel(build.env)} — see the Proof section` : '')
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-[3px] whitespace-nowrap rounded-md border px-1.5 text-[10px] font-bold leading-[16px]"
+      className="inline-flex shrink-0 items-center gap-[3px] whitespace-nowrap rounded-md border px-1.5 text-[0.625rem] font-bold leading-[1rem]"
       style={{
         color: m.color === '#94a3b8' ? 'var(--muted)' : readable(m.color),
         borderColor: tint(m.color, 0.45),
@@ -60,7 +60,7 @@ export function ConsoleTail({ build }: { build: JenkinsBuild }) {
   if (!lines.length) return null
   return (
     <details data-console-tail className="rounded-md border border-[var(--line)] bg-[var(--surface-solid)]">
-      <summary className="flex cursor-pointer select-none flex-wrap items-baseline gap-x-2 px-2 py-1 text-[10.5px] font-semibold text-[var(--ink-soft)]">
+      <summary className="flex cursor-pointer select-none flex-wrap items-baseline gap-x-2 px-2 py-1 text-[0.65625rem] font-semibold text-[var(--ink-soft)]">
         Console (last lines)
         <span className="font-normal text-[var(--muted)]">
           {lines.length} {lines.length === 1 ? 'line' : 'lines'} · scrubbed of secrets
@@ -70,7 +70,7 @@ export function ConsoleTail({ build }: { build: JenkinsBuild }) {
         role="region"
         tabIndex={0}
         aria-label={`Console output of build #${build.number}, last ${lines.length} ${lines.length === 1 ? 'line' : 'lines'}, scrubbed of secrets`}
-        className="m-0 max-h-52 overflow-auto whitespace-pre border-t border-[var(--line)] px-2 py-1.5 font-mono text-[10.5px] leading-[1.45] text-[var(--ink-soft)]"
+        className="m-0 max-h-52 overflow-auto whitespace-pre border-t border-[var(--line)] px-2 py-1.5 font-mono text-[0.65625rem] leading-[1.45] text-[var(--ink-soft)]"
       >
         {lines.join('\n')}
       </pre>
@@ -88,13 +88,13 @@ export function BuildRow({ build, now, timeZone }: { build: JenkinsBuild; now: n
   const kind = pipelineKindMeta(build.kind)
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.6875rem]">
         <Pill color={m.color} filled title={`Latest ${envLabel(build.env)} build: ${m.label}`}>
           <BuildGlyph result={build.result} color="currentColor" />
           {m.label}
         </Pill>
         <span
-          className="rounded-md border px-1.5 py-0.5 text-[10.5px] font-bold"
+          className="rounded-md border px-1.5 py-0.5 text-[0.65625rem] font-bold"
           style={{ color: readable(m.color), borderColor: tint(m.color, 0.45), background: tint(m.color, 0.07) }}
           title="Environment (jenkins.jobs, or labelled from the pipeline's names)"
         >
@@ -107,7 +107,7 @@ export function BuildRow({ build, now, timeZone }: { build: JenkinsBuild; now: n
         )}
         {kind && (
           <span
-            className="rounded-md border px-1.5 py-0.5 text-[10px] font-bold"
+            className="rounded-md border px-1.5 py-0.5 text-[0.625rem] font-bold"
             style={{ color: `color-mix(in srgb, ${lift(kind.color)} 80%, var(--ink))`, borderColor: tint(kind.color, 0.45), background: tint(kind.color, 0.07) }}
             title="What this pipeline does"
           >
@@ -123,7 +123,7 @@ export function BuildRow({ build, now, timeZone }: { build: JenkinsBuild; now: n
             #{build.number}
           </span>
         )}
-        <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-soft)]" title="Repository">
+        <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 font-mono text-[0.65625rem] text-[var(--ink-soft)]" title="Repository">
           {build.repo}
         </span>
         {build.at && (
@@ -138,9 +138,9 @@ export function BuildRow({ build, now, timeZone }: { build: JenkinsBuild; now: n
           </span>
         )}
       </div>
-      <div className="break-all rounded-md bg-[var(--surface-solid)] px-2 py-1 font-mono text-[10.5px] text-[var(--ink-soft)]">{build.branch}</div>
+      <div className="break-all rounded-md bg-[var(--surface-solid)] px-2 py-1 font-mono text-[0.65625rem] text-[var(--ink-soft)]">{build.branch}</div>
       {(tests || build.failedStage) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem]">
           {tests && <span className="text-[var(--muted)]">Tests: <b className="text-[var(--ink-soft)]">{tests}</b></span>}
           {build.failedStage && (
             <span className="font-semibold" style={{ color: readable(m.color) }}>
@@ -150,7 +150,7 @@ export function BuildRow({ build, now, timeZone }: { build: JenkinsBuild; now: n
         </div>
       )}
       {failing.length > 0 && (
-        <ul className="ml-4 list-disc text-[10.5px] text-[var(--ink-soft)]">
+        <ul className="ml-4 list-disc text-[0.65625rem] text-[var(--ink-soft)]">
           {failing.map((name) => (
             <li key={name} className="break-all font-mono">
               {name}

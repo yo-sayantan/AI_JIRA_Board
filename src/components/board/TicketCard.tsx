@@ -70,7 +70,7 @@ export const DRAG_MIME = 'application/x-jira-board-ticket'
 function BranchName({ name }: { name: string }) {
   const parts = name.split(/([/_]|-(?!\d))/)
   return (
-    <span className="block font-mono text-[10px] leading-3 opacity-80" title={name}>
+    <span className="block font-mono text-[0.625rem] leading-3 opacity-80" title={name}>
       {parts.map((part, i) =>
         part === '/' || part === '_' || part === '-' ? (
           <span key={i}>
@@ -328,7 +328,7 @@ export const TicketCard = memo(function TicketCard({
       <div className="relative flex items-start justify-between gap-2">
         {/* A long key (10-letter project, 6-digit number) leaves no room for the points beside it in a slim
             column: the points tag wraps under the key instead of being clipped or painted over the age. */}
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] font-bold tracking-wide" style={{ color: readable(accent) }}>
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.6875rem] font-bold tracking-wide" style={{ color: readable(accent) }}>
           {/* Keys never break or truncate. A slim card (zoomed in, or a narrow lane) can't fit a 17-character key at
               full size beside its icons, so there the key tightens and the Done trophy — the lane already says Done — yields. */}
           <span className="inline-flex shrink-0 items-center gap-1.5 @max-[11rem]:gap-1">
@@ -338,13 +338,13 @@ export const TicketCard = memo(function TicketCard({
               </span>
             )}
             <TypeIcon type={effectiveType(ticket)} color={lift(tm.color)} size={13} />
-            <span className="whitespace-nowrap @max-[11rem]:text-[10px] @max-[11rem]:tracking-normal">{ticket.key}</span>
+            <span className="whitespace-nowrap @max-[11rem]:text-[0.625rem] @max-[11rem]:tracking-normal">{ticket.key}</span>
             {changedAt > 0 && <span key={changedAt} className="jb-live" title="Updated in the last refresh" />}
           </span>
           <PointsTag points={ticket.storyPoints} />
         </span>
         {moving ? (
-          <span className="inline-flex h-[18px] shrink-0 items-center gap-1 text-[10px] font-semibold" style={{ color: readable(accent) }} title="Updating status in Jira…">
+          <span className="inline-flex h-[18px] shrink-0 items-center gap-1 text-[0.625rem] font-semibold" style={{ color: readable(accent) }} title="Updating status in Jira…">
             <motion.span className="inline-flex" animate={{ transform: ['rotate(0deg)', 'rotate(360deg)'] }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}>
               <RefreshIcon size={10} color="currentColor" />
             </motion.span>
@@ -352,11 +352,11 @@ export const TicketCard = memo(function TicketCard({
           </span>
         ) : (
           // Thin columns (To Do · QA · Done) leave no room for the age beside key and points — it yields.
-          rel && <span className="hidden shrink-0 text-[10px] leading-[18px] text-[var(--muted)] @[13rem]:inline">{rel}</span>
+          rel && <span className="hidden shrink-0 text-[0.625rem] leading-[1.125rem] text-[var(--muted)] @[13rem]:inline">{rel}</span>
         )}
       </div>
 
-      <h3 className={`relative mt-1 line-clamp-2 font-semibold leading-snug text-[var(--ink)] [overflow-wrap:anywhere] ${sub ? 'text-[12px]' : 'text-[13px]'}`}>
+      <h3 className={`relative mt-1 line-clamp-2 font-semibold leading-snug text-[var(--ink)] [overflow-wrap:anywhere] ${sub ? 'text-[0.75rem]' : 'text-[0.8125rem]'}`}>
         {ticket.title}
       </h3>
 
@@ -364,7 +364,7 @@ export const TicketCard = memo(function TicketCard({
         <PriorityGlyph priority={ticket.priority} />
         {sub && (
           <span
-            className="min-w-0 truncate font-mono text-[10px] text-[var(--muted)]"
+            className="min-w-0 truncate font-mono text-[0.625rem] text-[var(--muted)]"
             title={`Sub-ticket of ${ticket.parentKey}${ticket.parentTitle ? ` — ${ticket.parentTitle}` : ''}`}
           >
             ↳ {ticket.parentKey}
@@ -406,7 +406,7 @@ export const TicketCard = memo(function TicketCard({
       {branch && (
         <div className="relative mt-auto w-full pt-1 text-[var(--muted)]" title={branch.all.join('\n')}>
           <BranchName name={branch.shown} />
-          {branch.more > 0 ? <span className="font-mono text-[10px] opacity-80">{` +${branch.more}`}</span> : null}
+          {branch.more > 0 ? <span className="font-mono text-[0.625rem] opacity-80">{` +${branch.more}`}</span> : null}
         </div>
       )}
     </motion.div>
@@ -423,7 +423,7 @@ function ReadinessDots({ rev, done }: { rev?: string | null; done?: string | nul
     const color = reason ? NOT_YET : READY
     const text = reason ?? `Ready for ${target}`
     return (
-      <span className="inline-flex items-center gap-[3px] text-[9.5px] font-bold uppercase tracking-wide" style={{ color: readable(color) }} title={text} aria-label={`${target}: ${text}`}>
+      <span className="inline-flex items-center gap-[3px] text-[0.59375rem] font-bold uppercase tracking-wide" style={{ color: readable(color) }} title={text} aria-label={`${target}: ${text}`}>
         <span aria-hidden className="h-[7px] w-[7px] rounded-full" style={{ background: reason ? 'transparent' : color, boxShadow: `inset 0 0 0 1.5px ${color}, 0 0 0 2px ${tint(color, 0.16)}` }} />
         {label}
       </span>

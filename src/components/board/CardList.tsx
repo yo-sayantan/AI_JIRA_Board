@@ -42,7 +42,7 @@ function SubTickets({ family, card, accent }: { family: Family; card: (t: Ticket
     <>
       {/* No parent card here to hang from: a one-line caption names it, so the group does not read as the card above's. */}
       {orphan && (
-        <div className="truncate px-1 text-[10px] font-semibold leading-tight" style={{ color: readable(accent) }} title={family.subs[0]?.parentTitle ?? undefined}>
+        <div className="truncate px-1 text-[0.625rem] font-semibold leading-tight" style={{ color: readable(accent) }} title={family.subs[0]?.parentTitle ?? undefined}>
           ↳ Sub-tickets of {family.id}
         </div>
       )}

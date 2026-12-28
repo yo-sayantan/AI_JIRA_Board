@@ -114,10 +114,10 @@ export function ScopeMenu({ color, trigger, title, subtitle, progress, served, o
                 />
               )}
               <div className="relative">
-                <div className="text-[12px] font-extrabold" style={{ color: readable(color) }}>
+                <div className="text-[0.75rem] font-extrabold" style={{ color: readable(color) }}>
                   {title}
                 </div>
-                <div className="mt-0.5 text-[11px] text-[var(--muted)]">{subtitle}</div>
+                <div className="mt-0.5 text-[0.6875rem] text-[var(--muted)]">{subtitle}</div>
               </div>
             </div>
 
@@ -127,9 +127,9 @@ export function ScopeMenu({ color, trigger, title, subtitle, progress, served, o
                 {footer}
               </div>
             ) : (
-              <div className="px-3.5 py-3 text-[11.5px] text-[var(--muted)]">
+              <div className="px-3.5 py-3 text-[0.71875rem] text-[var(--muted)]">
                 {offline.what} needs the local server or Docker. From a terminal:
-                <code className="mt-1 block rounded bg-[var(--surface-2)] px-1.5 py-1 text-[10.5px]">{offline.command}</code>
+                <code className="mt-1 block rounded bg-[var(--surface-2)] px-1.5 py-1 text-[0.65625rem]">{offline.command}</code>
               </div>
             )}
           </motion.div>
@@ -141,7 +141,7 @@ export function ScopeMenu({ color, trigger, title, subtitle, progress, served, o
 
 export function StopButton({ color, label, onClick }: { color: string; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="mt-1 rounded-lg border px-2.5 py-1.5 text-[12px] font-bold" style={{ borderColor: tint(color, 0.45), color }}>
+    <button type="button" onClick={onClick} className="mt-1 rounded-lg border px-2.5 py-1.5 text-[0.75rem] font-bold" style={{ borderColor: tint(color, 0.45), color }}>
       {label}
     </button>
   )
@@ -234,7 +234,7 @@ function InputRow({
 }) {
   return (
     <div className="mt-1 border-t border-[var(--line)] pt-2">
-      <div className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">{heading}</div>
+      <div className="px-1.5 pb-1 text-[0.625rem] font-bold uppercase tracking-wide text-[var(--muted)]">{heading}</div>
       <div className="flex items-center gap-1.5 px-1.5">
         <input
           type="text"
@@ -243,14 +243,14 @@ function InputRow({
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={submitOnEnter ? (e) => e.key === 'Enter' && canSubmit && onSubmit() : undefined}
-          className="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-mono text-[11.5px] text-[var(--ink)] outline-none focus:border-[var(--muted)]"
+          className="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-mono text-[0.71875rem] text-[var(--ink)] outline-none focus:border-[var(--muted)]"
           aria-label={ariaLabel}
         />
         <button
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit}
-          className="shrink-0 rounded-lg px-2.5 py-1 text-[11.5px] font-bold disabled:opacity-50"
+          className="shrink-0 rounded-lg px-2.5 py-1 text-[0.71875rem] font-bold disabled:opacity-50"
           style={{ background: `linear-gradient(135deg, ${fillFor(color).from}, ${fillFor(color).to})`, color: fillFor(color).text }}
         >
           Run
@@ -275,8 +275,8 @@ function MenuItem({ color, label, hint, onClick, disabled }: { color: string; la
     >
       <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] font-semibold text-[var(--ink)]">{label}</span>
-        <span className="block text-[10.5px] text-[var(--muted)]">{hint}</span>
+        <span className="block text-[0.75rem] font-semibold text-[var(--ink)]">{label}</span>
+        <span className="block text-[0.65625rem] text-[var(--muted)]">{hint}</span>
       </span>
     </motion.button>
   )

@@ -5,6 +5,12 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **Text follows your browser's text size.** Every font size on the board was fixed in px, so raising the browser's default
+  font size (Chrome / Edge: Settings → Appearance → Font size) changed nothing — only page zoom did. Font sizes and line
+  heights are now rem (the same sizes at the default 16px), ticket descriptions and briefs included. The fixed columns that
+  hold text — the Shipped and Raised rails (date, env, assignee, status), their key and points columns, the taken pills and
+  the Refresh button — widen with it; at Large / Very large (125% / 150%) the px versions spilled over their neighbours or
+  cut the label off. The PDF report keeps its print sizes. `src/tests/dynamicType.test.ts` fails on a px text size outside it.
 - **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
   and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
   a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink
