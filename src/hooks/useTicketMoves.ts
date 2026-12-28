@@ -24,6 +24,23 @@ interface Pin {
   seq: number
   /** Status to show until the real one arrives, so badges and the QA shelf follow the card. */
   status: string
+  /** Live mode: true while the move itself or its follow-up refresh is still running. */
+  syncing?: boolean
+  /** Live mode: true once the dump has reached `target` — the override is retired; only `bottomOrder` remains while the card stays there. */
+  settled?: boolean
+  /** Live mode: signature of the dump row before the drop, so a newer dump state after `syncing` ends wins even if `target` was skipped. */
+  baseStamp?: string | null
+}
+
+const stampOf = (t: Ticket) => `${t.column}\0${t.status}\0${t.lastUpdate ?? ''}\0${t.sprint ?? ''}\0${t.resolved ?? ''}`
+
+function pinState(pin: Pin, t: Ticket, demo: boolean): 'override' | 'settled' | 'expired' {
+  const atTarget = moveTargetOf(t) === pin.target
+  if (demo) return atTarget ? 'settled' : 'override'
+  if (atTarget) return 'settled'
+  if (pin.settled) return 'expired'
+  if (!pin.syncing && pin.baseStamp != null && stampOf(t) !== pin.baseStamp) return 'expired'
+  return 'override'
 }
 
 /**
@@ -42,6 +59,7 @@ export function useTicketMoves({
   toast,
   refreshTicket,
   demo = false,
+  tickets,
 }: {
   served: boolean
   toast: ToastFn
@@ -49,21 +67,48 @@ export function useTicketMoves({
   refreshTicket: (key: string, opts?: { quiet?: boolean }) => Promise<void>
   /** Demo mode: judge the move locally (same gates) and never call the server. */
   demo?: boolean
+  /** The dump's raw tickets, so a pin retires once the dump catches up or Jira moves the ticket on. */
+  tickets?: readonly Ticket[]
 }) {
   const [pins, setPins] = useState<ReadonlyMap<string, Pin>>(new Map())
   const [movingKeys, setMovingKeys] = useState<ReadonlySet<string>>(new Set())
   const inFlight = useRef(new Set<string>())
   const seq = useRef(0)
+  const rawByKey = useMemo(() => new Map((tickets ?? []).map((t) => [t.key, t] as const)), [tickets])
+  const rawByKeyRef = useRef(rawByKey)
+  rawByKeyRef.current = rawByKey
 
-  const setPin = useCallback((key: string, target: MoveTarget | null) => {
+  const setPin = useCallback(
+    (key: string, target: MoveTarget, syncing: boolean): number => {
+      const nextSeq = ++seq.current
+      const raw = rawByKeyRef.current.get(key)
+      // QA In Progress is a space inside the QA column and Next Sprint one inside To Do: they pin the column
+      // (and, for QA In Progress, a status the board reads as in progress); Next Sprint is a To Do ticket.
+      const column: ColumnKey = target === 'qaip' ? 'qa' : target === 'next' ? 'todo' : target
+      const settled = !demo && !!raw && moveTargetOf(raw) === target
+      setPins((prev) => {
+        const next = new Map(prev)
+        next.set(key, {
+          target,
+          column,
+          seq: nextSeq,
+          status: target === 'next' ? 'To Do' : targetLabel(target),
+          syncing,
+          settled,
+          baseStamp: raw ? stampOf(raw) : null,
+        })
+        return next
+      })
+      return nextSeq
+    },
+    [demo],
+  )
+  const endSync = useCallback((key: string, pinSeq: number) => {
     setPins((prev) => {
+      const cur = prev.get(key)
+      if (!cur || cur.seq !== pinSeq || !cur.syncing) return prev
       const next = new Map(prev)
-      if (target) {
-        // QA In Progress is a space inside the QA column and Next Sprint one inside To Do: they pin the column
-        // (and, for QA In Progress, a status the board reads as in progress); Next Sprint is a To Do ticket.
-        const column: ColumnKey = target === 'qaip' ? 'qa' : target === 'next' ? 'todo' : target
-        next.set(key, { target, column, seq: ++seq.current, status: target === 'next' ? 'To Do' : targetLabel(target) })
-      } else next.delete(key)
+      next.set(key, { ...cur, syncing: false })
       return next
     })
   }, [])
@@ -103,7 +148,7 @@ export function useTicketMoves({
       inFlight.current.add(key)
       markMoving(key, true)
       const previous = pins.get(key) ?? null
-      setPin(key, to)
+      const mySeq = setPin(key, to, !demo)
 
       // Demo mode runs the same rules in the browser, so a refusal still bounces back.
       const verdict = demo ? demoMoveVerdict(ticket, to, mode, req.lookup) : await moveTicketInJira(key, to, mode)
@@ -132,30 +177,66 @@ export function useTicketMoves({
       for (const w of verdict.warnings ?? []) toast(`${key}: ${w}`, 'info')
       // The server queued this ticket's refresh; attach to it so the real status lands on the board. Quietly: its own
       // "Fetching… / updated" toasts would only crowd the Undo out; a failure still says so.
-      if (verdict.moved && !demo) void refreshTicket(key, { quiet: true })
+      if (!demo) void refreshTicket(key, { quiet: true }).finally(() => endSync(key, mySeq))
     },
-    [served, demo, toast, refreshTicket, pins, setPin, markMoving],
+    [served, demo, toast, refreshTicket, pins, setPin, endSync, markMoving],
   )
   useEffect(() => {
     moveRef.current = moveTicket
   }, [moveTicket])
 
-  /** Show pinned tickets in their dropped column until the dump itself agrees. */
+  // Once the dump catches up with a drop (`settled`), the status/column override is retired; once Jira moves the ticket
+  // somewhere else (`expired`), the pin itself is dropped so neither the old column nor `bottomOrder` holds it back.
+  useEffect(() => {
+    if (demo || pins.size === 0 || !tickets) return
+    setPins((prev) => {
+      let next: Map<string, Pin> | null = null
+      for (const [k, p] of prev) {
+        const raw = rawByKey.get(k)
+        if (!raw) {
+          if (!p.syncing) {
+            next ??= new Map(prev)
+            next.delete(k)
+          }
+          continue
+        }
+        const state = pinState(p, raw, false)
+        if (state === 'expired') {
+          next ??= new Map(prev)
+          next.delete(k)
+        } else if (state === 'settled' && !p.settled) {
+          next ??= new Map(prev)
+          next.set(k, { ...p, settled: true })
+        }
+      }
+      return next ?? prev
+    })
+  }, [demo, pins, rawByKey, tickets])
+
+  /** Show pinned tickets in their dropped column until the dump itself catches up or moves on. */
   const applyOverrides = useCallback(
-    (tickets: Ticket[]): Ticket[] => {
-      if (pins.size === 0) return tickets
-      return tickets.map((t) => {
+    (list: Ticket[]): Ticket[] => {
+      if (pins.size === 0) return list
+      return list.map((t) => {
         const pin = pins.get(t.key)
-        if (!pin || moveTargetOf(t) === pin.target) return t
+        if (!pin || pinState(pin, t, demo) !== 'override') return t
         // `queued` puts the card in (or, back in To Do, out of) the Next Sprint space before Jira's new sprint arrives.
         return { ...t, column: pin.column, status: pin.status, done: pin.column === 'done', onHold: pin.column === 'hold', queued: pin.column === 'todo' ? pin.target === 'next' : undefined }
       })
     },
-    [pins],
+    [pins, demo],
   )
 
-  /** key → drop order, for the Board to sort dropped cards to the bottom of their column. */
-  const bottomOrder = useMemo(() => new Map([...pins].map(([k, p]) => [k, p.seq] as const)), [pins])
+  /** key → drop order, for the Board to sort dropped cards to the bottom of their column while they remain there. */
+  const bottomOrder = useMemo(() => {
+    const out = new Map<string, number>()
+    for (const [k, p] of pins) {
+      const raw = !demo && tickets ? rawByKey.get(k) : undefined
+      if (raw && pinState(p, raw, false) === 'expired') continue
+      out.set(k, p.seq)
+    }
+    return out
+  }, [pins, demo, tickets, rawByKey])
 
   /** Demo mode → Reset: forget every move, so each card is back where the dump puts it. */
   const reset = useCallback(() => {

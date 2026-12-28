@@ -65,7 +65,7 @@ export default function App() {
   toastRef.current = toast
   const { data, source, userArchived, reload, archive, restoreArchived, resetDemo } = useBoardData(served, (m) => toast(m, 'error'), demo)
   const jobs = useInternJobs({ served, toast, dismiss, reload, demo })
-  const moves = useTicketMoves({ served, toast, refreshTicket: jobs.refreshTicket, demo })
+  const moves = useTicketMoves({ served, toast, refreshTicket: jobs.refreshTicket, demo, tickets: data.tickets })
   const enterDemo = useCallback(() => setSettings((s) => ({ ...s, features: { ...s.features, demoMode: true } })), [setSettings])
   const exitDemo = useCallback(() => setSettings((s) => ({ ...s, features: { ...s.features, demoMode: false } })), [setSettings])
   // Moves made on one board mean nothing on the other: entering or leaving Demo mode starts clean.

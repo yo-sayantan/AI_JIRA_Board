@@ -36,6 +36,11 @@ code does now, so a reader can check them against the tree.
   Flash and 3.1 Pro, Grok 4.6) and models outside the company's approved list (GLM 5.3 / 5.3 Flash, Kimi K2.7 Code, Muse
   Spark 1.3). Each row says how it is billed (included pool, or API list price + Cursor's token rate) and any price
   caveat. `cursor-prices.json` gains the new models at list price, marked until they are re-read from Cursor's page.
+- **Dropped cards follow later Jira moves.** A drag-and-drop pin kept overriding a card's column whenever the dump's column
+  disagreed with the drop target — even after the dump had caught up and someone else in Jira later moved the ticket on
+  (for example QA closing a Ready for QA ticket to Done, leaving the drawer saying Done while the card stayed in Ready for
+  QA). Once the dump reaches the dropped target (or reloads with a newer state after the move's refresh finishes), the
+  pin's override retires and drops when the ticket leaves that column (`useTicketMoves.ts`, `useInternJobs.ts`).
 - **Linked tickets show their current status.** A link stores the linked ticket's status from when the ticket holding it
   was last fetched, and Jira does not bump a ticket when a linked one moves. So a story untouched for days went on listing
   its linked task as "To Do" after the task had started. When the board loads the dump (`data.ts::withCurrentLinks`),
