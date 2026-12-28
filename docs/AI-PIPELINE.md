@@ -1,10 +1,10 @@
 # AI pipeline — how every AI feature works
 
 AI is strictly **optional and layered on top** of a deterministic core: with the **AI** switch off
-(Settings → Features) the board still fetches, renders, and produces base PR reports — nothing breaks,
+(Preferences → Features) the board still fetches, renders, and produces base PR reports — nothing breaks,
 nothing is sent to any model. This file explains the full pipeline when AI is on.
 
-## The dial: Settings → AI usage
+## The dial: Preferences → AI usage
 
 One dial, four steps — **Low · Medium · High · Max** (stored `low` / `moderate` / `high` / `full`). It sets
 how long a pass may think (the worker timeout: ½ × · 1 × · 1.5 × · 2 × `timeouts.reportSec`), how hard a cloud
@@ -22,7 +22,7 @@ The rest of the list stays visible but greyed out. Lowering the level while a mo
 to the provider's preferred model that fits; the worker refuses a job whose model is outside its level
 (`worker.level_allows`, mirrored by `src/lib/cloudModels.ts::levelAllows`). A model with no listed price runs only at Max.
 
-**The AI switch** (Settings → Features → *AI*, `aiEnabled`) replaces the old "None" level. Off greys out the whole AI
+**The AI switch** (Preferences → Features → *AI*, `aiEnabled`) replaces the old "None" level. Off greys out the whole AI
 section and turns every AI feature off: briefs are hidden, `server/reports.mjs` hands nothing to the intern (the base report
 stands alone), `run-intern.sh` skips the summary pass, `ai_queue.enqueue` refuses every job type, the worker drains jobs
 queued earlier without running them (`process_job`), model pulls and `POST /api/ai-jobs` answer 403, and the AI-Ollama
@@ -38,7 +38,7 @@ Backend choice is independent of level:
   an effort setting (Low · Medium · High · Auto). The models, their efforts and the costly line (output ≥ $10 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised
   ticket text goes to that provider under its terms.
 
-Settings relevant to jobs mirror to `jira-intern/.settings.json` (`server/settings.mjs`), which
+Preferences relevant to jobs mirror to `jira-intern/.settings.json` (`server/settings.mjs`), which
 `local-runner/config.mjs shellenv` and the worker both read — so a cron/terminal run honours the
 same level/backend/model as the button.
 
@@ -53,9 +53,9 @@ same level/backend/model as the button.
 - **`ai-intern/worker.py`** — the only process that talks to models. File-queue consumer + small
   HTTP server (`/health`, `/api/models`, `/api/cloud-models`, `/api/jobs`, pull progress).
   Job types: `enrich-report`, `summarize-active`, `pull-model`. Report jobs run several in
-  parallel (Settings → parallelism); summarize and pulls are exclusive.
+  parallel (Preferences → parallelism); summarize and pulls are exclusive.
 - **`ai-intern/models.json`** — the local-model catalog (Ollama tag, RAM, GGUF download links,
-  container-vs-host fit). The Settings dropdown, the help guide's tables (`help/06-ai-local-models.html`), and pull commands all
+  container-vs-host fit). The Preferences dropdown, the help guide's tables (`help/06-ai-local-models.html`), and pull commands all
   derive from this one file; add a model by adding a row.
 - **`server/ai.mjs`** — proxies the board's `/api/ai-*` to the worker with a 1-second status cache.
 
@@ -95,7 +95,7 @@ Lifecycle:
 
 Frontend: rendered via `SafeHtml` (sanitising), with `unwrapBrief` (`src/lib/format.ts`) as a
 second healing layer so even a bad stored brief never displays as raw JSON. Hidden entirely when
-Settings → AI briefs is off. The daily fetch and the raised fetch both **carry briefs forward**
+Preferences → AI briefs is off. The daily fetch and the raised fetch both **carry briefs forward**
 so a refresh never wipes them (`carry_ai_fields`, `fetch_raised`'s prior-map).
 
 ### Evidence from linked systems (briefs) and the Issue insight (reports)
@@ -220,7 +220,7 @@ the ticket, then try again" — and groups a bulk run's failures into one toast.
 
 ## Feature 3 — model management (`pull-model`)
 
-Settings' download icon enqueues a pull; the worker streams Ollama's progress (bytes/percent)
+Preferences' download icon enqueues a pull; the worker streams Ollama's progress (bytes/percent)
 into `/api/ai-status`, which the status poller surfaces at a 1s cadence (the only time the UI
 polls that fast). Host-vs-container choice decides where the weights land (`~/.ollama/models` vs
 the `jira-ai-models` volume). GGUF files you downloaded by hand become visible only after

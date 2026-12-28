@@ -1,5 +1,5 @@
 {
-  "_readme": "Cursor's published per-model prices, USD per 1M tokens, from https://cursor.com/docs/models-and-pricing.md . This file is REFERENCE DATA: it feeds the guide's price page and fills in a price (and a model's maker) that a cloud-models.json entry leaves out. WHICH models Settings offers, their efforts and what counts as costly are all in cloud-models.json. Refresh by re-reading that page and editing the rows; modelId is optional and only helps matching.",
+  "_readme": "Cursor's published per-model prices, USD per 1M tokens, from https://cursor.com/docs/models-and-pricing.md . This file is REFERENCE DATA: it feeds the guide's price page and fills in a price (and a model's maker) that a cloud-models.json entry leaves out. WHICH models Preferences offers, their efforts and what counts as costly are all in cloud-models.json. Refresh by re-reading that page and editing the rows; modelId is optional and only helps matching.",
   "source": "https://cursor.com/docs/models-and-pricing.md",
   "checked": "2026-10-08",
   "models": [

@@ -77,7 +77,7 @@ def enqueue(job):
             raise ValueError(f"bad {field} {value!r} — lower-case letters, digits, . _ - and an optional :tag")
     settings = load_settings()
     if not ai_enabled(settings):
-        raise ValueError("AI is switched off in Settings (Features → AI)")
+        raise ValueError("AI is switched off in Preferences (Features → AI)")
     backend = job.get("backend") or settings.get("aiBackend") or "local"
     payload = {
         "id": job.get("id") or f"{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}",

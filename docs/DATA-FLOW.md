@@ -13,7 +13,7 @@ document is the complete inventory: who writes what, when, and the invariants th
 | `jira-intern/reports/<KEY>.json` + `reports/index.js` | `pr_report.py` · AI enrichment · `sync-reports.mjs` | app (served: `/api/reports*`; file://: `index.js`) | PR Readiness Reports; staleness by PR fingerprint. |
 | `jira-intern/.state.json` | daily fetch / per-ticket refresh | daily fetch | Hidden memory: per-key `(status, updated, comments…)` snapshot powering the unchanged-ticket fast path. Corrupt = "treat all as changed", never fatal. |
 | `jira-intern/.progress.json` | all long jobs (`progress.py`) | `/api/intern-status` | Drives the header buttons' live fill (`done/total/pct/phase/current`). Deleted when idle. |
-| `jira-intern/.settings.json` | server (`server/settings.mjs`) | `config.mjs shellenv`, worker | The server-relevant slice of Settings (AI level/backend/model, parallelism, cadences). |
+| `jira-intern/.settings.json` | server (`server/settings.mjs`) | `config.mjs shellenv`, worker | The server-relevant slice of Preferences (AI level/backend/model, parallelism, cadences). |
 | `jira-intern/.schedule.json` | scheduler | scheduler | Last-run stamps for the cadences. |
 | `jira-intern/.ai-queue/` + `.ai-status.json` | server/scripts enqueue; worker consumes | worker, `/api/ai-status` | File-based job queue to the AI intern. |
 | `jira-intern/logs/`, `_STATUS.md` | every runner | humans | Newest-first audit log (`prepend_status`). |

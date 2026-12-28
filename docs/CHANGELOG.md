@@ -5,6 +5,10 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **Settings is now Preferences.** The header button, its tooltip and the window's title say **Preferences**, as do the
+  notices, the server's and the AI intern's messages that point there, the deploy script's output, the help guide and the
+  docs. Export now downloads `jira-board-preferences.json`; Import still reads any earlier `jira-board-settings.json`. Saved
+  choices, the `/api/settings` route and `jb-settings` are unchanged, so nothing has to be set again.
 - **Linked tickets show their current status.** A link stores the linked ticket's status from when the ticket holding it
   was last fetched, and Jira does not bump a ticket when a linked one moves. So a story untouched for days went on listing
   its linked task as "To Do" after the task had started. When the board loads the dump (`data.ts::withCurrentLinks`),

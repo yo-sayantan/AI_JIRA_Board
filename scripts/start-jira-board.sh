@@ -182,7 +182,7 @@ deploy() {
   else
     docker compose create --force-recreate ollama >/dev/null 2>&1 || true
     docker compose up -d --force-recreate --remove-orphans --no-deps jira-board jira-ai
-    ok "Containers started — AI-Ollama left stopped (toggle off in Settings, or no model in jira-intern/models/)"
+    ok "Containers started — AI-Ollama left stopped (toggle off in Preferences, or no model in jira-intern/models/)"
   fi
 }
 

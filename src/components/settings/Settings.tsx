@@ -359,18 +359,18 @@ function SettingsTools({ settings, onChange, setNote }: { settings: Settings; on
     const url = URL.createObjectURL(new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'jira-board-settings.json'
+    a.download = 'jira-board-preferences.json'
     a.click()
     // Revoked a tick later: some browsers start the download only after the click handler returns.
     setTimeout(() => URL.revokeObjectURL(url), 0)
-    setNote('Exported jira-board-settings.json')
+    setNote('Exported jira-board-preferences.json')
   }
   const importSettings = async (file: File) => {
     try {
       onChange(parseSettings(JSON.parse(await file.text())))
       setNote(`Imported ${file.name} — review, then Save`)
     } catch {
-      setNote(`${file.name} is not a settings export`)
+      setNote(`${file.name} is not a preferences export`)
     }
   }
   return (
@@ -385,14 +385,14 @@ function SettingsTools({ settings, onChange, setNote }: { settings: Settings; on
             onChange(DEFAULT_SETTINGS)
             setNote('Defaults restored — Save to keep them')
           }}
-          title={atDefaults ? 'Already at the defaults' : 'Put every setting back to its default (takes effect when you Save)'}
+          title={atDefaults ? 'Already at the defaults' : 'Put every preference back to its default (takes effect when you Save)'}
         >
           <RefreshIcon size={12} color="currentColor" /> Reset
         </button>
-        <button type="button" className={TOOL} style={{ ['--hue' as string]: '#14b8a6' }} onClick={exportSettings} title="Export — download these settings as a JSON file">
+        <button type="button" className={TOOL} style={{ ['--hue' as string]: '#14b8a6' }} onClick={exportSettings} title="Export — download these preferences as a JSON file">
           <DownloadIcon size={12} color="currentColor" /> Export
         </button>
-        <button type="button" className={TOOL} style={{ ['--hue' as string]: '#0ea5e9' }} onClick={() => fileRef.current?.click()} title="Import — load settings from an exported JSON file (takes effect when you Save)">
+        <button type="button" className={TOOL} style={{ ['--hue' as string]: '#0ea5e9' }} onClick={() => fileRef.current?.click()} title="Import — load preferences from an exported JSON file (takes effect when you Save)">
           <DocIcon size={12} color="currentColor" /> Import
         </button>
         <a href={guideUrl()} target="_blank" rel="noopener noreferrer" className={TOOL} style={{ ['--hue' as string]: '#8b5cf6' }} title="Open the setup and help guide">
@@ -497,7 +497,7 @@ export function SettingsPanel({
           onClick={onClose}
           role="dialog"
           aria-modal
-          aria-label="Board settings"
+          aria-label="Preferences"
         >
           <motion.section
             ref={panelRef}
@@ -507,7 +507,7 @@ export function SettingsPanel({
             onClick={(e) => e.stopPropagation()}
           >
             <header className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
-              <h2 className="text-[15px] font-extrabold text-[var(--ink)]">Settings</h2>
+              <h2 className="text-[15px] font-extrabold text-[var(--ink)]">Preferences</h2>
               <span className={`ml-auto text-[11px] font-medium text-[var(--muted)] ${dirty ? '' : 'invisible'}`} aria-live="polite">
                 Unsaved changes
               </span>
@@ -526,7 +526,7 @@ export function SettingsPanel({
                 type="button"
                 onClick={onClose}
                 className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--line)] text-[var(--muted)] hover:border-[var(--muted)] hover:text-[var(--ink)]"
-                aria-label="Close settings without saving"
+                aria-label="Close preferences without saving"
                 title="Close without saving (Esc)"
               >
                 ✕
@@ -956,6 +956,9 @@ function modelInstalled(installed: string[], id: string): boolean {
   return installed.some((n) => n === id || n.startsWith(`${id}`))
 }
 
+/** The bundled local-model catalog — what the list shows until (or unless) the AI intern answers with its own. */
+const FALLBACK_MODELS = (fallbackCatalog.models ?? []) as AiCatalogModel[]
+
 function AiInternControls({
   settings,
   onChange,
@@ -965,18 +968,18 @@ function AiInternControls({
   onChange: (next: Settings) => void
   aiStatus?: AiInternStatus | null
 }) {
-  const fallback = (fallbackCatalog.models ?? []) as AiCatalogModel[]
-  const [catalog, setCatalog] = useState<AiCatalogModel[]>(aiStatus?.catalog?.models?.length ? aiStatus.catalog.models : fallback)
+  const [catalog, setCatalog] = useState<AiCatalogModel[]>(aiStatus?.catalog?.models?.length ? aiStatus.catalog.models : FALLBACK_MODELS)
   const [installed, setInstalled] = useState<string[]>(aiStatus?.installedModels ?? [])
   const [pulling, setPulling] = useState<string | null>(aiStatus?.pulling ?? null)
   const [pullFailed, setPullFailed] = useState(false)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the intern's state and installed-model count are re-fetch triggers — a pull finishing or the intern coming up changes what getAiModels() returns.
   useEffect(() => {
     let cancelled = false
     void getAiModels().then((m) => {
       if (cancelled || !m) return
       if (m.catalog?.models?.length) setCatalog(m.catalog.models)
-      else setCatalog(fallback)
+      else setCatalog(FALLBACK_MODELS)
       if (m.installed) setInstalled(m.installed)
     })
     return () => {

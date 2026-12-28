@@ -11,8 +11,8 @@ A tour of what's on screen and how to drive it.
 - **Board** — the kanban columns: To Do · Blocked · In Progress · In Review · QA · Done. Any empty column folds to a slim rail so the columns with cards get the width (it opens to a compact *Drop here* zone while you drag); QA has a separate **QA In Progress** space under it, in the same column, for tickets the QA team has picked up (like On Hold under Blocked, but you cannot drop on it).
 - **QA lane** — QA and QA In Progress are for QA tickets (raised by you or linked to your work — type QA/Test, a `QA` label, or a "QA:" title). A ticket of yours can't be dropped there, and a QA ticket can only go to QA · QA In Progress · Blocked · On Hold · Done. A QA ticket the QA team is working ("In validation", or a dev-style "In Progress" / "In Review") is shown as **QA In Progress** — never among the dev stages; one still To Do stays in To Do until you move it to QA.
 - **Move rules** — a ticket in **Done** is final: its card can't be dragged anywhere. Next Sprint takes only To Do, Blocked, Ready for QA and On Hold cards and releases them only to To Do. In Review needs a PR (a sub-ticket can use its parent's open PR) — except **Support** tickets, which are worked without one (`jira-intern/move_rules.json`); Done needs every PR merged or declined and a QA ticket raised. While you drag, a zone that won't take the card says why. For a PR / QA rule, hold **⌥ Option** while dropping to move it anyway (the drop is the confirmation — no second question). Every move can be undone from its notification for 8 s. The **Rev / Done dots** on cards show ahead of time whether those moves would go through.
-- **On Hold** — its own small space under Blocked, in the same column: drop a card on it to put the ticket On Hold in Jira; held tickets are listed there. Blocked, On Hold and QA In Progress can each be switched off in Settings → Board sections — a switched-off section and its tickets are not shown at all.
-- **Demo mode** (Settings → Features) — swaps in a sample board to try drag-and-drop and the
+- **On Hold** — its own small space under Blocked, in the same column: drop a card on it to put the ticket On Hold in Jira; held tickets are listed there. Blocked, On Hold and QA In Progress can each be switched off in Preferences → Board sections — a switched-off section and its tickets are not shown at all.
+- **Demo mode** (Preferences → Features) — swaps in a sample board to try drag-and-drop and the
   gates on. Nothing reaches Jira while it is on, and your real board returns when you turn it off.
   **Reset demo** in its banner puts every ticket back where the sample board started.
 - **Next Sprint** — a space at the end of the To Do column for tickets queued in a sprint that hasn't started (see below).
@@ -54,7 +54,7 @@ other people work never ride the normal board refresh; the "fetched X ago" stamp
 shows this list's own freshness. The daily refresh and an archive rebuild also update the list.
 
 Sub-tickets you created under your own tickets don't count — those are yours by default and live
-on the board. The whole feature toggles in Settings → **Raised by me**.
+on the board. The whole feature toggles in Preferences → **Raised by me**.
 
 ## Next Sprint
 
@@ -103,7 +103,7 @@ A ring shows the 0–100 readiness score.
 **How reports are produced.** Two passes, so a report always exists once a PR appears:
 1. *Deterministic base* — `jira-intern/pr_report.py`, from the fetched ticket data. No AI, no network.
 2. *AI enrichment* — **JIRA-AI-Intern** (Ollama locally, or Cloud AI) merges structured JSON
-   (business impact, per-file notes when a file list exists, risks). Settings **None** stops after
+   (business impact, per-file notes when a file list exists, risks). Preferences **None** stops after
    the base. **Max** is the longest timeout (`full`). Cloud AI is Claude or Cursor; the intern
    reads `ANTHROPIC_API_KEY`, `CURSOR_API_KEY`, or `GEMINI_API_KEY` only from `setup/.env` — add them with the key button.
    Cursor lists a few Gemini Flash models, GPT-4o, Grok, and Chinese models (Qwen, DeepSeek, Kimi, GLM).
@@ -121,7 +121,7 @@ Backfill a whole year by hand: `bash jira-intern/local-runner/pr-reports-backfil
 
 ## API keys
 
-The key button in the header (beside Settings) opens a window laid out like Settings: a sidebar clusters the services into **Atlassian · Code hosting · CI/CD & security · Observability · AI models** (alphabetical inside each, with a set/total count per group) and the selected service fills the panel beside it — Jira (required), Atlassian Cloud, Bitbucket, Confluence, Jenkins, Checkmarx One, Dynatrace, Claude, Cursor, Gemini, OpenAI, GitHub. A service is lit in its colour once its keys are saved,
+The key button in the header (beside Preferences) opens a window laid out like Preferences: a sidebar clusters the services into **Atlassian · Code hosting · CI/CD & security · Observability · AI models** (alphabetical inside each, with a set/total count per group) and the selected service fills the panel beside it — Jira (required), Atlassian Cloud, Bitbucket, Confluence, Jenkins, Checkmarx One, Dynatrace, Claude, Cursor, Gemini, OpenAI, GitHub. A service is lit in its colour once its keys are saved,
 grey until then; a key marked **Not used yet** (GitHub, the Atlassian Cloud email and site) can be filled in now for
 integrations that are coming. Pick a service to see why it is needed, what uses it and where to get it, then paste the key
 and **Save**. A saved key shows masked (first and last few characters only); paste a new key into the box to replace it,

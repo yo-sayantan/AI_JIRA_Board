@@ -142,8 +142,8 @@ bash jira-intern/local-runner/pr-reports-backfill.sh --force        # rebuild ev
 
 Output: `jira-intern/reports/<KEY>.json` (+ `reports/index.js` for `file://`). **Git-ignored** — real
 PR/Jira content never leaves the machine. Docker writes the deterministic base in JIRA-Board, then
-enqueues enrichment for JIRA-AI-Intern when Settings is not None. Download a local model from
-Settings, or `docker exec JIRA-AI-Ollama ollama pull qwen2.5-coder:7b`.
+enqueues enrichment for JIRA-AI-Intern when Preferences is not None. Download a local model from
+Preferences, or `docker exec JIRA-AI-Ollama ollama pull qwen2.5-coder:7b`.
 
 ---
 

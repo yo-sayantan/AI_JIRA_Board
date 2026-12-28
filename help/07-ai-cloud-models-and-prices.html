@@ -30,7 +30,7 @@
     <header class="hero page">
       <div class="logo">☁️</div>
       <span class="step-of">Step 7 of 9 · optional</span><h1>AI with cloud models and prices</h1>
-      <p class="sub">Cursor, Claude and Gemini: which models Settings offers, efforts, prices, what is costly.</p>
+      <p class="sub">Cursor, Claude and Gemini: which models Preferences offers, efforts, prices, what is costly.</p>
     </header>
 
     <div class="layout">
@@ -59,10 +59,10 @@
 <h2 id="ai-cloud-prices">Cloud AI — model prices</h2>
       <div class="card">
         <h3>What a report costs, per model</h3>
-        <p class="small">The <b>i</b> button beside the cloud model list in Settings opens this table. Rates are
-          <b>USD per 1 million tokens</b> at standard speed. <b>Which models Settings offers</b> — and each one's efforts
+        <p class="small">The <b>i</b> button beside the cloud model list in Preferences opens this table. Rates are
+          <b>USD per 1 million tokens</b> at standard speed. <b>Which models Preferences offers</b> — and each one's efforts
           (Low · Medium · High · Auto) and what counts as <b>costly</b> — is one file,
-          <code class="inl">ai-intern/cloud-models.json</code>: add a model there and it appears in Settings, delete it and it is gone,
+          <code class="inl">ai-intern/cloud-models.json</code>: add a model there and it appears in Preferences, delete it and it is gone,
           no code change. The prices below are Cursor's published
           <a href="https://cursor.com/docs/models-and-pricing">models &amp; pricing</a> table, on file in
           <code class="inl">ai-intern/cursor-prices.json</code> (<span id="cursor-checked">checked …</span>); it fills in a price that an entry in
@@ -97,7 +97,7 @@
       <div class="card">
         <h3>Models listed for the direct providers</h3>
         <p class="small">With <b>Claude</b> (billed by Anthropic, console.anthropic.com) or <b>Gemini</b> (billed by Google,
-          aistudio.google.com) selected in Settings, the dropdown offers these rows of
+          aistudio.google.com) selected in Preferences, the dropdown offers these rows of
           <code class="inl">ai-intern/cloud-models.json</code>. Their <code class="inl">id</code> must be the exact model id
           that provider's API accepts. Add the keys with the key button in the board header — they are saved in
           <code class="inl">setup/.env</code> (<code class="inl">ANTHROPIC_API_KEY</code>, <code class="inl">GEMINI_API_KEY</code>)
@@ -111,12 +111,12 @@
       <h2 id="cloud-models-file">Add or remove a cloud model — cloud-models.json</h2>
       <div class="card">
         <h3>One file is the whole list</h3>
-        <p class="small"><code class="inl">ai-intern/cloud-models.json</code> is exactly what Settings → AI → Cloud offers.
+        <p class="small"><code class="inl">ai-intern/cloud-models.json</code> is exactly what Preferences → AI → Cloud offers.
           Add an entry and the model appears there; delete it and it is gone — no code change, no rebuild. The AI Intern
           re-reads the file within a minute. Each entry:</p>
         <pre><button class="copy">Copy</button>{
   "provider": "cursor",            <span class="cmt">// cursor | claude | gemini</span>
-  "name": "GPT-5.6 Luna",          <span class="cmt">// shown in Settings; for Cursor also how the id is found</span>
+  "name": "GPT-5.6 Luna",          <span class="cmt">// shown in Preferences; for Cursor also how the id is found</span>
   "id": "gpt-5.6-luna",            <span class="cmt">// exact API id — required for claude and gemini</span>
   "maker": "OpenAI",               <span class="cmt">// the group in the dropdown</span>
   "outputUsd": 1.2,                <span class="cmt">// USD per 1M output tokens (omit → cursor-prices.json)</span>

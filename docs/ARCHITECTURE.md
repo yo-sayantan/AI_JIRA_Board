@@ -184,7 +184,7 @@ One user, one tab, mostly idle with bursts of background work. So:
 
 | Mode | Command | Refresh button | Needs |
 |---|---|---|---|
-| **Docker** (recommended) | `docker compose up -d --build` | Runs the fetch in-container; the scheduler also refreshes on the cadences set in Settings | Docker + Jira token |
+| **Docker** (recommended) | `docker compose up -d --build` | Runs the fetch in-container; the scheduler also refreshes on the cadences set in Preferences | Docker + Jira token |
 | **Static file** | open `dist/index.html` | Re-reads the last dump | Nothing |
 | **Live server** | `npm run serve` | Runs the fetch on your machine | Node + a working local fetch |
 
@@ -193,7 +193,7 @@ See [`DEPLOYMENT.md`](DEPLOYMENT.md) for step-by-step instructions.
 ## JIRA-AI-Intern
 
 `docker-compose.yml` starts three services: **JIRA-Board** (fetch + UI), **JIRA-AI-Ollama**, and
-**JIRA-AI-Intern** (queue worker). They share `./jira-intern`. Settings `aiLevel` / `aiBackend` /
+**JIRA-AI-Intern** (queue worker). They share `./jira-intern`. Preferences `aiLevel` / `aiBackend` /
 `aiLocalModel` live in `jira-intern/.settings.json`. The board writes a deterministic report in
 seconds, then enqueues `{type: enrich-report}` unless the level is None. Local inference is Ollama
 (CPU in Docker, or host Metal via `host.docker.internal`). Cloud uses the HTTP API and keys in

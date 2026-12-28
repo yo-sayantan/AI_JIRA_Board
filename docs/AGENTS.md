@@ -204,7 +204,7 @@ ticket's branches, and that has its own status words):
 - **The PDF deck is not glass.** `.jb-pdf` (the PR report slides) is paper — flat, static, no blur / translucency / pointer
   effects (they have nothing to show through on a page and cannot exist in a PDF). It uses Google's presentation look
   (`src/styles/slides-google.css`: white pages, Google palette, tonal containers, outlined cards, Material tables) when
-  Settings → PDF report is **Light**, and the original section-coloured deck when it is **Colourful** (`reportStyle`, a
+  Preferences → PDF report is **Light**, and the original section-coloured deck when it is **Colourful** (`reportStyle`, a
   local-only setting → `PrReportPrintDoc`'s `style` → class `jb-deck-light` / `jb-deck-colorful`). Keep the deck's colours in
   `PALETTE` in `PrReportPrint.tsx` (6-digit hex — the markup appends an alpha pair), not the board's `toneColor`, and keep
   every Light override scoped to `.jb-pdf.jb-deck-light`. A slide's content may never overflow its cell: table chips wrap.
@@ -405,7 +405,7 @@ deployed from** (see `docs/DEPLOYMENT.md` → "the data mount follows the deploy
   `lane_blocker` keep it one-way (4 entrances, only To Do out). Mirror both sides.
 - The cloud model list is `ai-intern/cloud-models.json` (read by `cloud_config.py`, re-read on edit). Don't add model
   ids or price filters to `worker.py`; `cursor-prices.json` is reference data only. A model the worker may run is one
-  Settings offers (`_cloud_allowed`), at an effort the file lists for it (`_effort_for`).
+  Preferences offers (`_cloud_allowed`), at an effort the file lists for it (`_effort_for`).
 - The help guide must keep working from `file://`: no `fetch` for anything it needs (it reads `help-data.js` via
   `<script src>`, and only refreshes from the live files when served), no CDN or web fonts, no absolute paths.
   `tests/test_help_pages.py` checks every link and anchor, the shared nav / sidebar / pager on every page, and that
@@ -440,8 +440,8 @@ deployed from** (see `docs/DEPLOYMENT.md` → "the data mount follows the deploy
 - localStorage keys in use: `jb-settings`, `jb-archived`, `jb-completed-show-context`,
   `jb-guide-os` (+ legacy `jb-theme`, `jb-hidden` migrations). No cookies anywhere.
 - Toasts with a button (Undo, Move anyway) are priority toasts in `useToasts`: never queued behind plain ones, never
-  bumped by them, twice the Settings time (≥ 12 s), paused under the pointer / focus and while the tab is hidden. Do NOT
-  pass `seconds` to make an Undo "long enough" — that is what overrode the Settings value before (a fixed 8 s, shorter
+  bumped by them, twice the Preferences time (≥ 12 s), paused under the pointer / focus and while the tab is hidden. Do NOT
+  pass `seconds` to make an Undo "long enough" — that is what overrode the Preferences value before (a fixed 8 s, shorter
   than the default plain toast). A background job a user action triggers (the per-ticket refresh after a move) calls
   `refreshTicket(key, { quiet: true })`, so its progress toasts do not crowd the action's own notification out.
 - The board can run from `file://` — every feature must degrade: served-only controls hide or

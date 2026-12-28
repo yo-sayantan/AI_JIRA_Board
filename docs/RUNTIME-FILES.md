@@ -16,7 +16,7 @@ these files. All of them are git-ignored; none is ever needed in a commit.
 | `_STATUS.md` | `datafile.prepend_status` | you | Newest-first audit log of runs and notices ("Jira unavailable — showing last known state"). |
 | `.state.json` | `daily_fetch.py` | `daily_fetch.py` | Incremental memory per ticket (last update seen, done-once flags). Unreadable → every ticket is rebuilt. |
 | `.progress.json` | `progress.py` (both fetches) | `server/jobs.mjs` → `/api/intern-status` | `{ job, phase, done, total, pct, current, updatedAt }` for the header progress bar. Removed when idle. |
-| `.settings.json` | `server/settings.mjs` (atomic temp + rename) | scheduler, runners (`config.mjs shellenv`), `ai_queue.py`, worker | Saved **Settings → Background jobs / AI** choices; overlays the project config. |
+| `.settings.json` | `server/settings.mjs` (atomic temp + rename) | scheduler, runners (`config.mjs shellenv`), `ai_queue.py`, worker | Saved **Preferences → Background jobs / AI** choices; overlays the project config. |
 | `.schedule.json` | `server/schedule.mjs` | `server/schedule.mjs` | `{ activeAt, fullAt, reportAt }` last-run stamps; seeded with "now" on start. |
 | `.ai-queue/<id>.json` | `server/ai.mjs`, `ai_queue.py enqueue` (CLI, runners, worker HTTP) | AI worker | One job per file. Claimed by renaming to `.json.running`; removed when finished. |
 | `.ai-status.json` | AI worker (`ai_queue.write_status`) | `server/ai.mjs`, worker `/api/status` | `{ state, current, active[], lastError, pulling, pullProgress, queued, updatedAt }`. |
@@ -28,8 +28,8 @@ these files. All of them are git-ignored; none is ever needed in a commit.
 | `reports/.status.json` | `pr_report.py status-add/remove` (runners, worker) | `server/reports.mjs externalGenerating`, `sync-reports.mjs` | `{ generating: { KEY: { pid, startedAt } } }` — who is building what; dead PIDs and rows older than 25 min are ignored. |
 | `reports/.base-<KEY>.json` | AI worker | AI worker | Snapshot of the deterministic base while enriching; restored on failure, deleted after. |
 | `reports/index.js` | `local-runner/sync-reports.mjs` | the browser on `file://` | `window.__JIRA_PR_REPORTS__` — every report inlined, plus `generating`. |
-| `demo/data.json` | you (by hand) | the board in Demo mode, `src/demo/data.ts` (compiled copy) | The sample board behind Settings → Demo mode — invented tickets, kept beside the real dump so they can be read and edited. **Tracked in git**, unlike the real dump. |
-| `models/` | Ollama (pulls), you (`*.gguf`) | `server/ollama.mjs` (gates the container), Ollama (`/root/.ollama`) | Ollama's whole store plus hand-dropped weights. The AI-Ollama container runs only when Settings' toggle is on **and** this holds a model. |
+| `demo/data.json` | you (by hand) | the board in Demo mode, `src/demo/data.ts` (compiled copy) | The sample board behind Preferences → Demo mode — invented tickets, kept beside the real dump so they can be read and edited. **Tracked in git**, unlike the real dump. |
+| `models/` | Ollama (pulls), you (`*.gguf`) | `server/ollama.mjs` (gates the container), Ollama (`/root/.ollama`) | Ollama's whole store plus hand-dropped weights. The AI-Ollama container runs only when Preferences' toggle is on **and** this holds a model. |
 
 Paths the Node server knows are listed in `server/config.mjs` `PATHS`; the Python side builds the
 same names from `INTERN = dirname(__file__)`.

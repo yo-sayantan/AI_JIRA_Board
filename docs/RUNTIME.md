@@ -7,7 +7,7 @@ checking on all of it. Written for both engineers and AI agents operating this d
 
 | Container | Image | Port | Role | Key mounts |
 |---|---|---|---|---|
-| **JIRA-Board** | `jira-board:latest` | `4321` (published) | `server/serve.mjs` (UI + API) under `tini`; runs every fetch script (python3 in-image); in-container refresh loop (`REFRESH_ON_START=1`, `REFRESH_INTERVAL=900`) + the Settings-cadence scheduler | `./jira-intern` (**DATA** — read-write), `./config`, `./setup` (rw — API keys in `setup/.env`, written by the key dialog), `~/.ai` (ro, identity) |
+| **JIRA-Board** | `jira-board:latest` | `4321` (published) | `server/serve.mjs` (UI + API) under `tini`; runs every fetch script (python3 in-image); in-container refresh loop (`REFRESH_ON_START=1`, `REFRESH_INTERVAL=900`) + the Preferences-cadence scheduler | `./jira-intern` (**DATA** — read-write), `./config`, `./setup` (rw — API keys in `setup/.env`, written by the key dialog), `~/.ai` (ro, identity) |
 | **AI-Intern** | `ai-intern:latest` | `4322` (internal; board proxies it) | `worker.py` — the only model-calling process: AI briefs, PR-report enrichment, model pulls; small HTTP API (`/health`, `/api/models`, `/api/jobs`) | `./jira-intern` (rw — writes briefs/reports), `./setup` (ro — cloud keys in `setup/.env`, re-read per call) |
 | **AI-Ollama** | `ollama/ollama` | `11434` (internal) | Local inference for the worker when backend=local and Host Ollama is OFF | volume `jira-ai-models` (weights) |
 
@@ -15,7 +15,7 @@ All three restart `unless-stopped`. The **data mount follows the deploy director
 checkout last ran `scripts/start-jira-board.sh` owns `jira-intern/` — see `DEPLOYMENT.md` before
 deploying from a new folder.
 
-Optional host-side process: **Ollama.app** on the host (Settings → Host Ollama) — the worker then
+Optional host-side process: **Ollama.app** on the host (Preferences → Host Ollama) — the worker then
 talks to `host.docker.internal:11434` instead of AI-Ollama (use for 14B+ models on Apple Silicon).
 
 ## Long-running processes inside the containers
@@ -23,7 +23,7 @@ talks to `host.docker.internal:11434` instead of AI-Ollama (use for 14B+ models 
 | Process | Container | What it loops on |
 |---|---|---|
 | `server/serve.mjs` | JIRA-Board | HTTP; holds the in-memory writer flags (daily/archive/raised) + per-ticket FIFO queue. |
-| scheduler (`server/schedule.mjs`) | JIRA-Board | Settings cadences → same start gates as the buttons; stamps `.schedule.json`. |
+| scheduler (`server/schedule.mjs`) | JIRA-Board | Preferences cadences → same start gates as the buttons; stamps `.schedule.json`. |
 | entrypoint refresh loop | JIRA-Board | `REFRESH_INTERVAL` seconds → `run-intern.sh` (skips itself when a writer lock is held). |
 | `worker.py` | AI-Intern | Polls `jira-intern/.ai-queue/` for jobs; serves `/api/*`; streams pull progress. |
 | `ollama serve` | AI-Ollama | Model host. |
@@ -40,7 +40,7 @@ talks to `host.docker.internal:11434` instead of AI-Ollama (use for 14B+ models 
 | Report bulk backfill | `local-runner/pr-reports-backfill.sh` | Reports menu scopes · scheduler | same | same |
 | AI brief pass | queue job `summarize-active` | scheduler / `POST /api/ai-jobs` | `aiSummary` into `tickets[]`+`raised[]` (≤8/pass) | defers to data-writer locks |
 | AI report enrichment | queue job `enrich-report` (enqueued by `pr-report.sh` via `ai_queue.py` unless level=None) | automatic after each base report | enriched blocks into `reports/<KEY>.json` | worker-internal |
-| Model pull | queue job `pull-model` | Settings download icon | Ollama store | worker-exclusive |
+| Model pull | queue job `pull-model` | Preferences download icon | Ollama store | worker-exclusive |
 
 ### The LLM-agent fallback
 
@@ -56,7 +56,7 @@ Python path must succeed. `FORCE_AGENT=1` exists for debugging the fallback.
 |---|---|---|---|
 | Per-ticket refresh | in-memory `KeyQueue` (server) | one bash child at a time | FIFO, dedup by key, blocked while any big writer runs |
 | PR reports | in-memory `KeyQueue` (server) + `.status.json` for external runs | report script children | FIFO, dedup, skips keys already generating anywhere |
-| AI jobs | files in `jira-intern/.ai-queue/` | `worker.py` | reports run in parallel (Settings knob); summarize/pull exclusive |
+| AI jobs | files in `jira-intern/.ai-queue/` | `worker.py` | reports run in parallel (Preferences knob); summarize/pull exclusive |
 
 ## Runbook — checking on everything
 
@@ -99,8 +99,8 @@ HOST (your machine)
 
 The Ollama container runs only while **both** conditions hold (`server/ollama.mjs`):
 
-1. Settings → AI → **AI-Ollama container** is on (`ollamaEnabled`, saved in `jira-intern/.settings.json`; default from `config.ai.ollamaEnabled`).
-2. **`jira-intern/models/` contains a model** — an Ollama manifest under `models/manifests/` (a pull from Settings lands there, because `docker-compose.yml` binds that directory to the container's `/root/.ollama`) or a loose `*.gguf` file.
+1. Preferences → AI → **AI-Ollama container** is on (`ollamaEnabled`, saved in `jira-intern/.settings.json`; default from `config.ai.ollamaEnabled`).
+2. **`jira-intern/models/` contains a model** — an Ollama manifest under `models/manifests/` (a pull from Preferences lands there, because `docker-compose.yml` binds that directory to the container's `/root/.ollama`) or a loose `*.gguf` file.
 
 | Moment | Behaviour |
 |---|---|
@@ -111,5 +111,5 @@ The Ollama container runs only while **both** conditions hold (`server/ollama.mj
 
 Control goes through the Docker Engine API on `/var/run/docker.sock` (mounted in `docker-compose.yml`,
 with `group_add: "${DOCKER_GID:-0}"` so the unprivileged `node` user may use it). Without the socket every
-action reports `unavailable`, the Settings row says so, and Ollama simply follows compose.
+action reports `unavailable`, the Preferences row says so, and Ollama simply follows compose.
 `restart: unless-stopped` keeps a stopped Ollama stopped across Docker restarts.

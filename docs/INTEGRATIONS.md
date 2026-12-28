@@ -523,7 +523,7 @@ config/jira-board.config.json      tracked, GENERIC defaults + policy (ports, re
         ▲ deep-merged with
 ~/.ai/config.json ($AI_CONFIG_FILE) personal: your name, accountId, company base URLs   [outside repo]
         ▲ overridden at runtime by
-jira-intern/.settings.json          what you change in the board's Settings (server-relevant slice)
+jira-intern/.settings.json          what you change in the board's Preferences (server-relevant slice)
 ```
 
 `local-runner/config.mjs` is the single merger: `shellenv` (vars for the runners, incl.
@@ -536,7 +536,7 @@ into process env (`load_agent_secrets` / `load_env`; variables already set in th
 
 ## Scheduler
 
-`server/schedule.mjs` runs the Settings cadences (active refresh daily/twice-daily; full refresh
+`server/schedule.mjs` runs the Preferences cadences (active refresh daily/twice-daily; full refresh
 and report backfill daily/weekly/twice-weekly), stamping `.schedule.json`, always through the
 same `startDaily`/`startArchive` gates as the buttons — so scheduled and manual runs can never
 overlap. In-container cron behaviour additionally honours `REFRESH_ON_START` / `REFRESH_INTERVAL`
