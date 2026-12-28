@@ -9,6 +9,7 @@ service or host.docker.internal); cloud is Claude (Messages API) or Cursor
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import random
@@ -416,12 +417,12 @@ def _effort_meta(item):
     return best[1], best[2]
 
 
-def list_cursor_models(key):
+def list_cursor_models(key, timeout=30):
     token = base64.b64encode(f"{key}:".encode()).decode()
     data = http_json(
         "https://api.cursor.com/v1/models",
         headers={"Authorization": f"Basic {token}"},
-        timeout=30,
+        timeout=timeout,
     )
     models = []
     for item in data.get("items") or data.get("models") or []:
@@ -442,6 +443,31 @@ def list_cursor_models(key):
     return models
 
 
+# Cursor's catalog only refines ids and efforts — the list itself is cloud-models.json. Asked on every model fetch with a
+# 30 s timeout, it made the Preferences list wait on api.cursor.com while the browser gives up after 8 s, and the dialog
+# then read the unanswered request as "CURSOR_API_KEY missing" although the key was there and working. So the answer is
+# kept (10 min after a success, 2 min after a failure — a new key asks again) and asked with a short timeout.
+CURSOR_CATALOG_TIMEOUT = 6
+CURSOR_CATALOG_TTL = {True: 600.0, False: 120.0}
+_CURSOR_CATALOG = {"at": 0.0, "key": None, "val": None, "ok": False}
+
+
+def cursor_catalog(key, force=False):
+    """The key's Cursor catalog (list_cursor_models), cached; None when it could not be read. Call under _CLOUD_LOCK."""
+    now = time.time()
+    fingerprint = hashlib.sha256(key.encode("utf-8")).hexdigest()  # which key answered — the key itself is not kept here
+    cached = _CURSOR_CATALOG
+    if not force and cached["key"] == fingerprint and now - cached["at"] < CURSOR_CATALOG_TTL[cached["ok"]]:
+        return cached["val"]
+    try:
+        val, ok = list_cursor_models(key, timeout=CURSOR_CATALOG_TIMEOUT), True
+    except Exception as e:  # the list is still shown, from cloud-models.json — the catalog only refines ids and efforts
+        log(f"cursor catalog unavailable: {_http_fail(e) if not isinstance(e, RuntimeError) else e}")
+        val, ok = None, False
+    _CURSOR_CATALOG.update(at=now, key=fingerprint, val=val, ok=ok)
+    return val
+
+
 def cloud_models(force=False):
     """Catalog of allowed cloud models, cached 60 s. Serialised so parallel slots and the
     HTTP handler never race on _CLOUD_CACHE or fetch the three catalogs at the same time."""
@@ -449,14 +475,14 @@ def cloud_models(force=False):
         now = time.time()
         if not force and _CLOUD_CACHE["val"] is not None and now - _CLOUD_CACHE["at"] < 60:
             return _CLOUD_CACHE["val"]
-        out = _fetch_cloud_models()
+        out = _fetch_cloud_models(force)
         _CLOUD_CACHE["at"] = now
         _CLOUD_CACHE["val"] = out
         return out
 
 
-def _fetch_cloud_models():
-    """What Settings offers: cloud-models.json, per provider, with the key's Cursor catalog resolving ids."""
+def _fetch_cloud_models(force=False):
+    """What Preferences offers: cloud-models.json, per provider, with the key's Cursor catalog resolving ids."""
     cfg = cloud_config.load()
     out = {"ok": True, "costlyOutputUsd": cfg["costlyOutputUsd"], "problems": cfg["problems"]}
     keys = {"claude": "ANTHROPIC_API_KEY", "cursor": "CURSOR_API_KEY", "gemini": "GEMINI_API_KEY"}
@@ -468,12 +494,7 @@ def _fetch_cloud_models():
             entry["error"] = f"Add {secret} in API keys (key button in the board header)"
             continue
         entry["configured"] = True
-        catalog = None
-        if provider == "cursor":
-            try:
-                catalog = list_cursor_models(key)
-            except Exception as e:  # the list is still shown, from cloud-models.json — the catalog only refines ids and efforts
-                log(f"cursor catalog unavailable: {_http_fail(e) if not isinstance(e, RuntimeError) else e}")
+        catalog = cursor_catalog(key, force) if provider == "cursor" else None
         entry["models"], entry["info"] = cloud_config.publish(provider, catalog, cfg)
         if not entry["models"]:
             entry["error"] = f"No {provider} models in cloud-models.json."

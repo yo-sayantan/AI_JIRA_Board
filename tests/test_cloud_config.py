@@ -181,6 +181,35 @@ class WorkerUse(unittest.TestCase):
         import worker  # noqa: E402
         cls.worker = worker
 
+    def setUp(self):
+        self.worker._CURSOR_CATALOG.update(at=0.0, key=None, val=None, ok=False)  # each test asks Cursor afresh
+
+    def test_the_cursor_catalog_is_asked_once_then_kept_with_a_short_timeout(self):
+        # Asking on every model fetch (30 s timeout) made the list outwait the browser, which then showed "key missing".
+        from unittest import mock
+        catalog = cat(("gpt-6-luna", "GPT-6 Luna", []))
+        with mock.patch.object(self.worker, "list_cursor_models", return_value=catalog) as ask:
+            self.assertEqual(self.worker.cursor_catalog("k1"), catalog)
+            self.assertEqual(self.worker.cursor_catalog("k1"), catalog)
+            self.assertEqual(ask.call_count, 1)
+            self.assertEqual(ask.call_args.kwargs["timeout"], self.worker.CURSOR_CATALOG_TIMEOUT)
+            self.assertLessEqual(self.worker.CURSOR_CATALOG_TIMEOUT, 6)  # well inside the browser's wait
+            self.worker.cursor_catalog("k2")  # another key asks again
+            self.worker.cursor_catalog("k2", force=True)  # and so does a forced refresh (a model id the catalog lacked)
+            self.assertEqual(ask.call_count, 3)
+
+    def test_a_failed_catalog_is_kept_briefly_and_never_hides_the_list(self):
+        from unittest import mock
+        with mock.patch.object(self.worker, "list_cursor_models", side_effect=RuntimeError("timed out")) as ask:
+            self.assertIsNone(self.worker.cursor_catalog("k"))
+            self.assertIsNone(self.worker.cursor_catalog("k"))
+            self.assertEqual(ask.call_count, 1)  # not asked again on every fetch
+        self.assertLess(self.worker.CURSOR_CATALOG_TTL[False], self.worker.CURSOR_CATALOG_TTL[True])
+        self.worker._CURSOR_CATALOG["at"] -= self.worker.CURSOR_CATALOG_TTL[False] + 1
+        with mock.patch.object(self.worker, "list_cursor_models", return_value=[]) as ask:
+            self.worker.cursor_catalog("k")
+            self.assertEqual(ask.call_count, 1)  # asked again once the short wait is over
+
     def test_the_effort_is_the_saved_one_when_offered_else_auto(self):
         self.assertEqual(self.worker._effort_for({"efforts": ["low", "auto"]}, "low"), "low")
         self.assertEqual(self.worker._effort_for({"efforts": ["low", "auto"]}, "high"), "auto")
