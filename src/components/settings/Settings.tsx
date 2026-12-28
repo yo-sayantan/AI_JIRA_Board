@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ACTIVE_CADENCE, AI_LEVELS, BOARD_CADENCE, DEFAULT_SETTINGS, FEATURES, LIMITS, REPORT_STYLES, clampSetting, parseSettings, type AiCloudProvider, type FeatureKey, type Settings } from '../../lib/settings'
 import { getAiModels, getCloudModels, pullAiModel, guideUrl, type AiCatalogModel, type AiInternStatus, type AiPullProgress, type CloudModelChoice, type CloudListInfo, type CloudPrice, type OllamaContainerInfo } from '../../lib/runner'
@@ -1122,7 +1122,13 @@ interface CloudModels {
   provider: AiCloudProvider
   models: CloudModelChoice[]
   error: string | null
+  /** The worker's answer: is the provider's key in setup/.env. Meaningless while `loadError` is set. */
   hasKey: boolean
+  /** The model list could not be read (the AI intern did not answer, or answered without this provider). That says
+   *  nothing about the key — it must never be shown as "key missing". */
+  loadError: string | null
+  /** Ask again (after a loadError). */
+  retry: () => void
   /** What the worker made of cloud-models.json for this provider. */
   info?: CloudListInfo
 }
@@ -1130,19 +1136,24 @@ interface CloudModels {
 /** The provider's model list and key status, loaded once per provider switch (null while loading). */
 function useCloudModels(provider: AiCloudProvider | null): CloudModels | null {
   const [loaded, setLoaded] = useState<CloudModels | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt((n) => n + 1), [])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is the Retry trigger — the effect reads nothing from it.
   useEffect(() => {
     if (!provider) return
     let cancelled = false
     setLoaded(null)
     void getCloudModels().then((res) => {
-      if (cancelled || !res) return
-      const entry = res[provider]
-      setLoaded({ provider, models: entry?.models ?? [], error: entry?.error ?? res.error ?? null, hasKey: !!entry?.configured, info: entry?.info })
+      if (cancelled) return
+      const entry = res?.[provider]
+      // No entry = the request failed (or an older intern has no such provider): we learned nothing about the key.
+      const loadError = !res || !entry ? (res?.error ?? 'the AI intern did not answer') : null
+      setLoaded({ provider, models: entry?.models ?? [], error: entry?.error ?? null, hasKey: !!entry?.configured, loadError, retry, info: entry?.info })
     })
     return () => {
       cancelled = true
     }
-  }, [provider])
+  }, [provider, attempt, retry])
   return loaded && loaded.provider === provider ? loaded : null
 }
 
@@ -1162,7 +1173,9 @@ function CloudKeyRow({ provider, cloud }: { provider: AiCloudProvider; cloud: Cl
   const detail = `${n} model${n === 1 ? '' : 's'}${info?.costly ? ` · ${info.costly} costly (≥ $${info.costlyUsd})` : ''}`
   const state = !cloud
     ? { text: `Checking ${k.env}…`, color: '#94a3b8' }
-    : !cloud.hasKey
+    : cloud.loadError
+      ? { text: `Model list not loaded — ${cloud.loadError}`, color: '#f59e0b' }
+      : !cloud.hasKey
       ? { text: `${k.env} missing — add it with the key button in the header`, color: '#f59e0b' }
       : cloud.error
         ? { text: cloud.error, color: '#f59e0b' }
@@ -1175,6 +1188,11 @@ function CloudKeyRow({ provider, cloud }: { provider: AiCloudProvider; cloud: Cl
     >
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: state.color }} />
       <span className="min-w-0 truncate font-medium">{state.text}</span>
+      {cloud?.loadError && (
+        <button type="button" onClick={cloud.retry} className="shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors" style={{ borderColor: tint('#f59e0b', 0.45), background: tint('#f59e0b', 0.07), color: lift('#b45309') }}>
+          Retry
+        </button>
+      )}
       <span className="ml-auto shrink-0 font-semibold text-[var(--ink-soft)]">Billed by {k.biller}</span>
     </div>
   )
@@ -1193,9 +1211,10 @@ function CloudModelPicker({
   const info = CLOUD_PROVIDER_INFO[provider]
   const ready = cloud !== null
   const models = useMemo(() => cloud?.models ?? [], [cloud])
+  const loadError = cloud?.loadError ?? null
   const hasKey = !!cloud?.hasKey
   const selected = models.find((m) => m.id === settings.aiCloudModel) ?? null
-  // The level decides which models are selectable (cloudModels.ts::levelAllows: Low ≤ $1 · Medium ≤ $5 · High < $10 · Max all);
+  // The level decides which models are selectable (cloudModels.ts::levelAllows: Low ≤ $1 · Medium ≤ $5 · High ≤ $10 · Max all);
   // the rest stay in the list, greyed out. Effort has no control of its own any more: the level sets it
   // (lib/settings.ts::effortForLevel), and a costly model always runs at Medium.
   const level = settings.aiLevel
@@ -1229,7 +1248,9 @@ function CloudModelPicker({
   const selectedFits = !selected || fits(selected)
   const hint = !ready
     ? 'Loading the model list…'
-    : !hasKey
+    : loadError
+      ? `Could not load the ${info.label} model list (${loadError}). This is not about your key — press Retry.`
+      : !hasKey
       ? info.missingKey
       : !selectedFits
         ? `${selected.label} is outside ${levelLabel} (${levelPriceText(level)}) — it will not run. Pick a listed model or raise the level.`
@@ -1252,7 +1273,7 @@ function CloudModelPicker({
           disabled={!models.length}
           className="jb-field h-8 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 text-[12px] text-[var(--ink)] disabled:opacity-60"
         >
-          {!models.length && <option value="">{!ready ? 'Loading models…' : hasKey ? 'No models in cloud-models.json' : 'No key yet'}</option>}
+          {!models.length && <option value="">{!ready ? 'Loading models…' : loadError ? 'Model list not loaded' : hasKey ? 'No models in cloud-models.json' : 'No key yet'}</option>}
           {groupByProvider(models).map(([group, rows]) => {
             const options = rows.map((m) => (
               <option key={m.id} value={m.id} title={fits(m) ? m.id : `Outside ${levelLabel} (${levelPriceText(level)}) — needs a higher level`} disabled={!fits(m)}>

@@ -10,6 +10,8 @@ export const RUN_COMMAND = 'bash jira-intern/local-runner/run-intern.sh'
 
 /** How long any one request to the local server may take before it counts as a miss. */
 export const FETCH_TIMEOUT_MS = 8_000
+/** The cloud model list: longer than the server's 15 s proxy timeout, so the proxy's own answer (503 + reason) arrives. */
+export const CLOUD_MODELS_TIMEOUT_MS = 20_000
 
 function timeoutSignal(ms: number): AbortSignal {
   if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms)
@@ -463,16 +465,22 @@ export async function getCloudModels(): Promise<{
   error?: string
 } | null> {
   try {
-    const r = await fetchWithTimeout('/api/cloud-models', { cache: 'no-store' })
-    if (!r.ok) return { ok: false, error: `AI intern returned ${r.status}` }
+    // As long as the server's proxy waits (15 s), and then some: the list can wait on Cursor's catalog, and giving up
+    // early is what the dialog once showed as "key missing".
+    const r = await fetchWithTimeout('/api/cloud-models', { cache: 'no-store' }, CLOUD_MODELS_TIMEOUT_MS)
+    if (!r.ok) {
+      const body = (await r.json().catch(() => null)) as { error?: string } | null
+      return { ok: false, error: body?.error ? `${body.error} (HTTP ${r.status})` : `the AI intern answered HTTP ${r.status}` }
+    }
     return (await r.json()) as {
       ok: boolean
       claude?: CloudProviderModels
       cursor?: CloudProviderModels
       gemini?: CloudProviderModels
     }
-  } catch {
-    return { ok: false, error: 'AI intern unreachable' }
+  } catch (e) {
+    const timedOut = e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')
+    return { ok: false, error: timedOut ? 'the AI intern took too long to answer' : 'the AI intern is unreachable' }
   }
 }
 

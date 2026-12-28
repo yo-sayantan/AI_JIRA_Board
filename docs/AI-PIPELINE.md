@@ -36,7 +36,10 @@ Backend choice is independent of level:
   14B+ models). Ticket text never leaves the machine.
 - **Cloud** — Cursor, Anthropic (Claude), or Gemini, with per-provider model dropdowns and (Cursor
   an effort setting (Low · Medium · High · Auto). The models, their efforts and the costly line (output ≥ $15 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised
-  ticket text goes to that provider under its terms.
+  ticket text goes to that provider under its terms. For Cursor, the key's own catalog (`api.cursor.com/v1/models`) refines each
+  listed model's id and efforts; it is asked with a 6 s timeout and kept for 10 minutes (2 after a failure — `worker.py::cursor_catalog`),
+  so the Preferences list never waits on it. When the list cannot be loaded at all, Preferences says so with a **Retry** — it
+  never reports that as a missing key; only the worker's own answer (`configured: false`) means the key is absent.
 
 Preferences relevant to jobs mirror to `jira-intern/.settings.json` (`server/settings.mjs`), which
 `local-runner/config.mjs shellenv` and the worker both read — so a cron/terminal run honours the
