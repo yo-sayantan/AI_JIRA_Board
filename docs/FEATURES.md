@@ -364,7 +364,7 @@ rewritten when the evidence changes even though Jira's `updated` did not (`aiSum
 
 ## API keys
 
-The one place to add tokens and keys — no file to edit by hand. One list, clustered by kind of service (`groups` in `setup/api-keys.json`: Atlassian · Code hosting · CI/CD & security · Observability · AI models) and alphabetical inside each cluster; the dialog is a Settings-style split — a sidebar of the groups (set/total per group; each service shows a one-line `why`, ≤ 44 characters, and a **permanent health dot**, below) and a panel for the selected service with section cards: the full explanation (`details`) and **Test connection**, **Used by** / **Get it**, then one field per key. A service from
+The one place to add tokens and keys — no file to edit by hand. One list, clustered by kind of service (`groups` in `setup/api-keys.json`: Atlassian · Code hosting · CI/CD & security · Observability · AI models) and alphabetical inside each cluster; the dialog is a Preferences-style split — a sidebar of the groups (set/total per group; each service shows a one-line `why`, ≤ 44 characters, and a **permanent health dot**, below) and a panel for the selected service with section cards: the full explanation (`details`) and **Test connection**, **Used by** / **Get it**, then one field per key. A service from
 `setup/api-keys.json` (Jira — required, Atlassian Cloud, Bitbucket, Confluence, Jenkins, Checkmarx One, Dynatrace, Claude, Cursor, Gemini, OpenAI, GitHub): lit in the service's
 colour when its non-optional keys are set, greyed when not. Each key has a kind — `secret` (masked), `url`, `email` or
 `text` (shown in full) — and keys marked `planned` say **not used yet**: they can be saved before the integration that reads
@@ -413,7 +413,7 @@ Overlay with three areas (`src/components/settings/Settings.tsx`):
   lifts, no card entrances or drawer slides, spinners run once, and the theme switch has no reveal. Column, badge and state
   colours stay. The CSS half is the "Motion & animations OFF" block in `styles/glass.css` plus the `jb-no-anim` rule in
   `styles/index.css`; framer-motion's half is `lib/motionPolicy.ts`.
-- **Tools** — Reset, Export, Import, and Help, above AI. Reset and Import change the draft only; Save still commits it. Export downloads the draft as `jira-board-settings.json`. The section line shows the last action, or the keyboard shortcuts (`/` search, `r` refresh, Esc close) when shortcuts are on.
+- **Tools** — Reset, Export, Import, and Help, above AI. Reset and Import change the draft only; Save still commits it. Export downloads the draft as `jira-board-preferences.json` (Import takes any export, old name or new). The section line shows the last action, or the keyboard shortcuts (`/` search, `r` refresh, Esc close) when shortcuts are on.
 - **AI** — one level, Low · Medium · High · Max, that sets timeout, cloud effort and which cloud models are selectable
   (output price per 1M: Low ≤ $1 · Medium ≤ $5 · High < $10 · Max all; the rest greyed out — see AI-PIPELINE.md), backend
   local (Ollama tag dropdown, host-Ollama checkbox, model pulls with live progress) or cloud (provider / model — the models
