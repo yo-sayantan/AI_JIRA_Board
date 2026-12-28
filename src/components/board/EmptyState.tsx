@@ -40,7 +40,7 @@ export function EmptyState({
         >
           <TicketGlyph size={30} />
         </motion.div>
-        <h2 className="text-[16px] font-bold text-[var(--ink)]">Nothing to show… yet</h2>
+        <h2 className="text-[16px] font-bold text-[var(--ink)]">Nothing here yet — let's fix that</h2>
         <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
           The board feeds on <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-[11px]">jira-intern/data.js</code>. Run the
           intern to fill it up:

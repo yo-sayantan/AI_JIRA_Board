@@ -10,13 +10,13 @@ A tour of what's on screen and how to drive it.
 - **Stat chips** — one per column plus scope toggles. Click to filter; click again to clear.
 - **Board** — the kanban columns: To Do · Blocked · In Progress · In Review · QA · Done. Any empty column folds to a slim rail so the columns with cards get the width (it opens to a compact *Drop here* zone while you drag); QA has a separate **QA In Progress** space under it, in the same column, for tickets the QA team has picked up (like On Hold under Blocked, but you cannot drop on it).
 - **QA lane** — QA and QA In Progress are for QA tickets (raised by you or linked to your work — type QA/Test, a `QA` label, or a "QA:" title). A ticket of yours can't be dropped there, and a QA ticket can only go to QA · QA In Progress · Blocked · On Hold · Done. A QA ticket the QA team is working ("In validation", or a dev-style "In Progress" / "In Review") is shown as **QA In Progress** — never among the dev stages; one still To Do stays in To Do until you move it to QA.
-- **Move rules** — a ticket in **Done** is final: its card can't be dragged anywhere. Next Sprint takes only To Do, Blocked, Ready for QA and On Hold cards and releases them only to To Do. In Review needs a PR (a sub-ticket can use its parent's open PR) — except **Support** tickets, which are worked without one (`jira-intern/move_rules.json`); Done needs every PR merged or declined and a QA ticket raised. While you drag, a zone that won't take the card says why. For a PR / QA rule, hold **⌥ Option** while dropping to move it anyway (the drop is the confirmation — no second question). Every move can be undone from its notification for 8 s. The **Rev / Done dots** on cards show ahead of time whether those moves would go through.
+- **Move rules** — a ticket in **Done** is final: its card can't be dragged anywhere. Next Sprint takes only To Do, Blocked, Ready for QA and On Hold cards and releases them only to To Do. In Review needs a PR (a sub-ticket can use its parent's open PR) — except **Support** tickets, which are worked without one (`jira-intern/move_rules.json`); Done needs every PR merged or declined and a QA ticket raised. While you drag, a zone that won't take the card says why. For a PR / QA rule, hold **⌥ Option** while dropping to move it anyway (the drop is the confirmation — no second question). Every move can be undone from its notification for 8 s. A card dropped into **Done** pops a little confetti where you let go (none with Motion & animations off or the OS set to reduce motion). The **Rev / Done dots** on cards show ahead of time whether those moves would go through.
 - **On Hold** — its own small space under Blocked, in the same column: drop a card on it to put the ticket On Hold in Jira; held tickets are listed there. Blocked, On Hold and QA In Progress can each be switched off in Preferences → Board sections — a switched-off section and its tickets are not shown at all.
 - **Demo mode** (Preferences → Features) — swaps in a sample board to try drag-and-drop and the
   gates on. Nothing reaches Jira while it is on, and your real board returns when you turn it off.
   **Reset demo** in its banner puts every ticket back where the sample board started.
-- **Next Sprint** — a space at the end of the To Do column for tickets queued in a sprint that hasn't started (see below).
-- **Completed** — the full historical archive (top-right trophy chip).
+- **Up next** — a space at the end of the To Do column for tickets queued in a sprint that hasn't started (Next Sprint, see below).
+- **Shipped** — the full historical archive of what you completed (the gold trophy chip, top right).
 
 ## The chips (top row)
 
@@ -25,7 +25,7 @@ A tour of what's on screen and how to drive it.
 | **All N** | First in the row and selected by default — the whole board. Picking a column chip filters; click it again (or All) to return. |
 | **To Do / In Progress / In Review / QA / Done** | Filters the board to that one column. Click again to clear. |
 | **Raised open/total** | Opens the Raised-by-me view — every ticket you reported (see below). |
-| **Completed** | Opens the full archive of every Done ticket. |
+| **Shipped** | Opens the full archive of every Done ticket. |
 
 Search (`/` to focus) narrows everything live; a bare number is treated as a ticket/PR id.
 
@@ -57,6 +57,8 @@ Sub-tickets you created under your own tickets don't count — those are yours b
 on the board. The whole feature toggles in Preferences → **Raised by me**.
 
 ## Next Sprint
+
+On the board this space is labelled **Up next**.
 
 Tickets assigned to you whose sprint **hasn't started yet** — a dated future sprint, or the **READY** /
 **REFINEMENT** bucket — are kept **out** of the To Do box, so a sprint where you've finished all your To Do work
@@ -197,6 +199,8 @@ ticket key) in a terminal ([INTEGRATIONS.md](INTEGRATIONS.md#dynatrace-links-in-
 Open a sub-task to stack another drawer on top; **Esc** or the backdrop closes.
 
 ## Completed archive
+
+On the board it is called **Shipped**: the gold chip, the archive's title and its Preferences switch.
 
 Collapsed by default. Expand to a compact list (number · name · status); each row has a ▸ to
 **peek inline** (opened, closed, branch, PR/merged) without leaving the page, plus *Expand all*.

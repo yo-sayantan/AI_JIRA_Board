@@ -99,7 +99,7 @@ export function useInternJobs({
         if (s) misses = 0
         else if (++misses >= 4) {
           endRun()
-          return void toast('Lost contact with the local server.', 'error')
+          return void toast('Lost the server — is it still running?', 'error')
         }
         if (s?.running) sawRunning = true
         if (s) setProgress((prev) => progressOf(s, prev))
@@ -117,7 +117,7 @@ export function useInternJobs({
           void reload()
         } else if (timedOut) {
           endRun()
-          toast('Intern is taking unusually long — reload manually when it finishes.', 'info')
+          toast("Intern's taking its sweet time — reload when it's done.", 'info')
         }
       }, RUN_POLL_MS)
       runWatch.current = { stop, toastId }
@@ -167,7 +167,7 @@ export function useInternJobs({
       if (runningRef.current) return
       if (demo) return void toast(DEMO_REFUSED, 'info')
       if (!served) return void toast('The archive rebuild needs the local server — run `npm run serve`.', 'info')
-      const id = toast(`Rebuilding Completed — ${archiveLabel(target)}…`, 'loading')
+      const id = toast(`Rebuilding Shipped — ${archiveLabel(target)}…`, 'loading')
       await begin('archive', () => startArchiveRun(target), id, {
         already: 'Another intern job is running — watching it.',
         fail: 'Could not start the archive rebuild.',
@@ -234,7 +234,7 @@ export function useInternJobs({
         if (!s) {
           if (++misses < 4) return
           stop()
-          return finish('Lost contact with the local server.', 'error')
+          return finish('Lost the server — is it still running?', 'error')
         }
         misses = 0
         const exit = s.refreshExits?.[key]
@@ -258,7 +258,7 @@ export function useInternJobs({
     void pollNow().then((s) => {
       if (!s?.running || runningRef.current) return
       const job: RunJob = s.job === 'archive' ? 'archive' : s.job === 'raised' ? 'raised' : 'daily'
-      const id = toast('JIRA Intern Agent is running… the board updates when it finishes.', 'loading')
+      const id = toast("Your intern's on it — the board updates when it's done.", 'loading')
       watchRun(job, s.dataModified ?? null, id, s.lastRunAt)
     })
   }, [served, demo, toast, watchRun])

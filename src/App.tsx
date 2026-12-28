@@ -168,7 +168,7 @@ export default function App() {
   const archiveTicket = useCallback(
     (key: string) => {
       archive(key)
-      toast(`${key} moved to Completed`, 'success')
+      toast(`${key} moved to Shipped 🏆`, 'success')
     },
     [archive, toast],
   )
@@ -383,7 +383,7 @@ export default function App() {
         </AnimatePresence>
       </ErrorBoundary>
 
-      <ErrorBoundary label="the Completed archive" overlay onClose={closeCompleted}>
+      <ErrorBoundary label="Shipped" overlay onClose={closeCompleted}>
         <CompletedOverlay open={completedOpen} onClose={closeCompleted} items={data.completed} onOpen={drawers.openTicket} pauseEsc={drawers.open} showTaken={completedTaken} />
       </ErrorBoundary>
 

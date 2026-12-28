@@ -100,7 +100,7 @@ export const FEATURES = [
   {
     key: 'nextSprint',
     default: true,
-    label: 'Next Sprint section',
+    label: 'Up next section',
     hint: 'The sprint that has not started, at the end of To Do',
     detail:
       'Gives the To Do column a second space at its end — a separate header and box, like QA In Progress under QA — holding the tickets in a dated future sprint or the READY / REFINEMENT bucket, so upcoming work stays visible without mixing into this sprint\'s To Do. Drop To Do, Blocked, Ready for QA or On Hold cards on it to queue them (Jira: nearest future sprint); from it they can only go back to To Do. Off hides those tickets entirely.',
@@ -108,10 +108,10 @@ export const FEATURES = [
   {
     key: 'completedArchive',
     default: true,
-    label: 'Completed archive',
-    hint: 'The Completed chip and its drawer',
+    label: 'Shipped',
+    hint: 'The gold Shipped chip and its archive',
     detail:
-      'Keeps the gold Completed counter and the full archive of closed tickets. Turn off for a board that only ever shows work in flight.',
+      'Keeps the gold Shipped counter and the full archive of closed tickets. Turn off for a board that only ever shows work in flight.',
   },
   {
     key: 'raisedTickets',
@@ -119,7 +119,7 @@ export const FEATURES = [
     label: 'Raised by me',
     hint: 'Tickets you reported, and who holds them',
     detail:
-      'Adds the indigo Raised button beside Completed, listing every ticket you reported (sub-tickets you cut under your own work are excluded): its current status, who it is assigned to now, every hand-off since you raised it, and its AI brief.',
+      'Adds the indigo Raised button beside Shipped, listing every ticket you reported (sub-tickets you cut under your own work are excluded): its current status, who it is assigned to now, every hand-off since you raised it, and its AI brief.',
   },
   {
     key: 'animations',
@@ -174,7 +174,7 @@ export const FEATURES = [
     label: 'Demo mode',
     hint: 'A sample board for testing — nothing reaches Jira',
     detail:
-      'Replaces the board with ~20 invented tickets covering every column (including Blocked and the QA In Progress shelf), On Hold, Next Sprint, sub-tasks, pull requests in every state, the Completed archive, Raised by me and two sample PR Readiness Reports. Drag-and-drop runs the same PR and QA gates in the browser, so a refused Done still slides back — but no refresh, transition, report or AI job is ever sent. Your real board is untouched and returns the moment you turn this off.',
+      'Replaces the board with ~20 invented tickets covering every column (including Blocked and the QA In Progress shelf), On Hold, Up next, sub-tasks, pull requests in every state, Shipped, Raised by me and two sample PR Readiness Reports. Drag-and-drop runs the same PR and QA gates in the browser, so a refused Done still slides back — but no refresh, transition, report or AI job is ever sent. Your real board is untouched and returns the moment you turn this off.',
   },
   {
     key: 'blocked',
