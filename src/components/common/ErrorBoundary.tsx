@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<
           <Pill color="#ef4444" filled>
             Error
           </Pill>
-          <span className="text-[14px] font-extrabold text-[var(--ink)]">Something went wrong</span>
+          <span className="text-[14px] font-extrabold text-[var(--ink)]">Well, that broke. Here's what happened:</span>
         </div>
         <p className="text-[12.5px] leading-relaxed text-[var(--ink-soft)]">
           {label ? `${label[0].toUpperCase()}${label.slice(1)} could not be shown.` : 'This part of the board could not be shown.'}{' '}

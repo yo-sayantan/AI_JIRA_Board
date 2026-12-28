@@ -13,7 +13,8 @@ are the fastest way into any feature.
 | Cards | Key, title, type glyph, a **priority tile** (rounded square, one bold glyph per tier — Critical a solid red tile with `!`; Highest double chevron up, High single chevron up, Medium a dash, Low chevron down, Lowest double chevron down, each tinted in the tier's colour), points, **branch** (parent cards: the branch(es) a PR was raised from with `+N` for more; no PR → only the newest branch; no branch → nothing; `cardBranches` in `lib/format.ts`), PR badge (the PR of the ticket's newest branch), `+N PR` for the others, comment count, age, sprint-carryover marker | `src/components/board/TicketCard.tsx` |
 | Done retirement | A Done ticket stays ~3 days as a "recent win", then auto-retires into Completed (`app.doneBoardDays`) | `src/data.ts::prepare` |
 | Manual archive | Trophy button on a Done card/drawer moves it to Completed immediately; undoable until reload drops it | `src/data.ts` (localStorage `jb-archived`), `ArchivedUndo` in `board/BoardNotices.tsx` |
-| Empty board | Celebration state when nothing is active | `board/FunEmptyBoard.tsx` |
+| Empty board | Celebration state when nothing is active ("All clear. Go touch grass."); before the first fetch, "Nothing here yet — let's fix that" with the command to run | `board/FunEmptyBoard.tsx`, `board/EmptyState.tsx` |
+| Done confetti | A card dropped into Done — a drop the board accepts, ⌥-forced included — pops ~18 pieces of confetti from the drop point (Done green, trophy gold, lane colours; ~0.9 s). Web Animations on `transform` / `opacity` in a fixed, pointer-events-none layer that removes itself, so the columns' post-drop settle is untouched. A refused drop, an Undo or a move within Done gets none; nothing at all with *Motion & animations* off or OS reduced motion (`themeMotionAllowed`), and `.jb-confetti` hides a burst already in flight when either changes | `src/lib/confetti.ts`, `board/Column.tsx::onDrop`, `styles/index.css` |
 | Drag to change status | Drop a card in To Do / Blocked / **On Hold** / In Progress / In Review / Ready for QA / QA In Progress / Done and the ticket is transitioned **in Jira** in the background. The card moves at once; Jira's verdict arrives a few seconds later and a refusal slides it back. **Done is final:** a ticket in Done cannot be dragged to any other column — the card is not draggable, every zone refuses it, and the server refuses it too (never forcible; only the Undo right after the move reopens it). **The QA lane:** QA and QA In Progress hold *QA tickets* — raised by you or linked to your work. A QA ticket is one whose type is QA/Test, whose Jira label marks it (`QA`, `qa-ticket`, `testing`… — not `qa-failed` / `needs-qa`, which describe a dev ticket), or whose title starts "QA:" / "[QA]"; anything sitting in QA counts. QA tickets are rarely assigned to you, so the fetch brings in the ones **you raised** and the ones **linked to your tickets** (they show in To Do or wherever their status puts them, whoever holds them). Only a QA ticket may enter QA / QA In Progress, and a QA ticket — wherever it sits, To Do included — moves only to **Ready for QA · QA In Progress · Blocked · On Hold · Done**. Every other ticket moves freely outside the lane. **In Review** needs a PR (open or merged; declined does not count) — a sub-ticket may instead ride on an *open* PR of its parent — except the issue types listed in `jira-intern/move_rules.json` (`prOptionalTypes`, default **Support**), which are worked without a PR and may move to In Review freely; Done keeps its own rules. The board and `transition.py` read that one file. **Done** needs no PR still open (each merged or declined), at least one PR (a sub-ticket may have none of its own), and a **QA ticket raised** — not finished — on the ticket (a sub-ticket's parent's QA ticket counts). QA tickets close freely. On Hold warns when a PR is still open. The parent's PR never counts as a sub-ticket's own, and no ticket counts a PR that names only other tickets (a release PR, a merge from dev). While you drag, a refusing zone says why (the full reason on hover): the QA lane fades it out of the way and can never be forced; a PR / QA gate says *Hold ⌥ to move anyway* on the lane under the pointer — hold Option while dropping and a notification asks *Move … anyway?* first (the board's data can be a refresh behind Jira). A drop the server refuses on live data offers *Move anyway*. Every finished move offers **Undo** for 8 s (it puts the ticket back, no rules). The board judges the cached dump (`src/lib/moveRules.ts`); the server re-judges live Jira (`transition.py`), so the rules hold for any client. Preferences → *Drag to change status*; needs the local server. | `src/lib/moveRules.ts` (every rule), `board/Column.tsx` (zones, reasons, ⌥), `board/TicketCard.tsx` (native drag), `src/hooks/useTicketMoves.ts` (optimistic override, bounce-back, force, Undo), `POST /api/move-ticket` in `server/serve.mjs` → `server/jobs.mjs::moveTicket` → `jira-intern/transition.py` |
 | Move readiness on cards | Two small dots on every In Progress / Blocked / On Hold / In Review card: **Rev** (could it go to In Review now?) and **Done** (could it close?). Green = the move would go through; amber = something is missing — hover for what. Not on To Do, Done or QA tickets. Judged from the board's data, the same rules as the drop zones. Preferences → *Move readiness on cards* (shown only while drag-and-drop is on) | `src/lib/moveRules.ts::readinessOf`, `ReadinessDots` in `board/TicketCard.tsx` |
 
@@ -39,7 +40,7 @@ feature can be exercised without real data — and with every server call switch
 `src/components/board/Stats.tsx` — one selection drives everything (`StatSelection`): **All N**
 comes first and is selected by default (the whole board); a column chip filters the board to that
 column and clicking it again returns to All. The counts include On Hold and Next Sprint tickets.
-Right-aligned: the indigo **Raised open/total** chip and the gold **Completed N** trophy.
+Right-aligned: the indigo **Raised open/total** chip and the gold **Shipped N** trophy (the Completed archive).
 
 ## Search
 
@@ -54,6 +55,9 @@ Right-aligned: the indigo **Raised open/total** chip and the gold **Completed N*
   labels, branches, PR metadata, sub-tickets). Rows are indexed once per load (`WeakMap`).
 
 ## Completed archive
+
+Shown as **Shipped** everywhere a user sees it — the chip, the overlay's title, the Preferences switch, the toasts and
+tooltips that name it. The code, the data (`completed[]`) and these docs keep the name *Completed*.
 
 Near-full-screen overlay (gold trophy chip) listing every Done ticket ever assigned to you.
 
@@ -117,6 +121,9 @@ Overlay (indigo megaphone chip, `open/total` count) for every non-sub-task ticke
   `local-runner/refresh-raised.sh`, `POST /api/run-raised`, counts in `lib/boardView.ts`.
 
 ## Next Sprint
+
+Labelled **Up next** on the board (`NEXT_SPRINT_SECTION.label`) and in the move reasons — both sides say it, `moveRules.ts`
+and `transition.py::LABELS['next']` / `LANE_NAMES`. The code and these docs keep the name *Next Sprint*.
 
 To Do tickets in a sprint that hasn't started are pulled OUT of the To Do box into their own space **at the
 end of the To Do column** — a separate header and box built exactly like QA In Progress under QA

@@ -10,6 +10,7 @@ import { SubSection } from './SubSection'
 import { CardList } from './CardList'
 import { DeniedNote, LandingSlot, SpaceHeader, dropBoxStyle, deniedOpacity } from './boardParts'
 import { lift, readable } from '../../lib/tone'
+import { burstConfetti } from '../../lib/confetti'
 
 /** Which of a column's drop targets a card is over: the column itself, or its second space. */
 type DropTarget = 'col' | 'sub'
@@ -27,7 +28,7 @@ const SUB_NEXT: Sub = { id: 'next', label: NEXT_SPRINT_SECTION.label, accent: NE
 const SUB_TEXTS = {
   hold: { idle: 'Nothing on hold', dragging: 'Drop here to put on hold', slot: 'Drop to put on hold' },
   qaip: { idle: 'Nobody testing yet', dragging: 'Drop here to mark as in QA', slot: 'Drop to move to QA In Progress' },
-  next: { idle: 'Nothing queued', dragging: 'Drop here to queue for next sprint', slot: 'Drop to move to Next Sprint' },
+  next: { idle: 'Nothing queued', dragging: 'Drop here to queue for next sprint', slot: 'Drop to move to Up next' },
 } as const
 
 const SUB_HINTS = {
@@ -168,7 +169,10 @@ export const Column = memo(function Column({
     setAlt(false)
     if (!usable(c, e.altKey)) return
     const key = e.dataTransfer.getData(DRAG_MIME)
-    if (key) onMove?.(key, to, c.kind === 'gate')
+    if (!key) return
+    // Shipped: confetti from the drop point, on the same frame as the drop (lib/confetti.ts — quiet when motion is off).
+    if (to === 'done' && dragged?.column !== 'done') burstConfetti(e.clientX, e.clientY)
+    onMove?.(key, to, c.kind === 'gate')
   }
 
   // An empty column has nothing to show: it folds to a rail and its width goes to the columns with

@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BOARD_COLUMNS, COLUMN_META } from '../../lib/columns'
 import { Column } from './Column'
 import { DRAG_MIME } from './TicketCard'
+import { burstConfetti } from '../../lib/confetti'
+
+vi.mock('../../lib/confetti', () => ({ burstConfetti: vi.fn(() => true) }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -298,7 +301,7 @@ describe('Column — empty columns and the On Hold space', () => {
     const todo = { key: 'T-1', title: 'This sprint', status: 'To Do', column: 'todo' as const }
     const queued = { key: 'T-2', title: 'Later', status: 'To Do', column: 'todo' as const, sprint: 'Sprint 99' }
     const s = render({ meta: COLUMN_META.todo, tickets: [todo], queued: [queued], onMove })
-    expect(s.getAttribute('aria-label')).toBe('To Do · 1 · Next Sprint · 1')
+    expect(s.getAttribute('aria-label')).toBe('To Do · 1 · Up next · 1')
     const group = s.querySelector('[role=group]')!
     expect(group.textContent).toContain('Later')
     expect(group.getAttribute('data-drop')).toBe('next')
@@ -320,7 +323,7 @@ describe('Column — empty columns and the On Hold space', () => {
 
   it('the Next Sprint space is always there to drop on (even empty), unless Settings turned it off', () => {
     const s = render({ meta: COLUMN_META.todo, queued: [] })
-    expect(s.getAttribute('aria-label')).toBe('To Do and Next Sprint — empty')
+    expect(s.getAttribute('aria-label')).toBe('To Do and Up next — empty')
     act(() => root!.unmount())
     expect(render({ meta: COLUMN_META.todo }).querySelector('[role=group]')).toBeNull()
   })
@@ -357,5 +360,51 @@ describe('Column — empty columns and the On Hold space', () => {
     expect(group.textContent).toContain('Platform READY')
     expect(group.textContent).toContain('not started')
     expect(group.textContent!.match(/S99/g)).toHaveLength(1) // one caption for both its tickets
+  })
+})
+
+describe('Column — the Done confetti', () => {
+  /** A drop with a pointer position (jsdom's plain Event has no clientX / clientY). */
+  function dropAt(el: Element, key: string, x: number, y: number, altKey = false) {
+    const ev = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'altKey', { value: altKey })
+    Object.defineProperty(ev, 'clientX', { value: x })
+    Object.defineProperty(ev, 'clientY', { value: y })
+    Object.defineProperty(ev, 'dataTransfer', { value: { types: [DRAG_MIME], getData: () => key, dropEffect: '' } })
+    act(() => { el.dispatchEvent(ev) })
+  }
+  const burst = vi.mocked(burstConfetti)
+  afterEach(() => burst.mockClear())
+
+  it('bursts from the drop point when Done accepts the card, on the same drop as the move', () => {
+    const onMove = vi.fn()
+    // A QA ticket closes freely (no PR / QA gate), so the drop is accepted as is.
+    const qa = { key: 'QA-9', title: 'QA: login', type: 'QA', status: 'Ready for QA', column: 'qa' as const }
+    const s = render({ meta: COLUMN_META.done, onMove, dragActive: true, dragged: qa })
+    dropAt(s, 'QA-9', 410, 220)
+    expect(burst).toHaveBeenCalledOnce()
+    expect(burst).toHaveBeenCalledWith(410, 220)
+    expect(onMove).toHaveBeenCalledWith('QA-9', 'done', false)
+  })
+
+  it('stays quiet when Done refuses the card, and bursts when ⌥ moves it anyway', () => {
+    const onMove = vi.fn()
+    // No PR and no QA ticket: the Done gate refuses it unless ⌥ is held.
+    const story = { key: 'ABC-1', title: 'Build it', type: 'Story', status: 'In Progress', column: 'prog' as const }
+    const s = render({ meta: COLUMN_META.done, onMove, dragActive: true, dragged: story })
+    dropAt(s, 'ABC-1', 5, 5)
+    expect(onMove).not.toHaveBeenCalled()
+    expect(burst).not.toHaveBeenCalled()
+    dropAt(s, 'ABC-1', 5, 5, true)
+    expect(onMove).toHaveBeenCalledWith('ABC-1', 'done', true)
+    expect(burst).toHaveBeenCalledOnce()
+  })
+
+  it('never bursts for a move into any other lane', () => {
+    const onMove = vi.fn()
+    const s = render({ meta: COLUMN_META.blocked, held: [], onMove, dragActive: true })
+    dropAt(s, 'ABC-1', 5, 5)
+    expect(onMove).toHaveBeenCalledWith('ABC-1', 'blocked', false)
+    expect(burst).not.toHaveBeenCalled()
   })
 })

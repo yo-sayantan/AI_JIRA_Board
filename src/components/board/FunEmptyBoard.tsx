@@ -155,7 +155,7 @@ export function FunEmptyBoard({
           🎉
         </motion.div>
 
-        <h2 className="mb-1 text-[15px] font-bold uppercase tracking-wider text-[var(--muted)]">An empty board</h2>
+        <h2 className="mb-1 text-[15px] font-bold uppercase tracking-wider text-[var(--muted)]">All clear. Go touch grass.</h2>
 
         <div className="flex min-h-[58px] items-center justify-center">
           <AnimatePresence mode="wait">
@@ -201,9 +201,9 @@ export function FunEmptyBoard({
           <button
             onClick={onUndo}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-1 text-[11.5px] text-[var(--muted)] hover:text-[var(--ink)]"
-            title={`You moved ${archivedKeys.join(', ')} to Completed — undo to bring ${archivedCount === 1 ? 'it' : 'them'} back onto the board`}
+            title={`You moved ${archivedKeys.join(', ')} to Shipped — undo to bring ${archivedCount === 1 ? 'it' : 'them'} back onto the board`}
           >
-            <EyeOffIcon size={13} /> {archivedCount} moved to Completed · Undo
+            <EyeOffIcon size={13} /> {archivedCount} moved to Shipped · Undo
           </button>
         </div>
       )}

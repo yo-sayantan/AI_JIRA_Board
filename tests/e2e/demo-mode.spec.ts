@@ -60,7 +60,7 @@ test.describe('production Demo mode', () => {
 
     const doneCard = page.getByRole('button', { name: /Open PAYMENTSRV-103999:/ })
     await expect(doneCard).toBeVisible()
-    await doneCard.getByRole('button', { name: 'Move to Completed' }).click()
+    await doneCard.getByRole('button', { name: 'Move to Shipped' }).click()
     await expect(doneCard).toBeHidden()
 
     await page.getByRole('button', { name: 'Reset demo' }).click()

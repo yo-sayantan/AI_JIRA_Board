@@ -293,8 +293,8 @@ export const TicketCard = memo(function TicketCard({
             onArchive(ticket.key)
           }}
           onKeyDown={(e) => e.stopPropagation()}
-          title="Move to Completed now (removes it from the board)"
-          aria-label="Move to Completed"
+          title="Move to Shipped now (removes it from the board)"
+          aria-label="Move to Shipped"
           className="absolute right-1 top-1 z-10 grid h-5 w-5 cursor-pointer place-items-center rounded-md border border-[var(--line)] bg-[var(--surface-solid)] leading-none opacity-0 transition-opacity hover:border-[#f59e0b] focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
         >
           <TrophyIcon size={10} />
@@ -384,7 +384,7 @@ export const TicketCard = memo(function TicketCard({
         )}
         {(readyRev !== undefined || readyDone !== undefined) && <ReadinessDots rev={readyRev} done={readyDone} />}
         {archiveIn != null && (
-          <Pill color="#b45309" title={`Recent win — moves to the Completed archive in ${archiveIn} day${archiveIn === 1 ? '' : 's'}`}>
+          <Pill color="#b45309" title={`Recent win — moves to Shipped in ${archiveIn} day${archiveIn === 1 ? '' : 's'}`}>
             <TrophyIcon size={10} /> archives in {archiveIn}d
           </Pill>
         )}

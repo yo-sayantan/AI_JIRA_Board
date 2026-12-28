@@ -581,7 +581,7 @@ export function SettingsPanel({
                 <Section title="Notifications">
                   <div className="grid grid-cols-2 gap-x-3">
                     <label className="flex h-8 min-w-0 items-center gap-2 text-[11.5px] font-semibold text-[var(--ink-soft)]">
-                      <span className="shrink-0">Close after</span>
+                      <span className="shrink-0">Toasts stay for</span>
                       <NumberBox label="Seconds a notification stays" hint="Seconds a notification stays before it closes itself. One with a button (Undo, Move anyway) stays twice as long, at least 12 s; every notification waits while the pointer is on it." limit="toastSeconds" value={settings.toastSeconds} onChange={(v) => set('toastSeconds', v)} className="w-[4.75rem]" />
                       <span className="shrink-0 font-normal text-[var(--muted)]">sec</span>
                     </label>
@@ -611,7 +611,7 @@ export function SettingsPanel({
                   <div className="grid grid-cols-[3.5rem_repeat(3,minmax(0,1fr))] items-center gap-x-2 gap-y-1.5">
                     <span aria-hidden />
                     <JobHead label="Active tickets" hint="Tickets still in flight" />
-                    <JobHead label="Whole board" hint="Active tickets, then the Completed archive" />
+                    <JobHead label="Whole board" hint="Active tickets, then Shipped" />
                     <JobHead label="PR reports" hint="Reports that are stale, missing or under 100" />
 
                     <RowHead label="Runs" hint="How often the server starts this job on its own" />
@@ -621,7 +621,7 @@ export function SettingsPanel({
 
                     <RowHead label="At once" hint="How many tickets each job works on in parallel" />
                     <NumberBox label="Active tickets fetched at once" hint="Tickets fetched at once when refreshing the dashboard" limit="refreshParallel" value={settings.refreshParallel} onChange={(v) => set('refreshParallel', v)} />
-                    <NumberBox label="Archive tickets fetched at once" hint="Tickets fetched at once when rebuilding the Completed archive" limit="archiveParallel" value={settings.archiveParallel} onChange={(v) => set('archiveParallel', v)} />
+                    <NumberBox label="Archive tickets fetched at once" hint="Tickets fetched at once when rebuilding Shipped" limit="archiveParallel" value={settings.archiveParallel} onChange={(v) => set('archiveParallel', v)} />
                     <NumberBox label="PR reports built at once" hint="AI reports built at once when regenerating" limit="reportParallel" value={settings.reportParallel} onChange={(v) => set('reportParallel', v)} />
                   </div>
                 </Section>

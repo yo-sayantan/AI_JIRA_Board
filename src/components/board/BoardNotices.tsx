@@ -24,9 +24,9 @@ export function ArchivedUndo({ keys, onUndo }: { keys: string[]; onUndo: () => v
       <button
         onClick={onUndo}
         className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-1 text-[11.5px] text-[var(--muted)] hover:text-[var(--ink)]"
-        title={`You moved ${keys.join(', ')} to Completed — undo to bring ${keys.length === 1 ? 'it' : 'them'} back onto the board`}
+        title={`You moved ${keys.join(', ')} to Shipped — undo to bring ${keys.length === 1 ? 'it' : 'them'} back onto the board`}
       >
-        <EyeOffIcon size={13} /> {keys.length} moved to Completed · Undo
+        <EyeOffIcon size={13} /> {keys.length} moved to Shipped · Undo
       </button>
     </div>
   )

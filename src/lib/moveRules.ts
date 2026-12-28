@@ -27,7 +27,7 @@ import rules from '../../jira-intern/move_rules.json'
 const QA_LANE: ReadonlySet<MoveTarget> = new Set<MoveTarget>(['qa', 'qaip', 'blocked', 'hold', 'done', 'next'])
 /** Where a ticket must be sitting to be moved into Next Sprint. */
 const NEXT_FROM: ReadonlySet<MoveTarget> = new Set<MoveTarget>(['todo', 'blocked', 'qa', 'hold'])
-const LANE_NAMES = 'Ready for QA, QA In Progress, Blocked, On Hold, Next Sprint or Done'
+const LANE_NAMES = 'Ready for QA, QA In Progress, Blocked, On Hold, Up next or Done'
 
 /** Issue types that need no pull request to reach In Review (jira-intern/move_rules.json, shared with the server). */
 export const isPrOptional = (type: string | null | undefined): boolean =>
@@ -100,9 +100,9 @@ export function laneBlocker(t: LaneTicket, to: MoveTarget, now: number = Date.no
   // Finished work stays finished: a Done ticket cannot be dragged anywhere (only the Undo right after the move can reopen it).
   if (from === 'done') return DONE_LOCKED
   // Next Sprint is a one-way street in and out: nothing but To Do leaves it, and only four places enter it.
-  if (from === 'next') return to === 'todo' ? null : `A Next Sprint ticket can only be moved back to To Do — not to ${targetLabel(to)}.`
+  if (from === 'next') return to === 'todo' ? null : `An Up next ticket can only be moved back to To Do — not to ${targetLabel(to)}.`
   if (to === 'next') {
-    return NEXT_FROM.has(from) ? null : `Only To Do, Blocked, Ready for QA and On Hold tickets can be moved to Next Sprint — not ones in ${targetLabel(from)}.`
+    return NEXT_FROM.has(from) ? null : `Only To Do, Blocked, Ready for QA and On Hold tickets can be moved to Up next — not ones in ${targetLabel(from)}.`
   }
   const qa = inQaLane(t)
   if ((to === 'qa' || to === 'qaip') && !qa) return `Only QA tickets can be moved to ${targetLabel(to)} — this ticket is not one.`
@@ -222,7 +222,7 @@ export function shortReason(c: MoveCheck): string {
   if (c.kind === 'lane') {
     if (c.reason.startsWith('Only QA')) return 'QA tickets only'
     if (c.reason === DONE_LOCKED) return 'Done is final'
-    if (c.reason.includes('Next Sprint ticket')) return 'Back to To Do only'
+    if (c.reason.includes('Up next ticket')) return 'Back to To Do only'
     if (c.reason.startsWith('Only To Do')) return 'Not from here'
     return 'QA tickets stay in QA'
   }

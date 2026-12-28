@@ -274,7 +274,7 @@ export function CompletedOverlay({
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-[24px] font-black leading-none tracking-tight" style={{ color: readable(DONE) }}>
-                    Completed
+                    Shipped
                   </h2>
                   <p className="mt-1.5 truncate text-[12px] font-medium text-[var(--muted)]">
                     {empty ? (
@@ -352,7 +352,7 @@ export function CompletedOverlay({
                         <input
                           value={q}
                           onChange={(e) => setQ(e.target.value)}
-                          placeholder="Ticket no. or text — try 6115"
+                          placeholder="Search anything — try 6115 or a name"
                           title="A bare number searches ticket numbers only (its own, its parent's, its sub-tickets' and PR numbers). Anything else is a text search."
                           className="w-44 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--muted)] xl:w-56"
                         />

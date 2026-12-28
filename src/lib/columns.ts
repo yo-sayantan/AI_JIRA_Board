@@ -134,7 +134,7 @@ export function qaStage(t: { column: ColumnKey; status?: string | null }): 'read
 // pulled out of the To Do box by isNextSprint() (see lib/format.ts) because their sprint
 // hasn't started, and rendered in their own space at the end of the To Do column.
 export const NEXT_SPRINT_SECTION = {
-  label: 'Next Sprint',
+  label: 'Up next',
   accent: '#ec4899',
   emoji: '🗓️',
 } as const

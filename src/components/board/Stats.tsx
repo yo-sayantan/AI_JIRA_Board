@@ -143,7 +143,7 @@ export const Stats = memo(function Stats({
               whileTap={{ scale: PRESS_SCALE }}
               transition={PRESS}
               onClick={() => onOpenCompleted?.({ taken: true })}
-              title={`${takenCount.total} ticket${takenCount.total === 1 ? ' was' : 's were'} assigned to you and then taken away (un-assigned, reassigned, called off or its PR declined) — ${takenCount.worked} of them after you had worked on ${takenCount.worked === 1 ? 'it' : 'them'}. They are listed in Completed with the reason.`}
+              title={`${takenCount.total} ticket${takenCount.total === 1 ? ' was' : 's were'} assigned to you and then taken away (un-assigned, reassigned, called off or its PR declined) — ${takenCount.worked} of them after you had worked on ${takenCount.worked === 1 ? 'it' : 'them'}. They are listed in Shipped with the reason.`}
               className="jb-raise inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[11.5px] font-bold transition-colors"
               style={{ ['--hue' as string]: TAKEN, borderColor: tint(TAKEN, 0.5), color: `color-mix(in srgb, ${lift(TAKEN)} 60%, var(--ink))`, background: tint(TAKEN, 0.1) }}
               data-taken-chip
@@ -160,12 +160,12 @@ export const Stats = memo(function Stats({
               whileTap={{ scale: PRESS_SCALE }}
               transition={PRESS}
               onClick={() => onOpenCompleted?.()}
-              title="View all completed tickets"
+              title="View everything you've shipped"
               className="gold-sheen inline-flex h-11 items-center rounded-full border-[3px] px-3.5 text-[14.5px] font-extrabold text-[#5b3d00]"
               style={{ borderColor: '#b45309' }}
             >
               <span className="relative z-[1] inline-flex items-center gap-2">
-                <TrophyIcon size={18} glint /> Completed{' '}
+                <TrophyIcon size={18} glint /> Shipped{' '}
                 <b>
                   <AnimatedNumber value={completedCount} />
                 </b>
