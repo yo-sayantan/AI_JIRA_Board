@@ -5,6 +5,11 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **Preferences no longer says a working Cursor key is missing.** The AI list waited on Cursor's catalog (a 30 s call made on
+  every list fetch, only when the key is present) while the browser gave up after 8 s, and the dialog read the unanswered
+  request as "CURSOR_API_KEY missing" — the key dialog's Test, meanwhile, passed. The worker now keeps the catalog (10 min;
+  2 min after a failure; 6 s timeout), the browser waits 20 s for this one request, and a list that cannot be loaded says
+  "Model list not loaded — <reason>" with a **Retry**; only the worker's own answer can say a key is missing.
 - **A fresher voice, and confetti for Done.** The gold trophy chip and the archive it opens are now **Shipped** (with its
   Preferences switch, tooltips and toasts); the Next Sprint space is **Up next** (in the move reasons too, on the board
   and in `transition.py`). The intern's toasts say "Your intern's on it — the board updates when it's done.", "Intern's
