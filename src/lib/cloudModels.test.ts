@@ -35,11 +35,12 @@ describe('groupByProvider', () => {
 
 describe('isPricey', () => {
   const at = (output: number | null) => ({ price: { output } })
-  it('without a costly flag, $10 and above is costly — the line is "at or above"', () => {
-    expect(isPricey(at(12))).toBe(true)
-    expect(isPricey(at(10.01))).toBe(true)
-    expect(isPricey(at(10))).toBe(true)
-    expect(isPricey(at(9.99))).toBe(false)
+  it('without a costly flag, $15 and above is costly — the line is "at or above"', () => {
+    expect(isPricey(at(20))).toBe(true)
+    expect(isPricey(at(15.01))).toBe(true)
+    expect(isPricey(at(15))).toBe(true)
+    expect(isPricey(at(14.99))).toBe(false)
+    expect(isPricey(at(10))).toBe(false)
     expect(isPricey(at(1.2))).toBe(false)
   })
   it('stays quiet when there is no price to judge', () => {
@@ -70,19 +71,19 @@ describe('isPricey follows the worker\'s costly verdict', () => {
     expect(isPricey({ costly: true, price: { output: 1 } })).toBe(true)
     expect(isPricey({ costly: false, price: { output: 90 } })).toBe(false)
   })
-  it('without a flag, $10 itself is costly (at or above the line)', () => {
-    expect(isPricey({ price: { output: 10 } })).toBe(true)
-    expect(isPricey({ price: { output: 9.99 } })).toBe(false)
+  it('without a flag, $15 itself is costly (at or above the line)', () => {
+    expect(isPricey({ price: { output: 15 } })).toBe(true)
+    expect(isPricey({ price: { output: 14.99 } })).toBe(false)
     expect(isPricey({ price: null })).toBe(false)
   })
 })
 
 describe('levelAllows', () => {
   const priced = (output: number | null, costly?: boolean) => ({ costly, price: { output } })
-  it('caps Low at $1, Medium at $5 (both inclusive) and High below $10', () => {
+  it('caps Low at $1, Medium at $5 and High at $10 (all inclusive)', () => {
     expect([0.5, 1, 1.2].map((o) => levelAllows('low', priced(o)))).toEqual([true, true, false])
     expect([4.5, 5, 6].map((o) => levelAllows('moderate', priced(o)))).toEqual([true, true, false])
-    expect([6, 9, 9.99, 10, 12].map((o) => levelAllows('high', priced(o)))).toEqual([true, true, true, false, false])
+    expect([6, 9.99, 10, 10.01, 12].map((o) => levelAllows('high', priced(o)))).toEqual([true, true, true, false, false])
   })
   it('lets Max run every model, priced or not', () => {
     expect(levelAllows('full', priced(12))).toBe(true)

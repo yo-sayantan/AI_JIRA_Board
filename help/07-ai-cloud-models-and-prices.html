@@ -79,7 +79,7 @@
           reusing it costs instead of full input. <b>—</b> means Cursor lists no cache-write price for that model.
           A Cursor model must also be in <i>your key's</i> catalog to be found by name (Cursor's catalog is per account and
           team). <span style="color:#dc2626">⚠</span> (red, at the right) marks a <b>costly</b> model: output at or above
-          <code class="inl">costlyOutputUsd</code> per 1M tokens (<span data-costly-line>$10</span> now, set in <code class="inl">cloud-models.json</code>).
+          <code class="inl">costlyOutputUsd</code> per 1M tokens (<span data-costly-line>$15</span> now, set in <code class="inl">cloud-models.json</code>).
           A costly model always runs at <b>Medium</b> — its effort dropdown stays, disabled — unless <code class="inl">costlyShowEffort</code> is on.</p>
         <details class="faq">
           <summary>On Cursor's table but not in cloud-models.json (<span id="cursor-over-count">…</span>)</summary>
@@ -116,14 +116,14 @@
           re-reads the file within a minute. Each entry:</p>
         <pre><button class="copy">Copy</button>{
   "provider": "cursor",            <span class="cmt">// cursor | claude | gemini</span>
-  "name": "GPT-5.6 Luna",          <span class="cmt">// shown in Preferences; for Cursor also how the id is found</span>
-  "id": "gpt-5.6-luna",            <span class="cmt">// exact API id — required for claude and gemini</span>
+  "name": "GPT-6 Luna",            <span class="cmt">// shown in Preferences; for Cursor also how the id is found</span>
+  "id": "gpt-6-luna",              <span class="cmt">// exact API id — required for claude and gemini</span>
   "maker": "OpenAI",               <span class="cmt">// the group in the dropdown</span>
-  "outputUsd": 1.2,                <span class="cmt">// USD per 1M output tokens (omit → cursor-prices.json)</span>
+  "outputUsd": 0.5,                <span class="cmt">// USD per 1M output tokens (omit → cursor-prices.json)</span>
   "efforts": ["low", "medium", "high", "auto"]
 }</pre>
         <p class="small"><b>Costly:</b> a model whose <code class="inl">outputUsd</code> is at or above
-          <code class="inl">costlyOutputUsd</code> (top of the file — <span data-costly-line>$10</span> now) gets the ⚠ and,
+          <code class="inl">costlyOutputUsd</code> (top of the file — <span data-costly-line>$15</span> now) gets the ⚠ and,
           unless <code class="inl">costlyShowEffort</code> is <code class="inl">true</code>, a fixed Medium effort (the dropdown is shown disabled). One entry can
           override that with <code class="inl">"costly": true</code> or <code class="inl">false</code>.
           <b>Auto</b> leaves the effort to the model and is the default for every other model.</p>

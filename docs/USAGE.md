@@ -106,8 +106,13 @@ A ring shows the 0–100 readiness score.
    (business impact, per-file notes when a file list exists, risks). Preferences **None** stops after
    the base. **Max** is the longest timeout (`full`). Cloud AI is Claude or Cursor; the intern
    reads `ANTHROPIC_API_KEY`, `CURSOR_API_KEY`, or `GEMINI_API_KEY` only from `setup/.env` — add them with the key button.
-   Cursor lists a few Gemini Flash models, GPT-4o, Grok, and Chinese models (Qwen, DeepSeek, Kimi, GLM).
-   The models in the dropdown are the ones in `ai-intern/cloud-models.json` — add or delete a row there and it follows. Effort is **Auto** (default — the model's own), **Low**, **Medium** or **High**, as listed for each model; a **costly** model (⚠, output at or above the file's `costlyOutputUsd`, $10 by default) is fixed at **Medium** and its effort dropdown is shown disabled. An effort the model cannot take as a parameter is passed as guidance in the prompt. Local models see on-disk
+   The list keeps to current, company-approved models, mostly cheap ones (output per 1M tokens) — **Low** (up to $1): Claude
+   Haiku 5.5, GPT-6 Luna, Gemini 3.1 Flash-Lite (Gemini key) · **Moderate** (up to $5): Composer 2.5, Gemini 3.8 Flash, GPT-6.1
+   Terra · **High** (up to $10): Grok 4.7, Claude Sonnet 5.6 (Sonnet 5.5 with an Anthropic key), GPT-6.2 Sol · **Max**: Claude
+   Opus 5.6 / 5.5, Gemini 4 Argon, and Cursor's **Auto** router (no fixed price, so Max only). Composer and Grok come out of
+   Cursor's included pool; the others bill at the API list price. Cursor's "Older models", models outside the approved list and
+   the $40–50 tier are not offered.
+   The models in the dropdown are the ones in `ai-intern/cloud-models.json` — add or delete a row there and it follows. Effort is **Auto** (default — the model's own), **Low**, **Medium** or **High**, as listed for each model; a **costly** model (⚠, output at or above the file's `costlyOutputUsd`, $15 by default) is fixed at **Medium** and its effort dropdown is shown disabled. An effort the model cannot take as a parameter is passed as guidance in the prompt. Local models see on-disk
    intern data plus live Jira/Bitbucket (MCP tokens). CI is read from the ticket's Jenkins builds when it has them,
    the Checkmarx gate from the vulnerability results the fetch stored for a vulnerability-fix ticket, and the
    Dynatrace links in the ticket are read by the fetch too — so the **Issue insight** callout and the Dynatrace /
