@@ -361,8 +361,8 @@ export const Header = memo(function Header({
             <motion.button
               {...PRESSABLE}
               onClick={onOpenSettings}
-              aria-label="Board settings"
-              title="Settings — appearance, features, AI usage"
+              aria-label="Preferences"
+              title="Preferences — appearance, features, AI usage"
               className="jb-raise jb-hue grid h-9 w-9 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[var(--ink-soft)] card-shadow hover:border-[var(--muted)] hover:text-[var(--ink)]"
               style={{ ['--hue' as string]: '#14b8a6' }}
             >

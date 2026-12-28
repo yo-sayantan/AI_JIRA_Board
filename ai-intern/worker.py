@@ -741,11 +741,11 @@ def infer(job, system, user):
         if provider not in ("claude", "cursor", "gemini"):
             provider = "cursor"
         if not _cloud_allowed(provider, model):
-            raise RuntimeError("Pick a listed model in Settings.")
+            raise RuntimeError("Pick a listed model in Preferences.")
         level = job.get("level") or "moderate"
         if not level_allows(level, _cloud_row(provider, model)):
             raise RuntimeError(
-                f"{model} is outside the {LEVEL_LABEL.get(level, level)} level's price range — pick a cheaper model or raise the level in Settings."
+                f"{model} is outside the {LEVEL_LABEL.get(level, level)} level's price range — pick a cheaper model or raise the level in Preferences."
             )
         requested = job.get("cloudEffort") if job.get("cloudEffort") in EFFORT_CHOICES else "auto"
         effort = _effort_for(_cloud_row(provider, model), requested)
@@ -771,7 +771,7 @@ def infer(job, system, user):
         raise RuntimeError(f"Ollama unreachable ({base}): {tags['error']}")
     names = tags if isinstance(tags, list) else []
     if not _model_installed(model, names):
-        raise RuntimeError(f"no model downloaded ({model}). Use Settings → Download.")
+        raise RuntimeError(f"no model downloaded ({model}). Use Preferences → Download.")
     return chat_ollama(base, model, system, user, timeout), f"local · {model}"
 
 
@@ -2117,7 +2117,7 @@ def process_job(job):
     # Settings → Features → AI off (or the retired "none" level) stops EVERY job type, including ones queued before it
     # was switched off — the queue is drained, never run.
     if not ai_queue.ai_enabled(ai_queue.load_settings()):
-        log(f"skip {typ} {job.get('key') or ''}: AI is switched off in Settings".replace("  ", " "))
+        log(f"skip {typ} {job.get('key') or ''}: AI is switched off in Preferences".replace("  ", " "))
         return
     if typ in ("enrich-report", "summarize-active"):
         if stop_requested():
@@ -2263,7 +2263,7 @@ def worker_loop(slot):
         try:
             job = apply_saved_model(job)
         except Exception as e:
-            log(f"{name} could not read Settings, keeping the queued model: {e}")
+            log(f"{name} could not read Preferences, keeping the queued model: {e}")
         typ = job.get("type")
         _JOB.type = typ
         _JOB.claimed_at = time.time()  # stop_requested() only honours a cancel marker newer than this

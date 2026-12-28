@@ -85,7 +85,7 @@
           <li><b>AI briefs &amp; PR reports</b> — optional. With a <b>local</b> model (Ollama), ticket text never
             leaves your machine. With a <b>cloud</b> model, the ticket text being summarised is sent to the
             provider you selected, under your own API key and that provider's privacy terms. Set
-            Settings&nbsp;→&nbsp;AI&nbsp;usage to <b>None</b> and no AI processing happens at all.</li>
+            Preferences&nbsp;→&nbsp;AI&nbsp;usage to <b>None</b> and no AI processing happens at all.</li>
         </ul>
         <h3>Your rights, practically</h3>
         <p>Because everything is a plain file on your disk, every data-protection right is a file operation you
@@ -215,7 +215,7 @@
           <tr><td>Your company's Jira / Bitbucket / Confluence</td><td>Every fetch you run or schedule</td><td>Your token (auth header) + the queries for your tickets</td></tr>
           <tr><td>Your company's Jenkins (only the job URLs you list in <code class="inl">jenkins.jobs</code>)</td><td>Every fetch, once a Jenkins user + API token are saved</td><td>Your user + token (basic-auth header) + the branch names of your tickets</td></tr>
           <tr><td>Your Checkmarx One tenant (only the base URL you set)</td><td>Every fetch, once a Checkmarx API key is saved, and only for vulnerability-fix tickets with a pull request</td><td>Your API key (to the token URL, once per fetch) + the repository and branch names of those pull requests — never ticket text</td></tr>
-          <tr><td>Your chosen cloud AI provider (Cursor / Anthropic / Google)</td><td>Only if you enable a cloud model in Settings</td><td>Your API key + the ticket text being summarised</td></tr>
+          <tr><td>Your chosen cloud AI provider (Cursor / Anthropic / Google)</td><td>Only if you enable a cloud model in Preferences</td><td>Your API key + the ticket text being summarised</td></tr>
           <tr><td>ollama.com / huggingface.co</td><td>Only when you click to download a local model</td><td>A plain file download request</td></tr>
           <tr><td>Docker Hub / npm registry</td><td>Build &amp; install time only</td><td>Standard package/image pulls</td></tr>
         </table>
@@ -249,7 +249,7 @@
         </ul>
         <h3>Motion &amp; input</h3>
         <ul>
-          <li>Settings → <b>Motion &amp; animations</b> off gives a calm, flat, still board: every transition, hover lift
+          <li>Preferences → <b>Motion &amp; animations</b> off gives a calm, flat, still board: every transition, hover lift
             and the light / dark reveal stop (equivalent to <code class="inl">prefers-reduced-motion</code>), and the glass
             effects — blur, sheen, grain, background gradients — give way to plain opaque surfaces with the same colours.
             Guide animations also respect the OS setting.</li>

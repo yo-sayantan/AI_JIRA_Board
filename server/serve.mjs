@@ -360,17 +360,17 @@ const routes = {
   // Pulling a model needs the container up — start it on demand (a stopped Ollama has no models).
   'POST /api/ai-models/pull': async (req, res) => {
     const settings = await readBoardSettings()
-    if (settings.aiEnabled === false) return json(res, 403, { ok: false, error: 'AI is switched off in Settings' })
+    if (settings.aiEnabled === false) return json(res, 403, { ok: false, error: 'AI is switched off in Preferences' })
     if (!settings.aiUseHostOllama && !(await ensureOllamaReady(settings))) {
       const error = settings.ollamaEnabled
         ? 'AI-Ollama container is not available'
-        : 'Turn on the AI-Ollama container in Settings first'
+        : 'Turn on the AI-Ollama container in Preferences first'
       return json(res, 503, { ok: false, down: true, error })
     }
     return proxyAi(req, res, '/api/models/pull')
   },
   'POST /api/ai-jobs': async (req, res) => {
-    if ((await readBoardSettings()).aiEnabled === false) return json(res, 403, { ok: false, error: 'AI is switched off in Settings' })
+    if ((await readBoardSettings()).aiEnabled === false) return json(res, 403, { ok: false, error: 'AI is switched off in Preferences' })
     return proxyAi(req, res, '/api/jobs')
   },
 

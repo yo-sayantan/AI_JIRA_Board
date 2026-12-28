@@ -92,7 +92,7 @@ case to `tests/test_daily_fetch.py StatusColumns`. If it is a brand-new column (
 label, hint, detail). TypeScript will then demand its colour/icon in the exhaustive map in
 `src/components/settings/Settings.tsx`. Read it as `settings.features.<key>` where the feature is
 rendered (see `App.tsx`). Add the default to `config/jira-board.config.json →
-app.settingsDefaults.features` and its schema. Document it in `docs/USAGE.md → Settings`.
+app.settingsDefaults.features` and its schema. Document it in `docs/USAGE.md → Preferences`.
 
 **Add a server-synced setting.** Add the field to `Settings` and `SERVER_FIELDS` in
 `src/lib/settings.ts` (parser + limits), to `SCHEMA` and the defaults in `server/settings.mjs`,
@@ -109,10 +109,10 @@ Update the reference spec `jira-intern/prompts/pr-readiness-prompt.md` so the th
 **Add a local model.** Append an object to `ai-intern/models.json` (see its `howto` field: `id`
 must equal the Ollama tag you will pull or create; `level` low/moderate/full; `fits` container/host;
 `ramGb`; links). The file is bind-mounted into AI-Intern, so `docker compose restart jira-ai` is
-enough; the Settings dropdown and the help guide (`help/06-ai-local-models.html`) read it. For a **cloud** model there is nothing to add in code: the list in Settings IS
+enough; the Preferences dropdown and the help guide (`help/06-ai-local-models.html`) read it. For a **cloud** model there is nothing to add in code: the list in Preferences IS
 `ai-intern/cloud-models.json`. Add an entry (`provider` cursor | claude | gemini, `name`, `id` — required for claude
 and gemini, optional for cursor, whose id is looked up by name in your key's Cursor catalog — `maker`, `outputUsd`,
-`efforts`) and it appears in Settings; delete the entry and it is gone. The file is bind-mounted into AI-Intern and
+`efforts`) and it appears in Preferences; delete the entry and it is gone. The file is bind-mounted into AI-Intern and
 re-read within a minute: no rebuild, no restart (the guide's price page, served by the board, picks it up on the next
 deploy). `efforts` is any of `low`, `medium`, `high`, `auto` — the effort dropdown offers exactly those. A model is
 **costly** when `outputUsd` is at or above `costlyOutputUsd` (default 10, set at the top of the file) or its own
@@ -120,7 +120,7 @@ deploy). `efforts` is any of `low`, `medium`, `high`, `auto` — the effort drop
 `outputUsd` is filled from `ai-intern/cursor-prices.json` (Cursor's published table, also the guide's price page);
 matching ignores punctuation and case (`claude-sonnet-5-5` = `claude-sonnet-5.5` = "Claude Sonnet 5.5"), see
 `ai-intern/cursor_prices.py` and `cloud_config.py`. If a row is wrong it is skipped and named in the key strip's hover
-in Settings; a Cursor model your key's catalog lacks is still listed, marked, and may be rejected by Cursor.
+in Preferences; a Cursor model your key's catalog lacks is still listed, marked, and may be rejected by Cursor.
 
 **Add a server route.** Add the handler to `routes` in `server/serve.mjs` (or the prefix branch for
 path parameters), validate inputs with the regexes in `server/config.mjs`, add it to

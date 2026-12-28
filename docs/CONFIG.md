@@ -12,7 +12,7 @@ Configuration is deep-merged in this order:
 |---|---|---|
 | 1 | `config/jira-board.config.json` | Complete tracked defaults and policy. |
 | 2 | `$AI_CONFIG_FILE` or `~/.ai/config.json` | Optional sparse personal override. |
-| 3 | `jira-intern/.settings.json` | Saved runtime AI choices from the Settings window. |
+| 3 | `jira-intern/.settings.json` | Saved runtime AI choices from the Preferences window. |
 
 Only put fields that differ from project defaults in the personal override:
 
@@ -200,7 +200,7 @@ absolute path of this folder), so the prompts are path-portable with zero config
 | `main` | Model for the daily/weekly/refresh runs. `"auto"` = let the connector pick (no flag passed). Env `MODEL=` overrides per run. |
 
 ## `ai`
-Defaults for Settings and the intern worker: `enabled` (`false` starts with AI switched off), `level` (`low` / `moderate` / `high` / `full`; the old `none` = AI off), `backend`, local/cloud models,
+Defaults for Preferences and the intern worker: `enabled` (`false` starts with AI switched off), `level` (`low` / `moderate` / `high` / `full`; the old `none` = AI off), `backend`, local/cloud models,
 `cloudProvider`, `cloudEffort` (no longer read — the level sets the effort), `useHostOllama`, and `parallel` (1–10, PR reports built at once). Saved choices
 in `jira-intern/.settings.json` override these defaults. The local model catalog remains
 `ai-intern/models.json`; `models.catalog` points to it. The **cloud** model list — models, efforts, what counts as
@@ -215,7 +215,7 @@ costly — is `ai-intern/cloud-models.json`, not this file (see CONTRIBUTING →
 
 Models: `models.report` picks the connector-agent model (`"auto"` = connector default; env
 `REPORT_MODEL=` overrides). `timeouts.reportSec` (default 600) bounds one enrichment run.
-Settings → Features → **AI** off skips report AI; otherwise enrichment is queued for the AI-Intern container.
+Preferences → Features → **AI** off skips report AI; otherwise enrichment is queued for the AI-Intern container.
 Reports are written to `jira-intern/reports/` — git-ignored; they contain real ticket and PR content.
 
 `defaultWindowDays` and `presetWindowDays` control the report menu's custom-date default and
@@ -229,10 +229,10 @@ capacity and the archive menu.
 `onStart` fetches active tickets once when the container starts. `REFRESH_ON_START` overrides it.
 Repeat runs are `schedule`, not a fixed interval.
 `workers` (1–16, default 8) is how many tickets and sub-tasks the dashboard refresh builds at once.
-Settings → Parallel refresh overrides it; `REFRESH_WORKERS` does too for a direct `daily_fetch.py` run.
+Preferences → Parallel refresh overrides it; `REFRESH_WORKERS` does too for a direct `daily_fetch.py` run.
 
 ## `schedule`
-Defaults for Settings → Jobs. A choice saved in the app wins over this file.
+Defaults for Preferences → Jobs. A choice saved in the app wins over this file.
 
 | key | values | meaning |
 |---|---|---|
@@ -261,8 +261,8 @@ saved from the board's API keys dialog. Config keys they override are in bracket
 | `DYNATRACE_INSECURE_TLS` | `1` disables TLS verification for Dynatrace only — Dynatrace's own **last resort**, separate from `JIRA_INSECURE_TLS` (which never applies to it). Announced with a WARN on every run. Prefer the CA bundle. Passed through by `docker-compose.yml` (JIRA-Board and AI-Intern) and `runner-env.sh`; the dialog's Dynatrace Test honours it too. |
 | `AI_CONFIG_FILE` | Path of the personal override instead of `~/.ai/config.json`. |
 | `JB_SECRETS_FILE` | Path of the secrets env file instead of `setup/.env` (tests, unusual layouts). The server, runners, entrypoint and worker all honour it. |
-| `REFRESH_WORKERS` | Parallel ticket builds in `daily_fetch.py` (1–16) [`refresh.workers`, Settings → Parallel refresh]. |
-| `COMPLETED_WORKERS` | Parallel ticket builds in `completed_archive.py` [`archive.workers`, Settings]. |
+| `REFRESH_WORKERS` | Parallel ticket builds in `daily_fetch.py` (1–16) [`refresh.workers`, Preferences → Parallel refresh]. |
+| `COMPLETED_WORKERS` | Parallel ticket builds in `completed_archive.py` [`archive.workers`, Preferences]. |
 | `COMPLETED_MAX_FETCH` | Max tickets rebuilt per archive run; the rest stay as cached [`archive.maxFetch`]. |
 | `ARCHIVE_SCOPE` | `all` (default) rebuilds the whole archive; `year`, `since` or `key` rebuild a slice and leave other rows untouched. |
 | `ARCHIVE_YEAR` / `ARCHIVE_SINCE` / `ARCHIVE_KEY` | The slice for `ARCHIVE_SCOPE`: a `YYYY` year, a `YYYY-MM-DD` lower bound, or one issue key (`PROJ-123`). An invalid value falls back to `all`. |

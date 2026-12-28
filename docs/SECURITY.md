@@ -32,7 +32,7 @@ written against the current code; file paths are given so you can check.
 | Your identity and company URLs | `~/.ai/config.json` (or `$AI_CONFIG_FILE`), outside the repo. The tracked `config/jira-board.config.json` holds placeholders. | Never. |
 | Ticket content, comments, PR metadata | `jira-intern/data.json` / `data.js`, `cache/`, `.state.json`, `_STATUS.md`, `logs/` — all git-ignored and excluded from the Docker build context except the baked seed copy of `data.*` (see below). | Only if you choose **Cloud AI** (next section). |
 | PR Readiness Reports | `jira-intern/reports/*.json` + `reports/index.js` — git-ignored, not in the image. | Same. |
-| Settings (jobs, AI) | `jira-intern/.settings.json` — git-ignored. | Never. |
+| Preferences (jobs, AI) | `jira-intern/.settings.json` — git-ignored. | Never. |
 | Appearance, notifications, feature switches, manual archive choices, checklist ticks | the browser's `localStorage` (below). | Never. |
 | Model weights | Docker volume `jira-board_jira-ai-models`, host `~/.ollama`, or `jira-intern/models/`. | Downloaded from Ollama / Hugging Face. |
 
@@ -44,7 +44,7 @@ written against the current code; file paths are given so you can check.
 
 | Key | Holds |
 |---|---|
-| `jb-settings` | The whole Settings object (theme policy, cadences, AI choices, feature switches, toast limits). |
+| `jb-settings` | The whole Preferences object (theme policy, cadences, AI choices, feature switches, toast limits). |
 | `jb-archived` | Ticket keys you moved to Completed by hand (pruned to keys still in the dump). |
 | `jb-completed-show-context` | The Completed dialog's *Mine only / Show context* choice. |
 | `jb-ac:<TICKET-KEY>` | Ticked acceptance-criteria items for that ticket. |
@@ -147,7 +147,7 @@ exception's own message is never echoed. The folder is git-ignored, docker-ignor
 
 ## Data flow per AI backend
 
-**Settings → AI → None.** No model is called. Reports are deterministic (`pr_report.py`); briefs
+**Preferences → AI → None.** No model is called. Reports are deterministic (`pr_report.py`); briefs
 are not written. Network: your Jira / Bitbucket / Confluence only.
 
 **Local AI (default).** AI-Intern sends the prompt to Ollama — the `AI-Ollama` container, or

@@ -126,5 +126,5 @@ export async function startScheduler() {
       })
   }
   setInterval(run, 60_000)
-  console.log('[schedule] watching Settings for the active, full-board, and PR report jobs')
+  console.log('[schedule] watching Preferences for the active, full-board, and PR report jobs')
 }
