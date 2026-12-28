@@ -101,7 +101,7 @@ Edit `~/.ai/config.json` and set your `user` (name **exactly** as Jira shows it,
 Full reference for every key: [`CONFIG.md`](CONFIG.md).
 
 The project config is loaded first. `$AI_CONFIG_FILE` or `~/.ai/config.json` is then
-deep-merged over it, and saved Settings AI choices are the final runtime overlay.
+deep-merged over it, and saved Preferences AI choices are the final runtime overlay.
 
 Confirm what's actually in effect:
 

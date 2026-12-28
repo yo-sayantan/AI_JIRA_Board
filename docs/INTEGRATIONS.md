@@ -536,7 +536,7 @@ into process env (`load_agent_secrets` / `load_env`; variables already set in th
 
 ## Scheduler
 
-`server/schedule.mjs` runs the Settings cadences (active refresh daily/twice-daily; full refresh
+`server/schedule.mjs` runs the Preferences cadences (active refresh daily/twice-daily; full refresh
 and report backfill daily/weekly/twice-weekly), stamping `.schedule.json`, always through the
 same `startDaily`/`startArchive` gates as the buttons — so scheduled and manual runs can never
 overlap. In-container cron behaviour additionally honours `REFRESH_ON_START` / `REFRESH_INTERVAL`

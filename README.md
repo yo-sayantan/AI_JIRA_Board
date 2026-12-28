@@ -54,17 +54,17 @@ bash scripts/start-jira-board.sh                                     # build, de
 - **Model manager** — pick a model, click download, watch progress; or drop in your own `.gguf`.
 
 **Operate it your way**
-- **Settings that matter** — appearance (auto / light / dark / scheduled), schedules for background refreshes, parallelism, notification behaviour, and a feature toggle for every section.
+- **Preferences that matter** — appearance (auto / light / dark / scheduled), schedules for background refreshes, parallelism, notification behaviour, and a feature toggle for every section.
 - **Background jobs** — scheduled active refresh, full-board rebuild and report refresh; per-ticket refresh from any card.
 - **Docker, static file, or live server** — the same board runs from a double-click or a container.
-- **Guide built in** — a step-by-step setup & deployment guide in [`help/`](help/) (plain HTML that opens from disk, even before anything is deployed) with per-OS commands, model downloads and a prices table; the board's **?** and Settings' **i** open it.
+- **Guide built in** — a step-by-step setup & deployment guide in [`help/`](help/) (plain HTML that opens from disk, even before anything is deployed) with per-OS commands, model downloads and a prices table; the board's **?** and Preferences' **i** open it.
 
 ## 🧠 Local AI (the AI-Ollama container)
 
 The `AI-Ollama` container is **off by default on every boot and deploy** and only runs while **both** hold:
 
-1. **Settings → AI → "AI-Ollama container" is on**, and
-2. **`jira-intern/models/` contains a model** — a model pulled from the Settings list (that directory *is* Ollama's store), or a `.gguf` file you place there yourself (then register it once: `docker exec AI-Ollama ollama create <tag> -f /root/.ollama/Modelfile`, see `jira-intern/models/README.md`).
+1. **Preferences → AI → "AI-Ollama container" is on**, and
+2. **`jira-intern/models/` contains a model** — a model pulled from the Preferences list (that directory *is* Ollama's store), or a `.gguf` file you place there yourself (then register it once: `docker exec AI-Ollama ollama create <tag> -f /root/.ollama/Modelfile`, see `jira-intern/models/README.md`).
 
 Turn the toggle on and the container starts within seconds (if a model is present — otherwise the board tells you what is missing); turn it off and it stops. Cloud AI never needs it. Details: [`docs/RUNTIME.md`](docs/RUNTIME.md#ai-ollama-lifecycle).
 
@@ -72,7 +72,7 @@ Turn the toggle on and the container starts within seconds (if a model is presen
 
 1. Follow the five commands at the top, or open the in-app **?** guide.
 2. Open **http://localhost:4321** — your board is already populated.
-3. Optional: Settings → **AI** to pick *Local* or *Cloud*; Settings → **Features** to shape the board.
+3. Optional: Preferences → **AI** to pick *Local* or *Cloud*; Preferences → **Features** to shape the board.
 
 Need help? The **help guide** is plain HTML in [`help/`](help/) — open [`help/00-start-here.html`](help/00-start-here.html) straight from disk, **nothing needs to be installed or running**. Its pages are numbered in the order you need them (requirements → install → Git → configure → deploy …), it covers Windows, macOS and Linux, and [`09-troubleshooting-and-faq.html`](help/09-troubleshooting-and-faq.html) answers the usual snags.
 
@@ -86,18 +86,18 @@ Need help? The **help guide** is plain HTML in [`help/`](help/) — open [`help/
 | Add my **Jira token** (and Bitbucket / Confluence / AI keys) | The **key button** in the board header | Saved in `setup/.env` — git-ignored, docker-ignored, never served. The list of keys: [`setup/api-keys.json`](setup/api-keys.json) |
 | Set **my name**, company URLs, footer branding | `~/.ai/config.json` | Copy from [`setup/config.example.json`](setup/config.example.json). Outside the repo |
 | Change the **project defaults** (columns, schedules, AI defaults…) | [`config/jira-board.config.json`](config/jira-board.config.json) | Generic, tracked. Every key: [`docs/CONFIG.md`](docs/CONFIG.md) |
-| Add / remove a **cloud AI model** (Cursor, Claude, Gemini), its efforts, the costly line | [`ai-intern/cloud-models.json`](ai-intern/cloud-models.json) | Settings follows within a minute — no rebuild. [Guide](help/07-ai-cloud-models-and-prices.html) |
+| Add / remove a **cloud AI model** (Cursor, Claude, Gemini), its efforts, the costly line | [`ai-intern/cloud-models.json`](ai-intern/cloud-models.json) | Preferences follows within a minute — no rebuild. [Guide](help/07-ai-cloud-models-and-prices.html) |
 | Add a **local AI model** (Ollama tag / GGUF) | [`ai-intern/models.json`](ai-intern/models.json) | Then `docker compose restart jira-ai`. [Guide](help/06-ai-local-models.html) |
 | Update a **cloud price** | [`ai-intern/cursor-prices.json`](ai-intern/cursor-prices.json) | Reference table; an entry in `cloud-models.json` can override it |
 | Trust my **company's certificate** (on-prem Jira / Bitbucket) | `~/.ai/ca-bundle.pem` | [`docs/SETUP.md`](docs/SETUP.md) step 6 |
 | Change the **port**, containers, mounts | [`docker-compose.yml`](docker-compose.yml) | `PORT=8080 bash scripts/start-jira-board.sh` for a one-off |
 | Deploy / redeploy | [`scripts/start-jira-board.sh`](scripts/start-jira-board.sh) | Builds on your machine, then Docker. [Guide](help/05-deploy-with-docker.html) |
 | Fix a problem | [`help/09-troubleshooting-and-faq.html`](help/09-troubleshooting-and-faq.html) | Every real problem met so far, with the fix |
-| Try the board without Jira | Settings → **Demo mode** | Sample data: [`jira-intern/demo/`](jira-intern/demo/) |
+| Try the board without Jira | Preferences → **Demo mode** | Sample data: [`jira-intern/demo/`](jira-intern/demo/) |
 
 ### Configuration files — what, where, who reads it
 
-Settings are layered: **project defaults** → your **personal override** → what you save in **Settings** (the last one wins).
+Preferences are layered: **project defaults** → your **personal override** → what you save in **Preferences** (the last one wins).
 
 | File | Where | In git? | What it holds | Read by |
 |---|---|---|---|---|
@@ -106,9 +106,9 @@ Settings are layered: **project defaults** → your **personal override** → wh
 | `config.json` | `~/.ai/` | **No** | Your identity (display name as Jira shows it, account id), company URLs, branding — only the keys that differ from the defaults | everything, via `jira-intern/local-runner/config.mjs` |
 | `ca-bundle.pem` | `~/.ai/` | **No** | Your company's root certificate(s), added to the system roots | the fetch, the AI Intern |
 | [`jira-board.config.json`](config/jira-board.config.json) | `config/` | Yes (generic only) | Project defaults: columns, refresh windows, AI defaults, report settings, Bitbucket hints. Validated by [`jira-board.config.schema.json`](config/jira-board.config.schema.json) | the board, the server, the fetch, the AI Intern |
-| `.settings.json` | `jira-intern/` | No (runtime) | Everything saved from **Settings** in the board: schedules, parallelism, AI level / backend / model / effort, feature toggles | the server, the scheduler, the runners, the AI Intern |
-| [`cloud-models.json`](ai-intern/cloud-models.json) | `ai-intern/` | Yes | **The** cloud model list: provider, name, id, maker, `outputUsd`, `efforts` (low · medium · high · auto), `costlyOutputUsd` | the AI Intern → Settings; the help guide |
-| [`models.json`](ai-intern/models.json) | `ai-intern/` | Yes | The local model catalog: Ollama tags, GGUF downloads, RAM needs | the AI Intern → Settings; the help guide |
+| `.settings.json` | `jira-intern/` | No (runtime) | Everything saved from **Preferences** in the board: schedules, parallelism, AI level / backend / model / effort, feature toggles | the server, the scheduler, the runners, the AI Intern |
+| [`cloud-models.json`](ai-intern/cloud-models.json) | `ai-intern/` | Yes | **The** cloud model list: provider, name, id, maker, `outputUsd`, `efforts` (low · medium · high · auto), `costlyOutputUsd` | the AI Intern → Preferences; the help guide |
+| [`models.json`](ai-intern/models.json) | `ai-intern/` | Yes | The local model catalog: Ollama tags, GGUF downloads, RAM needs | the AI Intern → Preferences; the help guide |
 | [`cursor-prices.json`](ai-intern/cursor-prices.json) | `ai-intern/` | Yes | Cursor's published per-model prices (reference data) | the AI Intern (fills missing prices); the help guide |
 | [`move_targets.json`](jira-intern/move_targets.json) | `jira-intern/` | Yes | The drag-and-drop targets, shared by the board, the server and `transition.py` | developers only |
 | [`docker-compose.yml`](docker-compose.yml) | repo root | Yes | The three containers (`JIRA-Board`, `AI-Intern`, `AI-Ollama`), port 4321, mounts, environment | Docker |
@@ -151,7 +151,7 @@ All in `jira-intern/` (the folder you deploy from is the one the containers moun
 | `cache/` | Per-ticket cache that makes the archive rebuild fast |
 | `models/` | Local AI models (Ollama's store, or a `.gguf` you drop in) |
 | `logs/` · `_STATUS.md` | Run logs and a newest-first audit of every run |
-| `.settings.json` · `.schedule.json` · `.state.json` · `.progress.json` | Saved Settings, schedule stamps, incremental fetch memory, live progress |
+| `.settings.json` · `.schedule.json` · `.state.json` · `.progress.json` | Saved Preferences, schedule stamps, incremental fetch memory, live progress |
 | `.ai-queue/` · `.ai-status.json` | The AI Intern's job queue and status |
 | `*.lock` | One-writer-at-a-time locks (cleared automatically when their process is gone) |
 

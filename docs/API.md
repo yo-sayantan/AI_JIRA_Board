@@ -73,7 +73,7 @@ runs at a time (`server/jobs.mjs`).
 
 A report summary is `{ key, title, timeZone, generatedAt, enrichedAt, enriched, fingerprint, verdict }`.
 
-### Settings
+### Preferences
 
 | Route | Response |
 |---|---|

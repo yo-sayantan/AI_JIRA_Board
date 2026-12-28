@@ -62,9 +62,9 @@
         <h3>Two containers, one command</h3>
         <p><code class="inl">docker compose up -d --build</code> starts project <b>JIRA-Project</b> with <b>JIRA-Board</b> (fetch + UI), <b>AI-Ollama</b>, and
           <b>AI-Intern</b> (report enrichment, ticket briefs, model download). Both stay up with
-          <code class="inl">restart: unless-stopped</code>. Refresh and Regenerate honour Settings — you do not
+          <code class="inl">restart: unless-stopped</code>. Refresh and Regenerate honour Preferences — you do not
           need a host terminal for AI.</p>
-        <p class="small">Settings → AI: <b>Low / Medium / High / Max</b>, then <b>Local</b> or <b>Cloud</b>.
+        <p class="small">Preferences → AI: <b>Low / Medium / High / Max</b>, then <b>Local</b> or <b>Cloud</b>.
           The level sets the timeout, the cloud effort and which cloud models you can pick (by output price per 1M tokens:
           Low up to $1, Medium up to $5, High under $10, Max everything — the others are greyed out).
           To turn AI off altogether use Features → <b>AI</b>.
@@ -80,7 +80,7 @@
       <h2 id="ai-ollama">Host Ollama — install, pull, deploy</h2>
       <div class="card">
         <h3>When the Host Ollama checkbox is on</h3>
-        <p class="small">Settings → Local AI → tick <b>Host Ollama</b>. The intern then talks to
+        <p class="small">Preferences → Local AI → tick <b>Host Ollama</b>. The intern then talks to
           Ollama.app on this Mac (Metal) at <code class="inl">host.docker.internal:11434</code> instead of
           the Linux Docker VM (CPU). Use this for 14B+ if you can, and for every 32B / 70B tag.</p>
       </div>
@@ -90,8 +90,8 @@
           it in the menu bar. First-run will listen on <code class="inl">127.0.0.1:11434</code>.</p>
       </div>
       <div class="step">
-        <div class="step-h"><span class="num">2</span><h3>Pull a model (or let Settings do it)</h3></div>
-        <p class="small">Easiest: pick the tag in Settings and click the download icon. Same thing from a terminal:</p>
+        <div class="step-h"><span class="num">2</span><h3>Pull a model (or let Preferences do it)</h3></div>
+        <p class="small">Easiest: pick the tag in Preferences and click the download icon. Same thing from a terminal:</p>
         <pre><button class="copy">Copy</button>ollama pull qwen2.5-coder:7b</pre>
         <p class="small">Weights land in <code class="inl">~/.ollama/models</code>. Do not copy blobs into that
           tree by hand — Ollama owns it. Catalog: <a href="https://ollama.com/library">ollama.com/library</a>.
@@ -101,7 +101,7 @@
         <div class="step-h"><span class="num">3</span><h3>Trigger it from the board</h3></div>
         <p class="small">Host Ollama on, model selected (no download icon once it is installed), AI usage not
           None. Then <b>Regenerate</b> a PR report or <b>Refresh</b> — AI-Intern enqueues enrichment
-          against that tag. Idle status in Settings should read
+          against that tag. Idle status in Preferences should read
           <code class="inl">Idle · local · &lt;tag&gt;</code>.</p>
       </div>
       <div class="card">
@@ -124,7 +124,7 @@
         <p class="small">The intern uses the <code class="inl">AI-Ollama</code> container. You can still
           skip <code class="inl">ollama pull</code> and drop in a file you already have — but a raw
           <code class="inl">.gguf</code> is invisible until you <code class="inl">ollama create</code> it
-          with the <b>same tag</b> the Settings dropdown uses (<code class="inl">id</code> in
+          with the <b>same tag</b> the Preferences dropdown uses (<code class="inl">id</code> in
           <code class="inl">ai-intern/models.json</code>).</p>
       </div>
       <div class="step">
@@ -149,7 +149,7 @@
         <div class="step-h"><span class="num">2</span><h3>Where to place it</h3></div>
         <p class="small">Save the file in <code class="inl">jira-intern/models/</code> (git-ignored). That
           directory <i>is</i> the AI-Ollama container's model store (<code class="inl">/root/.ollama</code>), and a
-          model there is what lets the container start — with Settings → Features → <b>AI-Ollama container</b> on.
+          model there is what lets the container start — with Preferences → Features → <b>AI-Ollama container</b> on.
           Ollama still will not list it until you register it.</p>
         <pre><button class="copy">Copy</button>mkdir -p jira-intern/models
 # move the downloaded .gguf in here, e.g.
@@ -158,7 +158,7 @@
       <div class="step">
         <div class="step-h"><span class="num">3</span><h3>Register the tag (how to trigger)</h3></div>
         <p class="small"><b>In-container</b> (Host Ollama <b>off</b>) — the file is already inside the container at
-          <code class="inl">/root/.ollama/</code>; create it with the Settings tag:</p>
+          <code class="inl">/root/.ollama/</code>; create it with the Preferences tag:</p>
         <pre><button class="copy">Copy</button>docker exec AI-Ollama sh -c 'printf "FROM /root/.ollama/qwen2.5-coder-7b-instruct-q4_k_m.gguf\n" &gt; /root/.ollama/Modelfile &amp;&amp; ollama create qwen2.5-coder:7b -f /root/.ollama/Modelfile'</pre>
         <p class="small">The created model lands in <code class="inl">jira-intern/models/</code> on this machine, so it
           survives container rebuilds and redeploys.</p>
@@ -169,7 +169,7 @@ EOF
 ollama create qwen2.5-coder:7b -f /tmp/Modelfile</pre>
         <p class="small">That writes into <code class="inl">~/.ollama/models</code>. Tick <b>Host Ollama</b> so
           the intern uses it.</p>
-        <p class="small"><b>Then from the board:</b> Settings → pick the matching tag (download icon disappears
+        <p class="small"><b>Then from the board:</b> Preferences → pick the matching tag (download icon disappears
           once the tag exists) → Features → <b>AI</b> on → <b>Regenerate</b> / <b>Refresh</b>. The intern enqueues
           the job; you do not need a host console.</p>
       </div>
@@ -182,7 +182,7 @@ ollama create qwen2.5-coder:7b -f /tmp/Modelfile</pre>
           <code class="inl">ollama</code> (library URL) and <code class="inl">gguf</code> (direct
           <code class="inl">.gguf</code> URL), then restart the intern:</p>
         <pre><button class="copy">Copy</button>docker compose up -d --build jira-ai</pre>
-        <p class="small">The Settings dropdown and both tables on this page pick up the new row from that file
+        <p class="small">The Preferences dropdown and both tables on this page pick up the new row from that file
           (opened from disk, this page shows the copy made by the last <code class="inl">npm run build</code>).
           No UI change is required.</p>
       </div>

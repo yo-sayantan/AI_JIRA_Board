@@ -130,7 +130,7 @@ export default function App() {
   useShortcuts(features.shortcuts && !drawers.open && !completedOpen && !raisedOpen && !settingsOpen && !keysOpen && !reports.openReport, jobs.refreshBoard)
 
   useEffect(() => {
-    if (saveFailed) toast('Settings did not reach the server — your changes are saved in this browser only.', 'error')
+    if (saveFailed) toast('Preferences did not reach the server — your changes are saved in this browser only.', 'error')
   }, [saveFailed, toast])
 
   const terms = useMemo(() => parseQuery(query), [query])
@@ -181,7 +181,7 @@ export default function App() {
   )
   const openSettings = useCallback(() => {
     if (settingsReady) setSettingsOpen(true)
-    else toast('Loading saved settings…', 'loading')
+    else toast('Loading saved preferences…', 'loading')
   }, [settingsReady, toast])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const openKeys = useCallback(() => setKeysOpen(true), [])
@@ -275,7 +275,7 @@ export default function App() {
       />
       {keysDialog}
 
-      <ErrorBoundary label="Settings" overlay onClose={closeSettings}>
+      <ErrorBoundary label="Preferences" overlay onClose={closeSettings}>
         <SettingsPanel open={settingsOpen} settings={settings} onChange={setSettings} onClose={closeSettings} aiLevelSynced={served} aiStatus={status?.ai ?? null} />
       </ErrorBoundary>
 
