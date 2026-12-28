@@ -349,6 +349,8 @@ select.jb-field:disabled {
 }
 
 /* ── Rich text rendered from intern HTML ────────────────────────────── */
+/* 13.5px is the PDF deck's size (paper, sized on purpose). On the board, ticket prose follows the browser's text
+   size like every other label: 0.84375rem is the same 13.5px at the default 16px. */
 .prose-mini {
   font-size: 13.5px;
   line-height: 1.6;
@@ -356,6 +358,9 @@ select.jb-field:disabled {
   max-width: 100%;
   overflow-wrap: break-word;
   word-break: normal;
+}
+.prose-mini:not(.jb-pdf *) {
+  font-size: 0.84375rem;
 }
 .prose-mini p {
   margin: 0 0 0.6em;

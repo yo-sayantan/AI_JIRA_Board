@@ -149,7 +149,7 @@ export function ReportsMenu({ served, generating, withPrCount, reportCount, boar
       onPick={pick}
       footer={
         <>
-          <label className="mt-1.5 flex cursor-pointer items-start gap-2 rounded-lg border-t border-[var(--line)] px-1.5 pt-2.5 text-[11px] text-[var(--ink-soft)]">
+          <label className="mt-1.5 flex cursor-pointer items-start gap-2 rounded-lg border-t border-[var(--line)] px-1.5 pt-2.5 text-[0.6875rem] text-[var(--ink-soft)]">
             <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="mt-[2px]" />
             <span>
               <span className="font-semibold">Force rebuild</span>

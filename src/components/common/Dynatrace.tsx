@@ -28,25 +28,25 @@ export function DynatraceRow({ item, now, timeZone }: { item: DynatraceItem; now
       data-stale={item.stale ? '' : undefined}
       className={`flex flex-col gap-1.5 rounded-lg border bg-[var(--surface-2)] px-3 py-2 ${quiet ? 'border-dashed border-[var(--line-strong)]' : 'border-[var(--line)]'}`}
     >
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.6875rem]">
         <Pill color={m.color} filled title={`Dynatrace: ${m.label}`}>
           <span aria-hidden>{m.glyph}</span>
           {m.label}
         </Pill>
         <span
-          className="rounded-md border px-1.5 py-0.5 text-[10.5px] font-bold"
+          className="rounded-md border px-1.5 py-0.5 text-[0.65625rem] font-bold"
           style={{ color: `color-mix(in srgb, ${lift(m.color)} 80%, var(--ink))`, borderColor: tint(m.color, 0.45), background: tint(m.color, 0.07) }}
           title="What the link points at"
         >
           {kind}
         </span>
         {item.tenant && (
-          <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-soft)]" title="Environment (from DYNATRACE_TENANTS) or the tenant id in the link">
+          <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 font-mono text-[0.65625rem] text-[var(--ink-soft)]" title="Environment (from DYNATRACE_TENANTS) or the tenant id in the link">
             {item.tenant}
           </span>
         )}
         {windowLabel && (
-          <span className="font-mono text-[10.5px] text-[var(--muted)]" title={item.window ? `${item.window.from} → ${item.window.to} (UTC) — the time window that was read` : undefined}>
+          <span className="font-mono text-[0.65625rem] text-[var(--muted)]" title={item.window ? `${item.window.from} → ${item.window.to} (UTC) — the time window that was read` : undefined}>
             {windowLabel}
           </span>
         )}
@@ -69,7 +69,7 @@ export function DynatraceRow({ item, now, timeZone }: { item: DynatraceItem; now
         )}
       </div>
       {findings.length > 0 && (
-        <ul className="ml-4 flex list-disc flex-col gap-0.5 text-[11px] text-[var(--ink-soft)]">
+        <ul className="ml-4 flex list-disc flex-col gap-0.5 text-[0.6875rem] text-[var(--ink-soft)]">
           {findings.map((f, i) => (
             <li key={`${i}|${f}`} className="[text-wrap:pretty]">
               {f}
@@ -77,12 +77,12 @@ export function DynatraceRow({ item, now, timeZone }: { item: DynatraceItem; now
           ))}
         </ul>
       )}
-      {item.note && <div className="text-[11px] text-[var(--muted)] [text-wrap:pretty]">{item.note}</div>}
+      {item.note && <div className="text-[0.6875rem] text-[var(--muted)] [text-wrap:pretty]">{item.note}</div>}
       {stale && (
         <div
           role="status"
           data-dynatrace-stale
-          className="flex items-start gap-1.5 rounded-md border px-2 py-1 text-[10.5px] font-semibold"
+          className="flex items-start gap-1.5 rounded-md border px-2 py-1 text-[0.65625rem] font-semibold"
           style={{ color: `color-mix(in srgb, ${lift(STALE_COLOR)} 78%, var(--ink))`, borderColor: tint(STALE_COLOR, 0.4), background: tint(STALE_COLOR, 0.07) }}
           title={item.fetchedAt ? `Last read ${fmtDateTime(item.fetchedAt, timeZone)}` : undefined}
         >

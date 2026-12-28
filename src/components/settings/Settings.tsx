@@ -61,8 +61,8 @@ function Section({
       } ${className}`}
     >
       <div className="mb-2 flex h-4 items-center gap-3">
-        <h3 className="shrink-0 text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)]">{title}</h3>
-        {aside && <div className="ml-auto flex min-w-0 items-center text-[10.5px]">{aside}</div>}
+        <h3 className="shrink-0 text-[0.65625rem] font-bold uppercase tracking-wider text-[var(--muted)]">{title}</h3>
+        {aside && <div className="ml-auto flex min-w-0 items-center text-[0.65625rem]">{aside}</div>}
       </div>
       <div
         className={`flex min-w-0 flex-1 flex-col transition-[opacity,filter] ${off ? 'pointer-events-none select-none opacity-40' : ''}`}
@@ -107,7 +107,7 @@ function segmentStyle(active: boolean): React.CSSProperties {
 }
 
 const SEGMENT_BUTTON =
-  'inline-flex h-full w-full min-w-0 items-center justify-center gap-1 rounded-md px-1.5 text-[11.5px] font-semibold transition-colors hover:text-[var(--ink)]'
+  'inline-flex h-full w-full min-w-0 items-center justify-center gap-1 rounded-md px-1.5 text-[0.71875rem] font-semibold transition-colors hover:text-[var(--ink)]'
 
 /** Arrow / Home / End move the choice inside a radiogroup, as keyboard users expect. */
 function onRadioKeys<T extends string>(e: React.KeyboardEvent<HTMLElement>, keys: readonly T[], value: T, onChange: (v: T) => void) {
@@ -212,19 +212,19 @@ function AiLevelPicker({ value, onChange }: { value: Settings['aiLevel']; onChan
                   id={`ai-level-${level.key}-tip`}
                   role="tooltip"
                   {...POPOVER}
-                  className={`pointer-events-none absolute top-[calc(100%+8px)] z-30 w-[220px] rounded-lg border px-2.5 py-2 text-[11px] leading-snug shadow-xl ${i >= 2 ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}
+                  className={`pointer-events-none absolute top-[calc(100%+8px)] z-30 w-[220px] rounded-lg border px-2.5 py-2 text-[0.6875rem] leading-snug shadow-xl ${i >= 2 ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}
                   style={{ borderColor: tint(AI, 0.4), background: 'var(--surface-solid)', color: 'var(--ink-soft)' }}
                 >
-                  <p className="mb-1.5 text-[11px] font-bold" style={{ color: lift(AI) }}>
+                  <p className="mb-1.5 text-[0.6875rem] font-bold" style={{ color: lift(AI) }}>
                     {level.label} · {level.hint}
                   </p>
-                  <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-[#16a34a] dark:text-[#4ade80]">Pros</p>
+                  <p className="mb-0.5 text-[0.625rem] font-bold uppercase tracking-wider text-[#16a34a] dark:text-[#4ade80]">Pros</p>
                   <ul className="mb-1.5 list-disc pl-3.5">
                     {level.plus.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
-                  <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-[#dc2626] dark:text-[#f87171]">Cons</p>
+                  <p className="mb-0.5 text-[0.625rem] font-bold uppercase tracking-wider text-[#dc2626] dark:text-[#f87171]">Cons</p>
                   <ul className="list-disc pl-3.5">
                     {level.cons.map((c) => (
                       <li key={c}>{c}</li>
@@ -296,7 +296,7 @@ const ORDERED_FEATURES = FEATURES.filter((f) => !SECTION_KEYS.includes(f.key)).s
 })
 
 /** Status strips in the AI card: one fixed height, so Local and Cloud rows line up exactly. */
-const STRIP = 'flex h-8 min-w-0 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[11px] text-[var(--muted)]'
+const STRIP = 'flex h-8 min-w-0 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[0.6875rem] text-[var(--muted)]'
 
 /**
  * AI-section row for the Ollama container: live status (the switch itself is a Feature — see
@@ -346,7 +346,7 @@ function OllamaStatusRow({
   )
 }
 
-const TOOL = 'jb-raise jb-hue flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[11.5px] font-semibold text-[var(--ink-soft)] disabled:cursor-default disabled:opacity-40'
+const TOOL = 'jb-raise jb-hue flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[0.71875rem] font-semibold text-[var(--ink-soft)] disabled:cursor-default disabled:opacity-40'
 
 /**
  * Quick actions on the DRAFT. Nothing here saves by itself: Reset and Import only change the draft, and Save commits
@@ -416,7 +416,7 @@ function SettingsTools({ settings, onChange, setNote }: { settings: Settings; on
 
 /** The Tools header line: what the last action did, else the keyboard shortcuts. */
 function ToolsAside({ note, shortcuts }: { note: string | null; shortcuts: boolean }) {
-  const key = 'rounded border border-[var(--line)] px-1 font-sans text-[10px] text-[var(--ink-soft)]'
+  const key = 'rounded border border-[var(--line)] px-1 font-sans text-[0.625rem] text-[var(--ink-soft)]'
   return (
     <span className="flex min-w-0 items-center gap-2 truncate text-[var(--muted)]" role="status" aria-live="polite">
       {note ? (
@@ -507,8 +507,8 @@ export function SettingsPanel({
             onClick={(e) => e.stopPropagation()}
           >
             <header className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
-              <h2 className="text-[15px] font-extrabold text-[var(--ink)]">Preferences</h2>
-              <span className={`ml-auto text-[11px] font-medium text-[var(--muted)] ${dirty ? '' : 'invisible'}`} aria-live="polite">
+              <h2 className="text-[0.9375rem] font-extrabold text-[var(--ink)]">Preferences</h2>
+              <span className={`ml-auto text-[0.6875rem] font-medium text-[var(--muted)] ${dirty ? '' : 'invisible'}`} aria-live="polite">
                 Unsaved changes
               </span>
               <button
@@ -516,7 +516,7 @@ export function SettingsPanel({
                 onClick={save}
                 disabled={!dirty}
                 // .jb-flow-btn: the same fill, glow and hover as Refresh (lib/brand.ts); the glow goes while there is nothing to save.
-                className="jb-flow-btn h-8 rounded-lg px-3.5 text-[12px] font-bold disabled:cursor-default disabled:opacity-40"
+                className="jb-flow-btn h-8 rounded-lg px-3.5 text-[0.75rem] font-bold disabled:cursor-default disabled:opacity-40"
                 title={dirty ? 'Save and close' : 'Nothing changed yet'}
               >
                 Save
@@ -549,7 +549,7 @@ export function SettingsPanel({
                   {/* One fixed slot: the hint, or the hour pickers for Time based. */}
                   <div className="relative mt-1.5 h-8">
                     <div
-                      className={`absolute inset-0 flex items-center gap-2 text-[12px] text-[var(--ink-soft)] ${settings.themeMode === 'schedule' ? '' : 'invisible'}`}
+                      className={`absolute inset-0 flex items-center gap-2 text-[0.75rem] text-[var(--ink-soft)] ${settings.themeMode === 'schedule' ? '' : 'invisible'}`}
                       aria-hidden={settings.themeMode !== 'schedule'}
                     >
                       <span>Light from</span>
@@ -558,7 +558,7 @@ export function SettingsPanel({
                       <HourSelect value={settings.dayEnd} onChange={(v) => set('dayEnd', v)} disabled={settings.themeMode !== 'schedule'} />
                       <span className="truncate text-[var(--muted)]">· dark otherwise</span>
                     </div>
-                    <p className={`absolute inset-0 flex items-center truncate text-[11.5px] text-[var(--muted)] ${settings.themeMode === 'schedule' ? 'invisible' : ''}`}>
+                    <p className={`absolute inset-0 flex items-center truncate text-[0.71875rem] text-[var(--muted)] ${settings.themeMode === 'schedule' ? 'invisible' : ''}`}>
                       {APPEARANCE.find((m) => m.key === appearanceKey(settings))?.hint}
                     </p>
                   </div>
@@ -579,12 +579,12 @@ export function SettingsPanel({
 
                 <Section title="Notifications">
                   <div className="grid grid-cols-2 gap-x-3">
-                    <label className="flex h-8 min-w-0 items-center gap-2 text-[11.5px] font-semibold text-[var(--ink-soft)]">
+                    <label className="flex h-8 min-w-0 items-center gap-2 text-[0.71875rem] font-semibold text-[var(--ink-soft)]">
                       <span className="shrink-0">Toasts stay for</span>
                       <NumberBox label="Seconds a notification stays" hint="Seconds a notification stays before it closes itself. One with a button (Undo, Move anyway) stays twice as long, at least 12 s; every notification waits while the pointer is on it." limit="toastSeconds" value={settings.toastSeconds} onChange={(v) => set('toastSeconds', v)} className="w-[4.75rem]" />
                       <span className="shrink-0 font-normal text-[var(--muted)]">sec</span>
                     </label>
-                    <label className="flex h-8 min-w-0 items-center gap-2 text-[11.5px] font-semibold text-[var(--ink-soft)]">
+                    <label className="flex h-8 min-w-0 items-center gap-2 text-[0.71875rem] font-semibold text-[var(--ink-soft)]">
                       <span className="shrink-0">Show at most</span>
                       <NumberBox label="Notifications on screen" hint="More than this wait their turn and appear as earlier ones close. Undo and Move anyway never wait: they take the place of the oldest plain notification." limit="toastMax" value={settings.toastMax} onChange={(v) => set('toastMax', v)} className="w-[4.75rem]" />
                     </label>
@@ -652,7 +652,7 @@ export function SettingsPanel({
                   <div className="flex h-full flex-col gap-3">
                     <div>
                       <AiLevelPicker value={settings.aiLevel} onChange={(v) => set('aiLevel', v)} />
-                      <p className="mt-1.5 h-4 truncate text-[11px] leading-4 text-[var(--muted)]">
+                      <p className="mt-1.5 h-4 truncate text-[0.6875rem] leading-4 text-[var(--muted)]">
                         {AI_LEVELS.find((l) => l.key === settings.aiLevel)?.hint} · applies from the next report
                       </p>
                     </div>
@@ -660,7 +660,7 @@ export function SettingsPanel({
                       {aiLevelSynced ? (
                         <AiInternControls settings={settings} onChange={onChange} aiStatus={aiStatus} />
                       ) : (
-                        <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-[var(--line)] px-3 text-center text-[11.5px] text-[var(--muted)]">
+                        <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-[var(--line)] px-3 text-center text-[0.71875rem] text-[var(--muted)]">
                           Local or Cloud AI and the model picker need AI-Intern running.
                         </p>
                       )}
@@ -794,10 +794,10 @@ function FeatureCard({
         {icon(on ? color : 'var(--muted)')}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11.5px] font-bold leading-tight" style={{ color: on ? 'var(--ink)' : 'var(--muted)' }}>
+        <span className="block truncate text-[0.71875rem] font-bold leading-tight" style={{ color: on ? 'var(--ink)' : 'var(--muted)' }}>
           {feature.label}
         </span>
-        <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-[var(--muted)]">{feature.hint}</span>
+        <span className="mt-0.5 block truncate text-[0.65625rem] leading-tight text-[var(--muted)]">{feature.hint}</span>
       </span>
       <span
         aria-hidden
@@ -823,7 +823,7 @@ const CADENCE_LABEL: Record<string, string> = {
 
 function JobHead({ label, hint }: { label: string; hint: string }) {
   return (
-    <span className="truncate text-[11px] font-semibold text-[var(--ink-soft)]" title={hint}>
+    <span className="truncate text-[0.6875rem] font-semibold text-[var(--ink-soft)]" title={hint}>
       {label}
     </span>
   )
@@ -831,7 +831,7 @@ function JobHead({ label, hint }: { label: string; hint: string }) {
 
 function RowHead({ label, hint }: { label: string; hint: string }) {
   return (
-    <span className="truncate text-[11px] font-medium text-[var(--muted)]" title={hint}>
+    <span className="truncate text-[0.6875rem] font-medium text-[var(--muted)]" title={hint}>
       {label}
     </span>
   )
@@ -852,7 +852,7 @@ function CadenceSelect<T extends string>({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="jb-field h-8 w-full min-w-0 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-1.5 text-[11.5px] text-[var(--ink)]"
+      className="jb-field h-8 w-full min-w-0 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-1.5 text-[0.71875rem] text-[var(--ink)]"
       aria-label={label}
     >
       {options.map((option) => (
@@ -906,10 +906,10 @@ function NumberBox({
         onKeyDown={(e) => {
           if (e.key === 'Enter') commit((e.target as HTMLInputElement).value)
         }}
-        className="jb-field h-8 w-full min-w-0 rounded-lg border border-[var(--line)] bg-[var(--bg)] pl-2 pr-9 text-[12px] font-semibold tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="jb-field h-8 w-full min-w-0 rounded-lg border border-[var(--line)] bg-[var(--bg)] pl-2 pr-9 text-[0.75rem] font-semibold tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         aria-label={`${label}, ${min} to ${max}`}
       />
-      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[10px] tabular-nums text-[var(--muted)]">
+      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[0.625rem] tabular-nums text-[var(--muted)]">
         {min}–{max}
       </span>
     </span>
@@ -922,7 +922,7 @@ function HourSelect({ value, onChange, disabled }: { value: number; onChange: (v
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="jb-field h-8 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-1.5 text-[12px] text-[var(--ink)] disabled:opacity-60"
+      className="jb-field h-8 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-1.5 text-[0.75rem] text-[var(--ink)] disabled:opacity-60"
     >
       {HOURS.map((h) => (
         <option key={h} value={h}>
@@ -1031,7 +1031,7 @@ function AiInternControls({
           />
         ) : (
           <label
-            className="flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[11.5px] font-semibold text-[var(--ink-soft)]"
+            className="flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[0.71875rem] font-semibold text-[var(--ink-soft)]"
             title="Talk to Ollama.app on this Mac (Metal) instead of the Linux Docker VM"
           >
             <input type="checkbox" checked={settings.aiUseHostOllama} onChange={(e) => set('aiUseHostOllama', e.target.checked)} />
@@ -1072,12 +1072,12 @@ function AiInternControls({
           />
         ) : (
           <>
-            <div className="flex h-8 min-w-0 items-center rounded-lg border border-dashed border-[var(--line)] px-2.5 text-[11.5px] text-[var(--muted)]">
+            <div className="flex h-8 min-w-0 items-center rounded-lg border border-dashed border-[var(--line)] px-2.5 text-[0.71875rem] text-[var(--muted)]">
               <span className="min-w-0 truncate">
-                Using <code className="font-mono text-[11px] text-[var(--ink-soft)]">{localModel?.label ?? (settings.aiLocalModel || 'the default model')}</code>
+                Using <code className="font-mono text-[0.6875rem] text-[var(--ink-soft)]">{localModel?.label ?? (settings.aiLocalModel || 'the default model')}</code>
               </span>
             </div>
-            <p className="h-8 line-clamp-2 text-[10.5px] leading-4 text-[var(--muted)]">Model list hidden — tick Model list above to change or download a model.</p>
+            <p className="h-8 line-clamp-2 text-[0.65625rem] leading-4 text-[var(--muted)]">Model list hidden — tick Model list above to change or download a model.</p>
           </>
         )}
       </div>
@@ -1188,7 +1188,7 @@ function CloudKeyRow({ provider, cloud }: { provider: AiCloudProvider; cloud: Cl
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: state.color }} />
       <span className="min-w-0 truncate font-medium">{state.text}</span>
       {cloud?.loadError && (
-        <button type="button" onClick={cloud.retry} className="shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors" style={{ borderColor: tint('#f59e0b', 0.45), background: tint('#f59e0b', 0.07), color: lift('#b45309') }}>
+        <button type="button" onClick={cloud.retry} className="shrink-0 rounded-md border px-2 py-0.5 text-[0.6875rem] font-semibold transition-colors" style={{ borderColor: tint('#f59e0b', 0.45), background: tint('#f59e0b', 0.07), color: lift('#b45309') }}>
           Retry
         </button>
       )}
@@ -1270,7 +1270,7 @@ function CloudModelPicker({
           onChange={(e) => onChange({ ...settings, aiCloudModel: e.target.value })}
           aria-label={`${info.label} model`}
           disabled={!models.length}
-          className="jb-field h-8 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 text-[12px] text-[var(--ink)] disabled:opacity-60"
+          className="jb-field h-8 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 text-[0.75rem] text-[var(--ink)] disabled:opacity-60"
         >
           {!models.length && <option value="">{!ready ? 'Loading models…' : loadError ? 'Model list not loaded' : hasKey ? 'No models in cloud-models.json' : 'No key yet'}</option>}
           {groupByProvider(models).map(([group, rows]) => {
@@ -1294,7 +1294,7 @@ function CloudModelPicker({
           rel="noopener noreferrer"
           aria-label="Cloud model prices and notes — opens the guide"
           title="Cloud model prices and notes — opens the guide"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[12px] font-bold italic text-[var(--ink-soft)] hover:border-[var(--muted)] hover:text-[var(--ink)]"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[0.75rem] font-bold italic text-[var(--ink-soft)] hover:border-[var(--muted)] hover:text-[var(--ink)]"
         >
           i
         </a>
@@ -1305,14 +1305,14 @@ function CloudModelPicker({
               role="img"
               aria-label={`Costly model: at or above $${costlyLine} per 1M output tokens`}
               title={`Costly model: at or above $${costlyLine} per 1M output tokens`}
-              className="text-[16px] leading-none text-[#dc2626] dark:text-[#f87171]"
+              className="text-[1rem] leading-none text-[#dc2626] dark:text-[#f87171]"
             >
               ⚠
             </span>
           )}
         </span>
       </div>
-      <p className={`h-8 line-clamp-2 text-[10.5px] leading-4 ${pricey ? 'text-[#dc2626] dark:text-[#f87171]' : 'text-[var(--muted)]'}`} title={hint}>
+      <p className={`h-8 line-clamp-2 text-[0.65625rem] leading-4 ${pricey ? 'text-[#dc2626] dark:text-[#f87171]' : 'text-[var(--muted)]'}`} title={hint}>
         {hint}
       </p>
     </>
@@ -1326,11 +1326,11 @@ function FactTile({ label, value, hint, warn = false }: { label: string; value: 
       style={{ borderColor: warn ? 'rgba(220,38,38,0.5)' : 'var(--line)', background: warn ? 'rgba(220,38,38,0.06)' : undefined }}
       title={hint}
     >
-      <span className="truncate text-[9.5px] font-bold uppercase tracking-wider text-[var(--muted)]">{label}</span>
+      <span className="truncate text-[0.59375rem] font-bold uppercase tracking-wider text-[var(--muted)]">{label}</span>
       <span className="flex items-center justify-between gap-1">
-        <span className="truncate text-[12.5px] font-semibold tabular-nums text-[var(--ink)]">{value}</span>
+        <span className="truncate text-[0.78125rem] font-semibold tabular-nums text-[var(--ink)]">{value}</span>
         {warn && (
-          <span role="img" aria-label="Above $10" className="shrink-0 text-[13px] leading-none text-[#dc2626] dark:text-[#f87171]">
+          <span role="img" aria-label="Above $10" className="shrink-0 text-[0.8125rem] leading-none text-[#dc2626] dark:text-[#f87171]">
             ⚠
           </span>
         )}
@@ -1379,7 +1379,7 @@ function AiFacts({
         />
       </>
     ) : (
-      <div className="col-span-3 flex h-12 min-w-0 items-center rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[11px] text-[var(--muted)]">
+      <div className="col-span-3 flex h-12 min-w-0 items-center rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[0.6875rem] text-[var(--muted)]">
         <span className="min-w-0 truncate">{settings.aiCloudModel ? `${biller} sets this model's prices — see ${biller}'s pricing page.` : 'Pick a model to see its prices.'}</span>
       </div>
     )
@@ -1466,7 +1466,7 @@ function LocalModelPicker({
           value={selected?.id ?? ''}
           onChange={(e) => onSelect(e.target.value)}
           aria-label="Local AI model"
-          className="jb-field h-8 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 text-[12px] text-[var(--ink)]"
+          className="jb-field h-8 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 text-[0.75rem] text-[var(--ink)]"
         >
           {options.map((m) => {
             const ready = modelInstalled(installed, m.id)
@@ -1537,12 +1537,12 @@ function LocalModelPicker({
               </div>
             )}
           </div>
-          <p className="truncate text-[10.5px] leading-snug text-[var(--muted)]" title={barLabel || undefined}>
+          <p className="truncate text-[0.65625rem] leading-snug text-[var(--muted)]" title={barLabel || undefined}>
             {barLabel || 'Starting download…'}
           </p>
         </div>
         <p
-          className={`absolute inset-0 line-clamp-2 overflow-hidden text-[10.5px] leading-4 ${failed ? 'font-semibold text-red-500 dark:text-red-400' : 'text-[var(--muted)]'} ${downloading ? 'invisible' : ''}`}
+          className={`absolute inset-0 line-clamp-2 overflow-hidden text-[0.65625rem] leading-4 ${failed ? 'font-semibold text-red-500 dark:text-red-400' : 'text-[var(--muted)]'} ${downloading ? 'invisible' : ''}`}
           title={failed ? undefined : selected?.why || undefined}
           role={failed && !downloading ? 'alert' : undefined}
         >

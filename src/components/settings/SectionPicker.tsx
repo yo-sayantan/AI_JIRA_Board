@@ -67,6 +67,7 @@ export function SectionPicker({
     if (open) listRef.current?.focus()
   }, [open])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: closeList reads only a state setter and a ref, so it is never stale; listing it would re-bind both listeners on every render.
   useEffect(() => {
     if (!open) return
     // window + capture: runs before the dialog's own Escape handler, so Esc closes only the list.
@@ -123,12 +124,12 @@ export function SectionPicker({
       >
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           {chosen.length === 0 ? (
-            <span className="text-[11.5px] text-[var(--muted)]">{emptyText}</span>
+            <span className="text-[0.71875rem] text-[var(--muted)]">{emptyText}</span>
           ) : (
             chosen.map((o) => (
               <span
                 key={o.key}
-                className="inline-flex items-center gap-1.5 rounded-full border py-0.5 pl-1.5 pr-2 text-[11px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-full border py-0.5 pl-1.5 pr-2 text-[0.6875rem] font-bold"
                 style={{ borderColor: tint(o.color, 0.45), background: tint(o.color, 0.1), color: readable(o.color) }}
               >
                 {o.icon(o.color)}
@@ -137,7 +138,7 @@ export function SectionPicker({
             ))
           )}
         </span>
-        <span aria-hidden className="shrink-0 px-1 text-[13px] font-black leading-none text-[var(--muted)]" style={{ transform: open ? 'rotate(180deg)' : undefined }}>
+        <span aria-hidden className="shrink-0 px-1 text-[0.8125rem] font-black leading-none text-[var(--muted)]" style={{ transform: open ? 'rotate(180deg)' : undefined }}>
           ▾
         </span>
       </button>
@@ -146,7 +147,7 @@ export function SectionPicker({
         <div
           className={`absolute left-0 right-0 z-20 overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--surface-solid)] shadow-xl ${up ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
         >
-          <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-1.5 text-[10.5px] text-[var(--muted)]">
+          <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-1.5 text-[0.65625rem] text-[var(--muted)]">
             <span className="font-bold uppercase tracking-wider">
               {chosen.length} of {options.length} shown
             </span>
@@ -187,7 +188,7 @@ export function SectionPicker({
                 >
                   <span
                     aria-hidden
-                    className="grid h-4 w-4 shrink-0 place-items-center rounded border text-[10px] font-black leading-none"
+                    className="grid h-4 w-4 shrink-0 place-items-center rounded border text-[0.625rem] font-black leading-none"
                     style={{ borderColor: on ? lift(o.color) : 'var(--line-strong)', background: on ? o.color : 'transparent', color: onFill(o.color) }}
                   >
                     {on ? '✓' : ''}
@@ -196,10 +197,10 @@ export function SectionPicker({
                     {o.icon(on ? o.color : 'var(--muted)')}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] font-bold leading-tight" style={{ color: on ? 'var(--ink)' : 'var(--muted)' }}>
+                    <span className="block truncate text-[0.75rem] font-bold leading-tight" style={{ color: on ? 'var(--ink)' : 'var(--muted)' }}>
                       {o.label}
                     </span>
-                    <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-[var(--muted)]">{o.hint}</span>
+                    <span className="mt-0.5 block truncate text-[0.65625rem] leading-tight text-[var(--muted)]">{o.hint}</span>
                   </span>
                 </div>
               )

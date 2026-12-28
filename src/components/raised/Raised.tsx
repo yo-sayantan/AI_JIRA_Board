@@ -21,9 +21,10 @@ const NOBODY = '#64748b'
 /**
  * Fixed widths for the right-hand rail, right-to-left: Raised date, Status, Assignee,
  * hand-off count. One source so the header row and every ticket row agree to the pixel
- * (same rule as the Completed archive's rail).
+ * (same rule as the Completed archive's rail). In rem (44 · 150 · 112 · 98 px at the default text size) so the
+ * rail grows with the browser's text size instead of cutting names and statuses short.
  */
-const RAIL = { hands: 44, assignee: 150, status: 112, date: 98 }
+const RAIL = { hands: '2.75rem', assignee: '9.375rem', status: '7rem', date: '6.125rem' }
 
 type Who = 'me' | 'others' | 'none'
 type UserRef = { name?: string | null; accountId?: string | null } | null | undefined
@@ -236,10 +237,10 @@ export function RaisedOverlay({
                   <MegaphoneIcon size={24} color={lift(RAISED)} />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[24px] font-black leading-none tracking-tight" style={{ color: readable(RAISED) }}>
+                  <h2 className="text-[1.5rem] font-black leading-none tracking-tight" style={{ color: readable(RAISED) }}>
                     Raised by me
                   </h2>
-                  <p className="mt-1.5 truncate text-[12px] font-medium text-[var(--muted)]">
+                  <p className="mt-1.5 truncate text-[0.75rem] font-medium text-[var(--muted)]">
                     {empty ? (
                       'bugs and asks I reported — whoever works them'
                     ) : (
@@ -273,7 +274,7 @@ export function RaisedOverlay({
                         disabled={refreshing}
                         aria-busy={refreshing || undefined}
                         title="Hard refresh — re-pulls EVERY ticket you ever reported straight from Jira: rows already listed pick up their updates, and newly raised tickets appear. (The board's normal refresh never covers tickets other people are working.)"
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-[12px] font-bold transition-colors"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-[0.75rem] font-bold transition-colors"
                         style={{
                           borderColor: tint(RAISED, 0.45),
                           color: readable(RAISED),
@@ -291,7 +292,7 @@ export function RaisedOverlay({
                         {refreshing ? 'Fetching all…' : 'Hard refresh'}
                       </motion.button>
                       {fetchedAt && !refreshing && (
-                        <span className="text-[10px] font-semibold text-[var(--muted)]" title={`This list was last re-fetched from Jira ${fmtDate(fetchedAt)}`}>
+                        <span className="text-[0.625rem] font-semibold text-[var(--muted)]" title={`This list was last re-fetched from Jira ${fmtDate(fetchedAt)}`}>
                           fetched {relTime(fetchedAt) || fmtDate(fetchedAt)}
                         </span>
                       )}
@@ -299,7 +300,7 @@ export function RaisedOverlay({
                   )}
                   <button
                     onClick={onClose}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[15px] text-[var(--muted)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[0.9375rem] text-[var(--muted)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
                     aria-label="Close"
                   >
                     ✕
@@ -324,8 +325,8 @@ export function RaisedOverlay({
                   <div className="mb-3 flex justify-center">
                     <MegaphoneIcon size={28} color={lift(RAISED)} />
                   </div>
-                  <p className="text-[14px] font-bold text-[var(--ink)]">No raised tickets found yet.</p>
-                  <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] text-[var(--muted)]">
+                  <p className="text-[0.875rem] font-bold text-[var(--ink)]">No raised tickets found yet.</p>
+                  <p className="mx-auto mt-1.5 max-w-sm text-[0.78125rem] text-[var(--muted)]">
                     {onRefresh ? 'Hit “Refresh raised” above' : 'Run a board refresh'} (with Jira connected) to pull every ticket you ever reported. Sub-tickets you cut under your own work don&apos;t count — those are yours by default.
                   </p>
                 </div>
@@ -343,7 +344,7 @@ export function RaisedOverlay({
                           onChange={(e) => setQ(e.target.value)}
                           placeholder="Search anything — try 6115 or a name"
                           title="A bare number searches ticket numbers only. Anything else is a text search — titles, assignees, labels, components."
-                          className="w-52 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--muted)] md:w-64"
+                          className="w-52 bg-transparent text-[0.78125rem] outline-none placeholder:text-[var(--muted)] md:w-64"
                         />
                         {q && (
                           <button onClick={() => setQ('')} className="text-[var(--muted)] hover:text-[var(--ink)]" aria-label="Clear search">
@@ -354,13 +355,13 @@ export function RaisedOverlay({
 
                       <div className="ml-auto flex items-center gap-2.5">
                         {filtering && (
-                          <span className="text-[11.5px] font-semibold tabular-nums text-[var(--muted)]">
+                          <span className="text-[0.71875rem] font-semibold tabular-nums text-[var(--muted)]">
                             <b style={{ color: readable(RAISED) }}>{filtered.length}</b> of {items.length}
                           </span>
                         )}
                         <button
                           onClick={toggleAll}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[11.5px] font-semibold text-[var(--ink-soft)] card-shadow transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[0.71875rem] font-semibold text-[var(--ink-soft)] card-shadow transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
                         >
                           <ExpandAllIcon collapsed={!allExpanded} size={13} />
                           {allExpanded ? 'Collapse all' : 'Expand all'}
@@ -428,8 +429,8 @@ export function RaisedOverlay({
                       return (
                         <div key={year}>
                           <div className="mb-3 flex items-center gap-3 px-1">
-                            <span className="text-[19px] font-black tracking-tight text-[var(--ink)]">{year}</span>
-                            <span className="rounded-full px-2.5 py-[3px] text-[11px] font-extrabold tabular-nums" style={{ color: readable(RAISED), background: tint(RAISED, 0.12) }}>
+                            <span className="text-[1.1875rem] font-black tracking-tight text-[var(--ink)]">{year}</span>
+                            <span className="rounded-full px-2.5 py-[3px] text-[0.6875rem] font-extrabold tabular-nums" style={{ color: readable(RAISED), background: tint(RAISED, 0.12) }}>
                               {count}
                             </span>
                             <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${tint(RAISED, 0.35)}, transparent)` }} />
@@ -440,8 +441,8 @@ export function RaisedOverlay({
                                 {m.label && (
                                   <div className="mb-2 flex items-center gap-2 px-1">
                                     <span className="h-3 w-1 rounded-full" style={{ background: tint(RAISED, 0.5) }} aria-hidden />
-                                    <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">{m.label}</span>
-                                    <span className="text-[11px] font-semibold tabular-nums text-[var(--muted)]">{m.rows.length}</span>
+                                    <span className="text-[0.6875rem] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">{m.label}</span>
+                                    <span className="text-[0.6875rem] font-semibold tabular-nums text-[var(--muted)]">{m.rows.length}</span>
                                   </div>
                                 )}
                                 <div className="flex flex-col gap-2">
@@ -460,7 +461,7 @@ export function RaisedOverlay({
                         <div className="mb-2 flex justify-center text-[var(--muted)]">
                           <SearchIcon size={22} />
                         </div>
-                        <p className="text-[13px] font-semibold text-[var(--ink)]">No raised tickets match{q ? ` “${q}”` : ''}.</p>
+                        <p className="text-[0.8125rem] font-semibold text-[var(--ink)]">No raised tickets match{q ? ` “${q}”` : ''}.</p>
                       </div>
                     )}
                   </div>
@@ -477,7 +478,7 @@ export function RaisedOverlay({
 /** Column labels for the rail. Mirrors RaisedRow's trailing cells exactly. */
 function RailHeader() {
   return (
-    <div className="mb-2 hidden items-center border border-transparent px-3 text-[9.5px] font-bold uppercase tracking-[0.09em] text-[var(--muted)] sm:flex" style={{ borderLeftWidth: 3 }} aria-hidden>
+    <div className="mb-2 hidden items-center border border-transparent px-3 text-[0.59375rem] font-bold uppercase tracking-[0.09em] text-[var(--muted)] sm:flex" style={{ borderLeftWidth: 3 }} aria-hidden>
       <span className="flex-1" />
       <span className="text-center" style={{ width: RAIL.hands }} title="Times it changed hands since you raised it">Hands</span>
       <span className="pl-2 text-left" style={{ width: RAIL.assignee }}>Assignee</span>
@@ -533,18 +534,18 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
             <TypeIcon type={et} color={lift(tm.color)} size={15} />
           </span>
           {/* Fixed-width key + priority columns so every title starts at the same x. */}
-          <span className="w-[104px] shrink-0 whitespace-nowrap font-mono text-[12.5px] font-extrabold" style={{ color: 'var(--link)' }}>
+          <span className="w-[6.5rem] shrink-0 whitespace-nowrap font-mono text-[0.78125rem] font-extrabold" style={{ color: 'var(--link)' }}>
             {it.key}
           </span>
           <span className="flex w-[30px] shrink-0 justify-start">
             <PriorityGlyph priority={it.priority} size={15} />
           </span>
-          <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-[var(--ink)] group-hover:underline">{it.title}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.90625rem] font-semibold text-[var(--ink)] group-hover:underline">{it.title}</span>
 
           {/* Which work it hangs off — the first linked ticket, with a count when there are more. */}
           {links.length > 0 && (
             <span
-              className="hidden shrink-0 items-center gap-1 rounded-md border px-1.5 py-[2px] font-mono text-[10px] font-bold lg:inline-flex"
+              className="hidden shrink-0 items-center gap-1 rounded-md border px-1.5 py-[2px] font-mono text-[0.625rem] font-bold lg:inline-flex"
               style={{ borderColor: tint(HANDOFF, 0.35), color: readable(HANDOFF), background: tint(HANDOFF, 0.09) }}
               title={links.map((l) => `${l.relation || 'linked'}: ${l.key}${l.summary ? ` — ${l.summary}` : ''}`).join('\n')}
             >
@@ -558,14 +559,14 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
         <span className="hidden shrink-0 items-center sm:flex">
           <span className="flex items-center justify-center" style={{ width: RAIL.hands }} title={handoffTitle(hops)}>
             {hops.length > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold tabular-nums" style={{ color: readable(OPEN) }}>
+              <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-extrabold tabular-nums" style={{ color: readable(OPEN) }}>
                 ↻ {hops.length}
               </span>
             )}
           </span>
           <span className="flex items-center gap-1 overflow-hidden pl-2" style={{ width: RAIL.assignee }} title={who === 'none' ? 'Nobody assigned yet' : `Currently with ${shortName(it.assignee)}${who === 'me' ? ' (you)' : ''}`}>
             <PersonIcon size={10} color={lift(holderColor)} />
-            <span className={`truncate text-[11.5px] font-semibold ${who === 'none' ? 'italic' : ''}`} style={{ color: readable(holderColor) }}>
+            <span className={`truncate text-[0.71875rem] font-semibold ${who === 'none' ? 'italic' : ''}`} style={{ color: readable(holderColor) }}>
               {who === 'me' ? 'me' : holder}
             </span>
           </span>
@@ -573,7 +574,7 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
               and this cell is fixed-width — the label must truncate, never bleed over the date. */}
           <span className="flex justify-center overflow-hidden px-1" style={{ width: RAIL.status }} title={`Status: ${it.status || COLUMN_META[col]?.label || '—'}`}>
             <span
-              className="inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-[3px] text-[10.5px] font-bold leading-none"
+              className="inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-[3px] text-[0.65625rem] font-bold leading-none"
               style={{ borderColor: tint(accent, 0.45), color: readable(accent), background: tint(accent, 0.12) }}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: accent }} />
@@ -581,8 +582,8 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
             </span>
           </span>
           <span className="flex flex-col items-end leading-tight" style={{ width: RAIL.date }}>
-            <span className="text-[12px] font-bold tabular-nums text-[var(--ink-soft)]">{fmtDate(it.created)}</span>
-            {rel && <span className="text-[10px] font-medium text-[var(--muted)]">{rel}</span>}
+            <span className="text-[0.75rem] font-bold tabular-nums text-[var(--ink-soft)]">{fmtDate(it.created)}</span>
+            {rel && <span className="text-[0.625rem] font-medium text-[var(--muted)]">{rel}</span>}
           </span>
         </span>
       </div>
@@ -595,14 +596,14 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
                   "what is this and where does it stand" without opening the full page. */}
               {briefsEnabled && it.aiSummary && (
                 <div className="mb-3.5 overflow-hidden rounded-xl border" style={{ borderColor: tint(RAISED, 0.3), background: tint(RAISED, 0.05) }}>
-                  <div className="flex items-center gap-1.5 border-b px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.07em]" style={{ borderColor: tint(RAISED, 0.18), color: readable(RAISED) }}>
+                  <div className="flex items-center gap-1.5 border-b px-3.5 py-2 text-[0.625rem] font-bold uppercase tracking-[0.07em]" style={{ borderColor: tint(RAISED, 0.18), color: readable(RAISED) }}>
                     <SparkleIcon size={12} color={lift(RAISED)} />
                     AI brief
                     {it.aiSummaryAt && (
                       <span className="ml-auto font-semibold normal-case tracking-normal text-[var(--muted)]">{relTime(it.aiSummaryAt)}</span>
                     )}
                   </div>
-                  <SafeHtml html={unwrapBrief(it.aiSummary)} className="px-3.5 py-3 text-[13px] leading-relaxed text-[var(--ink-soft)]" />
+                  <SafeHtml html={unwrapBrief(it.aiSummary)} className="px-3.5 py-3 text-[0.8125rem] leading-relaxed text-[var(--ink-soft)]" />
                 </div>
               )}
 
@@ -625,7 +626,7 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
               {it.description && (
                 <div className="mt-3.5">
                   <Section label="Description" icon={<DocIcon size={12} color="var(--muted)" />}>
-                    <SafeHtml html={it.description} className="max-h-44 overflow-y-auto text-[12.5px] leading-relaxed text-[var(--ink-soft)]" />
+                    <SafeHtml html={it.description} className="max-h-44 overflow-y-auto text-[0.78125rem] leading-relaxed text-[var(--ink-soft)]" />
                   </Section>
                 </div>
               )}
@@ -638,7 +639,7 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
                       <HolderPill name="raised by you" color={RAISED} />
                       {it.assigneeLog.map((h, i) => (
                         <span key={i} className="inline-flex items-center">
-                          <span className="mx-1.5 text-[11px] text-[var(--muted)]">→</span>
+                          <span className="mx-1.5 text-[0.6875rem] text-[var(--muted)]">→</span>
                           <HolderPill
                             name={shortName(h.to) || 'unassigned'}
                             color={h.to ? (isAssignedToMe(h.to, user) ? '#14b8a6' : HANDOFF) : NOBODY}
@@ -648,7 +649,7 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
                       ))}
                     </div>
                   ) : (
-                    <span className="text-[12px] text-[var(--muted)]">
+                    <span className="text-[0.75rem] text-[var(--muted)]">
                       {who === 'none' ? 'Never picked up — still waiting for an owner.' : 'No assignee changes recorded since it was raised.'}
                     </span>
                   )}
@@ -658,19 +659,19 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
                   <Section label={`Linked tickets (${links.length})`} icon={<LinkIcon size={12} color="var(--muted)" />}>
                     <div className="flex flex-col gap-1.5">
                       {links.map((l, i) => (
-                        <span key={`${l.key}-${i}`} className="inline-flex flex-wrap items-center gap-1.5 text-[12px]">
-                          <span className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-1.5 py-[1px] text-[10px] font-bold text-[var(--muted)]">
+                        <span key={`${l.key}-${i}`} className="inline-flex flex-wrap items-center gap-1.5 text-[0.75rem]">
+                          <span className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-1.5 py-[1px] text-[0.625rem] font-bold text-[var(--muted)]">
                             {l.relation || 'linked'}
                           </span>
                           {l.url ? (
-                            <a href={l.url} target="_blank" rel="noopener noreferrer" className="font-mono text-[11.5px] font-extrabold hover:underline" style={{ color: 'var(--link)' }}>
+                            <a href={l.url} target="_blank" rel="noopener noreferrer" className="font-mono text-[0.71875rem] font-extrabold hover:underline" style={{ color: 'var(--link)' }}>
                               {l.key}
                             </a>
                           ) : (
-                            <span className="font-mono text-[11.5px] font-extrabold text-[var(--ink-soft)]">{l.key}</span>
+                            <span className="font-mono text-[0.71875rem] font-extrabold text-[var(--ink-soft)]">{l.key}</span>
                           )}
                           {l.summary && <span className="min-w-0 flex-1 truncate text-[var(--ink-soft)]" title={l.summary}>{l.summary}</span>}
-                          {l.status && <span className="text-[10.5px] font-bold text-[var(--muted)]">{l.status}</span>}
+                          {l.status && <span className="text-[0.65625rem] font-bold text-[var(--muted)]">{l.status}</span>}
                         </span>
                       ))}
                     </div>
@@ -688,7 +689,7 @@ function RaisedRow({ it, user, briefsEnabled, expanded, onToggle, onOpen }: { it
 function HolderPill({ name, color, when }: { name: string; color: string; when?: string | null }) {
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] text-[10.5px] font-bold leading-none"
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] text-[0.65625rem] font-bold leading-none"
       style={{ borderColor: tint(color, 0.4), color: readable(color), background: tint(color, 0.1) }}
       title={when ? fmtDate(when) : undefined}
     >
@@ -704,7 +705,7 @@ function FilterChip({ active, color, onClick, n, title, children }: { active: bo
       onClick={onClick}
       title={title}
       aria-pressed={active}
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-bold transition-colors"
       style={{
         borderColor: active ? lift(color) : 'var(--line)',
         color: active ? selectedText(color) : 'var(--muted)',
@@ -723,11 +724,11 @@ function StatTile({ n, label, color, icon }: { n: number; label: string; color: 
     <div className="min-w-0 px-4 py-2 lg:border-l lg:border-[var(--line)] lg:first:border-l-0">
       <div className="flex items-center gap-1.5">
         <span className="inline-flex">{icon}</span>
-        <span className="text-[22px] font-black leading-none tabular-nums" style={{ color: readable(color) }}>
+        <span className="text-[1.375rem] font-black leading-none tabular-nums" style={{ color: readable(color) }}>
           {n}
         </span>
       </div>
-      <div className="mt-1.5 truncate text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
+      <div className="mt-1.5 truncate text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
     </div>
   )
 }
@@ -735,7 +736,7 @@ function StatTile({ n, label, color, icon }: { n: number; label: string; color: 
 function Section({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2.5">
-      <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">
+      <div className="mb-1.5 flex items-center gap-1.5 text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">
         {icon}
         {label}
       </div>
@@ -747,8 +748,8 @@ function Section({ label, icon, children }: { label: string; icon?: ReactNode; c
 function Field({ label, value, dot, hint }: { label: string; value: string; dot?: string; hint?: string }) {
   return (
     <div className="min-w-0">
-      <div className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
-      <div className="flex items-center gap-1.5 truncate text-[12.5px] font-medium text-[var(--ink-soft)]" title={hint ?? value}>
+      <div className="mb-0.5 text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
+      <div className="flex items-center gap-1.5 truncate text-[0.78125rem] font-medium text-[var(--ink-soft)]" title={hint ?? value}>
         {dot && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: dot }} />}
         <span className="truncate">{value}</span>
       </div>

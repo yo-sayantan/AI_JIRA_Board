@@ -204,7 +204,7 @@ export const Toasts = memo(function Toasts({
                 if (flickDismisses(info.offset.x, info.velocity.x, width, 0.4)) swipe(t.id)
               }}
               style={{ zIndex: order.length - i, transformOrigin: 'top center' }}
-              className="jb-float pointer-events-auto absolute bottom-0 right-0 flex touch-pan-y w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-4 py-2.5 text-[12.5px] font-medium text-[var(--ink)] card-shadow"
+              className="jb-float pointer-events-auto absolute bottom-0 right-0 flex touch-pan-y w-full items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-4 py-2.5 text-[0.78125rem] font-medium text-[var(--ink)] card-shadow"
             >
               <motion.div className="flex min-w-0 flex-1 items-center gap-2.5" animate={{ opacity: slot.contentOpacity }} transition={{ duration: 0.16, ease: EASE_OUT }}>
                 <span className={kind === 'loading' ? 'animate-spin' : ''} style={{ color: lift(COLOR[kind]) }}>
@@ -219,7 +219,7 @@ export const Toasts = memo(function Toasts({
                       onDismiss(t.id)
                       t.action!.run()
                     }}
-                    className="shrink-0 rounded-md border px-2 py-0.5 text-[11.5px] font-bold transition-colors"
+                    className="shrink-0 rounded-md border px-2 py-0.5 text-[0.71875rem] font-bold transition-colors"
                     style={{ color: lift(COLOR[kind]), borderColor: `${COLOR[kind]}73`, background: `${COLOR[kind]}12` }}
                   >
                     {t.action.label}
@@ -229,7 +229,7 @@ export const Toasts = memo(function Toasts({
                   type="button"
                   tabIndex={!expanded && i > 0 ? -1 : undefined}
                   onClick={() => onDismiss(t.id)}
-                  className="-mr-1 grid h-5 w-5 shrink-0 place-items-center rounded-md text-[14px] leading-none text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                  className="-mr-1 grid h-5 w-5 shrink-0 place-items-center rounded-md text-[0.875rem] leading-none text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
                   aria-label="Dismiss notification"
                   title="Dismiss"
                 >

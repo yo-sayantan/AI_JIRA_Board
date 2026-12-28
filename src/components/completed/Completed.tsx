@@ -23,9 +23,10 @@ const CONTEXT_PREF_KEY = 'jb-completed-show-context' // remembers the hide/show 
  * Fixed widths for the right-hand rail, right-to-left: Date, PR, environment, comments.
  * They live in one place because the column header and every row must agree to the pixel —
  * these used to be inline chips that shifted around depending on which ones a ticket had,
- * so nothing lined up down the list.
+ * so nothing lined up down the list. In rem (46 · 64 · 44 · 98 px at the default text size) so the rail
+ * grows with the browser's text size: at 125–150% a px column no longer held the date or the env chip.
  */
-const RAIL = { comments: 46, env: 64, pr: 44, date: 98 }
+const RAIL = { comments: '2.875rem', env: '4rem', pr: '2.75rem', date: '6.125rem' }
 
 /**
  * A row is "mine" when it was assigned to me. The only non-mine rows are parent tickets
@@ -273,10 +274,10 @@ export function CompletedOverlay({
                   <TrophyIcon size={24} glint />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[24px] font-black leading-none tracking-tight" style={{ color: readable(DONE) }}>
+                  <h2 className="text-[1.5rem] font-black leading-none tracking-tight" style={{ color: readable(DONE) }}>
                     Shipped
                   </h2>
-                  <p className="mt-1.5 truncate text-[12px] font-medium text-[var(--muted)]">
+                  <p className="mt-1.5 truncate text-[0.75rem] font-medium text-[var(--muted)]">
                     {empty ? (
                       "everything I've shipped"
                     ) : (
@@ -303,7 +304,7 @@ export function CompletedOverlay({
                 </div>
                 <button
                   onClick={onClose}
-                  className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[15px] text-[var(--muted)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
+                  className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[0.9375rem] text-[var(--muted)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
                   aria-label="Close"
                 >
                   ✕
@@ -334,8 +335,8 @@ export function CompletedOverlay({
                   <div className="mb-3 flex justify-center">
                     <TrophyIcon size={28} />
                   </div>
-                  <p className="text-[14px] font-bold text-[var(--ink)]">No completed tickets yet.</p>
-                  <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] text-[var(--muted)]">
+                  <p className="text-[0.875rem] font-bold text-[var(--ink)]">No completed tickets yet.</p>
+                  <p className="mx-auto mt-1.5 max-w-sm text-[0.78125rem] text-[var(--muted)]">
                     Run the intern (with Jira connected) to pull every Done ticket ever assigned to you.
                   </p>
                 </div>
@@ -354,7 +355,7 @@ export function CompletedOverlay({
                           onChange={(e) => setQ(e.target.value)}
                           placeholder="Search anything — try 6115 or a name"
                           title="A bare number searches ticket numbers only (its own, its parent's, its sub-tickets' and PR numbers). Anything else is a text search."
-                          className="w-44 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--muted)] xl:w-56"
+                          className="w-44 bg-transparent text-[0.78125rem] outline-none placeholder:text-[var(--muted)] xl:w-56"
                         />
                         {q && (
                           <button onClick={() => setQ('')} className="text-[var(--muted)] hover:text-[var(--ink)]" aria-label="Clear search">
@@ -389,7 +390,7 @@ export function CompletedOverlay({
 
                       <div className="ml-auto flex items-center gap-2.5">
                         {filtering && (
-                          <span className="text-[11.5px] font-semibold tabular-nums text-[var(--muted)]">
+                          <span className="text-[0.71875rem] font-semibold tabular-nums text-[var(--muted)]">
                             <b style={{ color: readable(DONE) }}>{filtered.length}</b> of {items.length}
                           </span>
                         )}
@@ -402,7 +403,7 @@ export function CompletedOverlay({
                                 ? `${contextCount} parent ticket${contextCount === 1 ? '' : 's'} owned by others are shown for lineage (you delivered a sub-ticket under ${contextCount === 1 ? 'it' : 'them'}). Click to list only your own tickets.`
                                 : `${contextCount} parent ticket${contextCount === 1 ? '' : 's'} owned by others ${contextCount === 1 ? 'is' : 'are'} hidden. Click to show ${contextCount === 1 ? 'it' : 'them'} for lineage.`
                             }
-                            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11.5px] font-semibold card-shadow transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.71875rem] font-semibold card-shadow transition-colors"
                             style={
                               showContext
                                 ? { borderColor: 'var(--line)', background: 'var(--surface-solid)', color: 'var(--ink-soft)' }
@@ -416,7 +417,7 @@ export function CompletedOverlay({
                         )}
                         <button
                           onClick={toggleAll}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[11.5px] font-semibold text-[var(--ink-soft)] card-shadow transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[0.71875rem] font-semibold text-[var(--ink-soft)] card-shadow transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
                         >
                           <ExpandAllIcon collapsed={!allExpanded} size={13} />
                           {allExpanded ? 'Collapse all' : 'Expand all'}
@@ -476,8 +477,8 @@ export function CompletedOverlay({
                       return (
                         <div key={year}>
                           <div className="mb-3 flex items-center gap-3 px-1">
-                            <span className="text-[19px] font-black tracking-tight text-[var(--ink)]">{year}</span>
-                            <span className="rounded-full px-2.5 py-[3px] text-[11px] font-extrabold tabular-nums" style={{ color: readable(DONE), background: tint(DONE, 0.14) }}>
+                            <span className="text-[1.1875rem] font-black tracking-tight text-[var(--ink)]">{year}</span>
+                            <span className="rounded-full px-2.5 py-[3px] text-[0.6875rem] font-extrabold tabular-nums" style={{ color: readable(DONE), background: tint(DONE, 0.14) }}>
                               {count}
                             </span>
                             <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${tint(DONE, 0.35)}, transparent)` }} />
@@ -488,8 +489,8 @@ export function CompletedOverlay({
                                 {m.label && (
                                   <div className="mb-2 flex items-center gap-2 px-1">
                                     <span className="h-3 w-1 rounded-full" style={{ background: tint(DONE, 0.5) }} aria-hidden />
-                                    <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">{m.label}</span>
-                                    <span className="text-[11px] font-semibold tabular-nums text-[var(--muted)]">{m.rows.length}</span>
+                                    <span className="text-[0.6875rem] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">{m.label}</span>
+                                    <span className="text-[0.6875rem] font-semibold tabular-nums text-[var(--muted)]">{m.rows.length}</span>
                                   </div>
                                 )}
                                 <div className="flex flex-col gap-2">
@@ -508,7 +509,7 @@ export function CompletedOverlay({
                         <div className="mb-2 flex justify-center text-[var(--muted)]">
                           <SearchIcon size={22} />
                         </div>
-                        <p className="text-[13px] font-semibold text-[var(--ink)]">No {takenFilter ? 'taken' : 'completed'} tickets match{q ? ` “${q}”` : ''}.</p>
+                        <p className="text-[0.8125rem] font-semibold text-[var(--ink)]">No {takenFilter ? 'taken' : 'completed'} tickets match{q ? ` “${q}”` : ''}.</p>
                       </div>
                     )}
                   </div>
@@ -525,7 +526,7 @@ export function CompletedOverlay({
 /** Column labels for the rail. Mirrors CompletedRow's trailing cells exactly. */
 function RailHeader() {
   return (
-    <div className="mb-2 hidden items-center border border-transparent px-3 text-[9.5px] font-bold uppercase tracking-[0.09em] text-[var(--muted)] sm:flex" style={{ borderLeftWidth: 3 }} aria-hidden>
+    <div className="mb-2 hidden items-center border border-transparent px-3 text-[0.59375rem] font-bold uppercase tracking-[0.09em] text-[var(--muted)] sm:flex" style={{ borderLeftWidth: 3 }} aria-hidden>
       <span className="flex-1" />
       {/* "Comments" cannot fit this column; the icon is the same one the rows use. */}
       <span className="flex justify-end pr-0.5" style={{ width: RAIL.comments }} title="Comments">
@@ -591,19 +592,19 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
             <TypeIcon type={et} color={lift(tm.color)} size={15} />
           </span>
           {/* Fixed-width key + points columns so every title starts at the same x. */}
-          <span className="w-[104px] shrink-0 whitespace-nowrap font-mono text-[12.5px] font-extrabold" style={{ color: 'var(--link)' }}>
+          <span className="w-[6.5rem] shrink-0 whitespace-nowrap font-mono text-[0.78125rem] font-extrabold" style={{ color: 'var(--link)' }}>
             {it.key}
           </span>
-          <span className="flex w-[50px] shrink-0 justify-start">
+          <span className="flex w-[3.125rem] shrink-0 justify-start">
             <PointsTag points={it.storyPoints} />
           </span>
-          <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-[var(--ink)] group-hover:underline">{it.title}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.90625rem] font-semibold text-[var(--ink)] group-hover:underline">{it.title}</span>
 
           {/* Lineage / ownership chips travel WITH the title — they describe what the ticket
               is, not how it landed, and keeping them out of the rail is what lets the rail align. */}
           {it.parentKey && (
             <span
-              className="hidden shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-[2px] font-mono text-[10px] font-bold lg:inline-flex"
+              className="hidden shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-[2px] font-mono text-[0.625rem] font-bold lg:inline-flex"
               style={{ borderColor: tint(SUB, 0.35), color: readable(SUB), background: tint(SUB, 0.09) }}
               title={`Sub-ticket of ${it.parentKey}${it.parentTitle ? ` — ${it.parentTitle}` : ''}`}
             >
@@ -612,7 +613,7 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
           )}
           {subs.length > 0 && (
             <span
-              className="hidden shrink-0 rounded-md border px-1.5 py-[2px] text-[10px] font-bold lg:inline"
+              className="hidden shrink-0 rounded-md border px-1.5 py-[2px] text-[0.625rem] font-bold lg:inline"
               style={{ borderColor: tint(SUB, 0.35), color: readable(SUB), background: tint(SUB, 0.09) }}
               title={`${subs.length} sub-ticket${subs.length === 1 ? '' : 's'} — expand to see owners and reviews`}
             >
@@ -621,7 +622,7 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
           )}
           {!mine && (
             <span
-              className="hidden shrink-0 items-center gap-1 rounded-md border px-1.5 py-[2px] text-[10px] font-bold lg:inline-flex"
+              className="hidden shrink-0 items-center gap-1 rounded-md border px-1.5 py-[2px] text-[0.625rem] font-bold lg:inline-flex"
               style={{ borderColor: tint(CONTEXT, 0.4), color: readable(CONTEXT), background: tint(CONTEXT, 0.1) }}
               title={`Parent ticket${it.assignee ? ` owned by ${it.assignee}` : ''} — shown because you delivered a sub-ticket under it`}
             >
@@ -636,7 +637,7 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
 
         {/* Right rail — right-to-left: Closed date, PR, environment, comments. */}
         <span className="hidden shrink-0 items-center sm:flex">
-          <span className="flex items-center justify-end gap-1 text-[11.5px] font-semibold text-[var(--muted)]" style={{ width: RAIL.comments }} title={comments ? `${comments} comment${comments === 1 ? '' : 's'}` : undefined}>
+          <span className="flex items-center justify-end gap-1 text-[0.71875rem] font-semibold text-[var(--muted)]" style={{ width: RAIL.comments }} title={comments ? `${comments} comment${comments === 1 ? '' : 's'}` : undefined}>
             {comments > 0 && (
               <>
                 <CommentIcon size={11} />
@@ -646,7 +647,7 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
           </span>
           <span className="flex justify-center" style={{ width: RAIL.env }}>
             {env && (
-              <span className="rounded-full border px-2 py-[2px] text-[10px] font-extrabold uppercase tracking-wide" style={{ borderColor: tint(env.color, 0.5), color: readable(env.color), background: tint(env.color, 0.12) }}>
+              <span className="rounded-full border px-2 py-[2px] text-[0.625rem] font-extrabold uppercase tracking-wide" style={{ borderColor: tint(env.color, 0.5), color: readable(env.color), background: tint(env.color, 0.12) }}>
                 {env.label}
               </span>
             )}
@@ -655,13 +656,13 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
             {prs.length > 0 && (
               <>
                 <PrStateIcon state={anyMerged ? 'merged' : undefined} color={lift(anyMerged ? PR_PURPLE : '#dc2626')} size={14} />
-                {prs.length > 1 && <b className="text-[10px] tabular-nums" style={{ color: readable(anyMerged ? PR_PURPLE : '#dc2626') }}>{prs.length}</b>}
+                {prs.length > 1 && <b className="text-[0.625rem] tabular-nums" style={{ color: readable(anyMerged ? PR_PURPLE : '#dc2626') }}>{prs.length}</b>}
               </>
             )}
           </span>
           <span className="flex flex-col items-end leading-tight" style={{ width: RAIL.date }}>
-            <span className="text-[12px] font-bold tabular-nums text-[var(--ink-soft)]">{fmtDate(when)}</span>
-            {rel && <span className="text-[10px] font-medium text-[var(--muted)]">{rel}</span>}
+            <span className="text-[0.75rem] font-bold tabular-nums text-[var(--ink-soft)]">{fmtDate(when)}</span>
+            {rel && <span className="text-[0.625rem] font-medium text-[var(--muted)]">{rel}</span>}
           </span>
         </span>
       </div>
@@ -715,13 +716,13 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
                       <div className="flex flex-col gap-1.5">
                         {branches.map((b, i) => (
                           <span key={i} className="inline-flex flex-wrap items-center gap-2">
-                            <code className="break-all font-mono text-[11.5px] text-[var(--ink-soft)]">{b}</code>
+                            <code className="break-all font-mono text-[0.71875rem] text-[var(--ink-soft)]">{b}</code>
                             <BranchStatusPill state={branchStatusOf(b, it)} />
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <span className="text-[12px] text-[var(--muted)]">No branch recorded in Jira.</span>
+                      <span className="text-[0.75rem] text-[var(--muted)]">No branch recorded in Jira.</span>
                     )}
                   </Section>
 
@@ -733,10 +734,10 @@ function CompletedRow({ it, expanded, onToggle, onOpen, onOpenKey }: { it: Compl
                             {p.state && p.state !== 'none' ? <PrBadge state={p.state} /> : <Pill color={PR_PURPLE}>⬡ PR</Pill>}
                             {p.merged && p.state !== 'merged' && <Pill color={PR_PURPLE}>merged</Pill>}
                             {/* One ticket's PRs can live in different repos, so the number alone is ambiguous. */}
-                            {p.repo && <code className="rounded bg-[var(--surface-solid)] px-1.5 py-[1px] font-mono text-[10.5px] text-[var(--ink-soft)]">{p.repo}</code>}
-                            {typeof p.approvals === 'number' && <span className="text-[11px] text-[var(--muted)]">{p.approvals} approval{p.approvals === 1 ? '' : 's'}</span>}
+                            {p.repo && <code className="rounded bg-[var(--surface-solid)] px-1.5 py-[1px] font-mono text-[0.65625rem] text-[var(--ink-soft)]">{p.repo}</code>}
+                            {typeof p.approvals === 'number' && <span className="text-[0.6875rem] text-[var(--muted)]">{p.approvals} approval{p.approvals === 1 ? '' : 's'}</span>}
                             {safeHref(p.url) && (
-                              <a href={safeHref(p.url)} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold hover:underline" style={{ color: 'var(--pr-link)' }}>
+                              <a href={safeHref(p.url)} target="_blank" rel="noopener noreferrer" className="text-[0.6875rem] font-bold hover:underline" style={{ color: 'var(--pr-link)' }}>
                                 {p.id ? `#${p.id}` : 'view'} ↗
                               </a>
                             )}
@@ -773,33 +774,33 @@ function SubRow({ s, onOpen }: { s: Ticket; onOpen: () => void }) {
   const owner = s.assignee?.split(',')[0]
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-2.5 py-1.5 transition-colors hover:border-[var(--line-strong)]">
-      <button onClick={onOpen} className="shrink-0 font-mono text-[11.5px] font-extrabold hover:underline" style={{ color: 'var(--link)' }}>
+      <button onClick={onOpen} className="shrink-0 font-mono text-[0.71875rem] font-extrabold hover:underline" style={{ color: 'var(--link)' }}>
         {s.key}
       </button>
-      <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--ink-soft)]" title={s.title ?? ''}>
+      <span className="min-w-0 flex-1 truncate text-[0.75rem] text-[var(--ink-soft)]" title={s.title ?? ''}>
         {s.title}
       </span>
       {owner && (
-        <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--muted)]">
+        <span className="inline-flex shrink-0 items-center gap-1 text-[0.65625rem] font-medium text-[var(--muted)]">
           <PersonIcon size={9} />
           {owner}
         </span>
       )}
-      <span className="shrink-0 text-[10.5px] font-bold" style={{ color: s.done ? readable(DONE) : 'var(--muted)' }}>
+      <span className="shrink-0 text-[0.65625rem] font-bold" style={{ color: s.done ? readable(DONE) : 'var(--muted)' }}>
         {s.status}
       </span>
       {prs.map((p, i) => (
         <span key={i} className="inline-flex shrink-0 items-center gap-1">
           <PrBadge state={p.state ?? 'none'} />
           {safeHref(p.url) && (
-            <a href={safeHref(p.url)} target="_blank" rel="noopener noreferrer" className="text-[10.5px] font-bold hover:underline" style={{ color: 'var(--pr-link)' }} title={[p.repo, p.title].filter(Boolean).join(' — ')}>
+            <a href={safeHref(p.url)} target="_blank" rel="noopener noreferrer" className="text-[0.65625rem] font-bold hover:underline" style={{ color: 'var(--pr-link)' }} title={[p.repo, p.title].filter(Boolean).join(' — ')}>
               #{p.id}
             </a>
           )}
         </span>
       ))}
       {!prs.length && branches.length > 0 && (
-        <code className="shrink-0 font-mono text-[10.5px] text-[var(--muted)]" title={branches.join('\n')}>
+        <code className="shrink-0 font-mono text-[0.65625rem] text-[var(--muted)]" title={branches.join('\n')}>
           {shortBranch(branches[0], 22)}
         </code>
       )}
@@ -813,7 +814,7 @@ function FilterChip({ active, color, onClick, n, title, children }: { active: bo
       onClick={onClick}
       title={title}
       aria-pressed={active}
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-bold transition-colors"
       style={{
         borderColor: active ? lift(color) : 'var(--line)',
         color: active ? selectedText(color) : 'var(--muted)',
@@ -837,11 +838,11 @@ function StatTile({ n, label, color, icon }: { n: number; label: string; color: 
     <div className="min-w-0 px-4 py-2 lg:border-l lg:border-[var(--line)] lg:first:border-l-0">
       <div className="flex items-center gap-1.5">
         <span className="inline-flex">{icon}</span>
-        <span className="text-[22px] font-black leading-none tabular-nums" style={{ color: readable(color) }}>
+        <span className="text-[1.375rem] font-black leading-none tabular-nums" style={{ color: readable(color) }}>
           {n}
         </span>
       </div>
-      <div className="mt-1.5 truncate text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
+      <div className="mt-1.5 truncate text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
     </div>
   )
 }
@@ -849,7 +850,7 @@ function StatTile({ n, label, color, icon }: { n: number; label: string; color: 
 function Section({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2.5">
-      <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">
+      <div className="mb-1.5 flex items-center gap-1.5 text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">
         {icon}
         {label}
       </div>
@@ -861,8 +862,8 @@ function Section({ label, icon, children }: { label: string; icon?: ReactNode; c
 function Field({ label, value, dot, hint }: { label: string; value: string; dot?: string; hint?: string }) {
   return (
     <div className="min-w-0">
-      <div className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
-      <div className="flex items-center gap-1.5 truncate text-[12.5px] font-medium text-[var(--ink-soft)]" title={hint ?? value}>
+      <div className="mb-0.5 text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">{label}</div>
+      <div className="flex items-center gap-1.5 truncate text-[0.78125rem] font-medium text-[var(--ink-soft)]" title={hint ?? value}>
         {dot && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: dot }} />}
         <span className="truncate">{value}</span>
       </div>

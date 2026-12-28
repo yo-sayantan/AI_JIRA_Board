@@ -19,7 +19,7 @@ export function TakenPills({ taken }: { taken: TakenFromMe }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5" data-taken-pills>
       <span
-        className="inline-flex h-[22px] w-[112px] items-center justify-center gap-1 rounded-full border px-2 text-[10.5px] font-bold leading-none whitespace-nowrap"
+        className="inline-flex h-[22px] w-[7rem] items-center justify-center gap-1 rounded-full border px-2 text-[0.65625rem] font-bold leading-none whitespace-nowrap"
         style={{ borderColor: tint(meta.color, 0.5), color: readable(meta.color), background: tint(meta.color, 0.13) }}
         title={`${meta.label} — ${meta.hint}`}
         data-taken-reason={taken.reason}
@@ -29,7 +29,7 @@ export function TakenPills({ taken }: { taken: TakenFromMe }) {
       </span>
       {did ? (
         <span
-          className="inline-flex h-[22px] w-[128px] items-center justify-center gap-1 rounded-full px-2 text-[10.5px] font-bold leading-none whitespace-nowrap text-white"
+          className="inline-flex h-[22px] w-[8rem] items-center justify-center gap-1 rounded-full px-2 text-[0.65625rem] font-bold leading-none whitespace-nowrap text-white"
           style={{ background: readableFill(WORK_COLOR), boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 1px 2px ${tint(WORK_COLOR, 0.4)}` }}
           title={`${w.label}: ${w.hint}`}
           data-taken-work="worked"
@@ -39,7 +39,7 @@ export function TakenPills({ taken }: { taken: TakenFromMe }) {
         </span>
       ) : (
         <span
-          className="inline-flex h-[22px] w-[128px] items-center justify-center gap-1 rounded-full border border-dashed px-2 text-[10.5px] font-semibold leading-none whitespace-nowrap text-[var(--muted)]"
+          className="inline-flex h-[22px] w-[8rem] items-center justify-center gap-1 rounded-full border border-dashed px-2 text-[0.65625rem] font-semibold leading-none whitespace-nowrap text-[var(--muted)]"
           style={{ borderColor: tint(NO_WORK_COLOR, 0.8) }}
           title={`${w.label}: ${w.hint}`}
           data-taken-work="none"
@@ -66,11 +66,11 @@ export function TakenBanner({ taken, compact = false }: { taken: TakenFromMe; co
   if (compact) {
     return (
       <div
-        className="flex min-w-0 items-center gap-2 border-t px-3 py-1.5 text-[11.5px]"
+        className="flex min-w-0 items-center gap-2 border-t px-3 py-1.5 text-[0.71875rem]"
         style={{ borderColor: tint(c, 0.22), background: `linear-gradient(90deg, ${tint(c, 0.09)}, transparent 70%)` }}
         title={meta.hint}
       >
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[1px] text-[10px] font-extrabold uppercase tracking-wide" style={{ color: readable(c), background: tint(c, 0.16) }}>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[1px] text-[0.625rem] font-extrabold uppercase tracking-wide" style={{ color: readable(c), background: tint(c, 0.16) }}>
           <MoveIcon size={10} color={lift(c)} />
           {meta.short}
           {others.length > 0 && <span className="opacity-70">+{others.length}</span>}
@@ -93,35 +93,35 @@ export function TakenBanner({ taken, compact = false }: { taken: TakenFromMe; co
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Taken from you</span>
-            <span className="text-[13px] font-extrabold" style={{ color: readable(c) }}>
+            <span className="text-[0.625rem] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">Taken from you</span>
+            <span className="text-[0.8125rem] font-extrabold" style={{ color: readable(c) }}>
               {meta.label}
             </span>
             {others.map((r) => {
               const m = takenMeta(r)
               return (
-                <span key={r} className="rounded-full px-1.5 py-[1px] text-[10px] font-bold" style={{ color: readable(m.color), background: tint(m.color, 0.14) }} title={m.hint}>
+                <span key={r} className="rounded-full px-1.5 py-[1px] text-[0.625rem] font-bold" style={{ color: readable(m.color), background: tint(m.color, 0.14) }} title={m.hint}>
                   {m.short}
                 </span>
               )
             })}
           </div>
-          <div className="mt-0.5 text-[12px] font-medium text-[var(--ink-soft)]">{takenLine(taken)}</div>
+          <div className="mt-0.5 text-[0.75rem] font-medium text-[var(--ink-soft)]">{takenLine(taken)}</div>
         </div>
       </div>
       <div className="flex flex-col gap-2 bg-[var(--surface-solid)] px-3.5 py-2.5">
-        <p className="text-[11.5px] text-[var(--muted)]">{meta.hint}</p>
+        <p className="text-[0.71875rem] text-[var(--muted)]">{meta.hint}</p>
         {taken.why?.text && (
           <figure className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
-            <figcaption className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">
+            <figcaption className="mb-1 flex items-center gap-1.5 text-[0.625rem] font-bold uppercase tracking-[0.07em] text-[var(--muted)]">
               <CommentIcon size={10} />
               {why}
               {taken.why.when && <span className="font-semibold normal-case tracking-normal">· {fmtDate(taken.why.when)}</span>}
             </figcaption>
-            <blockquote className="text-[12.5px] leading-relaxed text-[var(--ink-soft)]">“{taken.why.text}”</blockquote>
+            <blockquote className="text-[0.78125rem] leading-relaxed text-[var(--ink-soft)]">“{taken.why.text}”</blockquote>
           </figure>
         )}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
           <span className="font-bold text-[var(--muted)]">{taken.worked ? 'You had worked on it:' : 'No work of yours recorded on it'}</span>
           {(taken.workedOn ?? []).map((w) => (
             <span key={w} className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-1.5 py-[1px] font-medium text-[var(--ink-soft)]">

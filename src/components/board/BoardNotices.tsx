@@ -8,8 +8,8 @@ export function NoMatches({ query, onClear }: { query: string; onClear: () => vo
         <div className="mb-2 flex justify-center text-[var(--muted)]">
           <SearchIcon size={26} />
         </div>
-        <p className="text-[14px] font-semibold text-[var(--ink)]">No tickets match “{query}”.</p>
-        <button onClick={onClear} className="mt-2 text-[12.5px] text-[#8b9cff] hover:underline">
+        <p className="text-[0.875rem] font-semibold text-[var(--ink)]">No tickets match “{query}”.</p>
+        <button onClick={onClear} className="mt-2 text-[0.78125rem] text-[#8b9cff] hover:underline">
           Clear search
         </button>
       </div>
@@ -23,7 +23,7 @@ export function ArchivedUndo({ keys, onUndo }: { keys: string[]; onUndo: () => v
     <div className="mt-2 flex justify-end">
       <button
         onClick={onUndo}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-1 text-[11.5px] text-[var(--muted)] hover:text-[var(--ink)]"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-1 text-[0.71875rem] text-[var(--muted)] hover:text-[var(--ink)]"
         title={`You moved ${keys.join(', ')} to Shipped — undo to bring ${keys.length === 1 ? 'it' : 'them'} back onto the board`}
       >
         <EyeOffIcon size={13} /> {keys.length} moved to Shipped · Undo
@@ -43,10 +43,10 @@ export function DemoBanner({ onExit, onReset, changes }: { onExit: () => void; o
       className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3.5 py-2"
       style={{ borderColor: `${DEMO}73`, background: `${DEMO}14` }}
     >
-      <span className="inline-flex items-center gap-1.5 text-[12px] font-bold" style={{ color: readable(DEMO) }}>
+      <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-bold" style={{ color: readable(DEMO) }}>
         <FlaskIcon size={14} color={lift(DEMO)} /> Demo mode
       </span>
-      <span className="min-w-0 flex-1 text-[11.5px] text-[var(--ink-soft)]">
+      <span className="min-w-0 flex-1 text-[0.71875rem] text-[var(--ink-soft)]">
         These tickets are invented. Drag them anywhere — the PR and QA gates still run, but nothing is sent to Jira or the AI intern.
       </span>
       <button
@@ -54,7 +54,7 @@ export function DemoBanner({ onExit, onReset, changes }: { onExit: () => void; o
         onClick={onReset}
         disabled={pristine}
         title={pristine ? 'Nothing to reset — the demo board is as it started' : 'Put every ticket back where the demo started'}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:bg-[var(--surface-2)] disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.71875rem] font-semibold transition-colors hover:bg-[var(--surface-2)] disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
         style={{ borderColor: `${DEMO}73`, color: readable(DEMO), background: pristine ? undefined : `${DEMO}12` }}
       >
         <RefreshIcon size={12} color={lift(DEMO)} />
@@ -63,7 +63,7 @@ export function DemoBanner({ onExit, onReset, changes }: { onExit: () => void; o
       <button
         type="button"
         onClick={onExit}
-        className="shrink-0 rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:bg-[var(--surface-2)]"
+        className="shrink-0 rounded-lg border px-2.5 py-1 text-[0.71875rem] font-semibold transition-colors hover:bg-[var(--surface-2)]"
         style={{ borderColor: `${DEMO}73`, color: readable(DEMO) }}
       >
         Show my real board

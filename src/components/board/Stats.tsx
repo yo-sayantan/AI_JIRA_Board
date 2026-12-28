@@ -72,7 +72,7 @@ export const Stats = memo(function Stats({
         onClick={() => onSelect(null)}
         aria-pressed={active === null}
         title="Show every column"
-        className={`jb-raise flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-[background-color,border-color,color] duration-150 ${
+        className={`jb-raise flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold transition-[background-color,border-color,color] duration-150 ${
           active === null
             ? 'border-transparent bg-[var(--ink)] text-[var(--bg)]'
             : 'border-[var(--line)] bg-[var(--surface-solid)] text-[var(--ink-soft)] hover:border-[var(--muted)]'
@@ -93,7 +93,7 @@ export const Stats = memo(function Stats({
             type="button"
             aria-pressed={isActive}
             onClick={() => onSelect(isActive ? null : c.key)}
-            className="jb-raise flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors"
+            className="jb-raise flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold transition-colors"
             style={{
               ['--hue' as string]: c.accent,
               borderColor: isActive ? lift(c.accent) : 'var(--line)',
@@ -124,7 +124,7 @@ export const Stats = memo(function Stats({
               transition={PRESS}
               onClick={onOpenRaised}
               title={`Tickets you raised (sub-tickets excluded) — ${raisedCount.open} of ${raisedCount.total} still open. See each one's status, who holds it now, and every hand-off.`}
-              className="jb-raise inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[11.5px] font-bold transition-colors"
+              className="jb-raise inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[0.71875rem] font-bold transition-colors"
               style={{ ['--hue' as string]: RAISED, borderColor: tint(RAISED, 0.45), color: readable(RAISED), background: tint(RAISED, 0.07) }}
             >
               <MegaphoneIcon size={13} color={lift(RAISED)} />
@@ -132,7 +132,7 @@ export const Stats = memo(function Stats({
               <b className="tabular-nums">
                 <AnimatedNumber value={raisedCount.open} />
               </b>
-              <span className="-ml-0.5 text-[10px] font-semibold tabular-nums opacity-60">/ {COUNT.format(raisedCount.total)}</span>
+              <span className="-ml-0.5 text-[0.625rem] font-semibold tabular-nums opacity-60">/ {COUNT.format(raisedCount.total)}</span>
             </motion.button>
           )}
 
@@ -144,7 +144,7 @@ export const Stats = memo(function Stats({
               transition={PRESS}
               onClick={() => onOpenCompleted?.({ taken: true })}
               title={`${takenCount.total} ticket${takenCount.total === 1 ? ' was' : 's were'} assigned to you and then taken away (un-assigned, reassigned, called off or its PR declined) — ${takenCount.worked} of them after you had worked on ${takenCount.worked === 1 ? 'it' : 'them'}. They are listed in Shipped with the reason.`}
-              className="jb-raise inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[11.5px] font-bold transition-colors"
+              className="jb-raise inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[0.71875rem] font-bold transition-colors"
               style={{ ['--hue' as string]: TAKEN, borderColor: tint(TAKEN, 0.5), color: `color-mix(in srgb, ${lift(TAKEN)} 60%, var(--ink))`, background: tint(TAKEN, 0.1) }}
               data-taken-chip
             >
@@ -161,7 +161,7 @@ export const Stats = memo(function Stats({
               transition={PRESS}
               onClick={() => onOpenCompleted?.()}
               title="View everything you've shipped"
-              className="gold-sheen inline-flex h-11 items-center rounded-full border-[3px] px-3.5 text-[14.5px] font-extrabold text-[#5b3d00]"
+              className="gold-sheen inline-flex h-11 items-center rounded-full border-[3px] px-3.5 text-[0.90625rem] font-extrabold text-[#5b3d00]"
               style={{ borderColor: '#b45309' }}
             >
               <span className="relative z-[1] inline-flex items-center gap-2">

@@ -49,6 +49,7 @@ export function PrReportOverlay({
   const panelRef = useRef<HTMLElement>(null)
   useDialogFocus(!!report, panelRef)
   // Reset to the first tab whenever a different report opens.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `report.key` is the trigger — a different report resets to its first tab; a refreshed copy of the same report keeps the tab being read.
   useEffect(() => {
     setTabId(report?.tabs?.[0]?.id ?? null)
   }, [report?.key])
@@ -139,7 +140,7 @@ export function PrReportOverlay({
             {/* Header */}
             <header className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] px-5 py-4 lg:px-8">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-wider text-[var(--muted)]">
                   <span>PR readiness report</span>
                   {ticketHref ? (
                     <a
@@ -155,7 +156,7 @@ export function PrReportOverlay({
                   )}
                   <ProvenanceChip provenance={report.enriched ? 'ai' : 'derived'} big />
                   {generating && (
-                    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[2px] text-[10.5px] font-semibold normal-case tracking-normal" style={{ color: lift('#a855f7'), borderColor: tint('#a855f7', 0.4), background: tint('#a855f7', 0.1) }}>
+                    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[2px] text-[0.65625rem] font-semibold normal-case tracking-normal" style={{ color: lift('#a855f7'), borderColor: tint('#a855f7', 0.4), background: tint('#a855f7', 0.1) }}>
                       <motion.span className="inline-flex" animate={{ transform: ['rotate(0deg)', 'rotate(360deg)'] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }}>
                         <SparkleIcon size={9} color={lift('#a855f7')} />
                       </motion.span>
@@ -163,9 +164,9 @@ export function PrReportOverlay({
                     </span>
                   )}
                 </div>
-                <h2 className="mt-1 text-[17px] font-extrabold leading-snug text-[var(--ink)]">{report.title}</h2>
+                <h2 className="mt-1 text-[1.0625rem] font-extrabold leading-snug text-[var(--ink)]">{report.title}</h2>
                 {v && (
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--ink-soft)]">
+                  <p className="mt-1.5 text-[0.84375rem] leading-relaxed text-[var(--ink-soft)]">
                     <ReportHtml html={v.headline} report={report} inline />
                     {v.summary ? (
                       <span className="text-[var(--muted)]">
@@ -183,7 +184,7 @@ export function PrReportOverlay({
                         href={l.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--link)] hover:border-[var(--muted)] hover:underline"
+                        className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2 py-0.5 text-[0.6875rem] font-semibold text-[var(--link)] hover:border-[var(--muted)] hover:underline"
                       >
                         {l.label} ↗
                       </a>
@@ -195,7 +196,7 @@ export function PrReportOverlay({
                 <div className="flex items-center gap-2">
                   {v && (
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-extrabold"
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.75rem] font-extrabold"
                       style={{ color: lift(vc), borderColor: tint(vc, 0.5), background: tint(vc, 0.14) }}
                     >
                       <span className="inline-block h-2 w-2 rounded-full" style={{ background: vc }} />
@@ -219,7 +220,7 @@ export function PrReportOverlay({
                       type="button"
                       onClick={() => !generating && onRegenerate(report.key)}
                       disabled={!!generating}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-soft)] hover:border-[var(--muted)] disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--ink-soft)] hover:border-[var(--muted)] disabled:opacity-60"
                       title="Rebuild this report in the background (deterministic base + AI enrichment)"
                     >
                       <motion.span className="inline-flex" animate={generating ? { rotate: 360 } : { rotate: 0 }} transition={generating ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0.2 }}>
@@ -272,7 +273,7 @@ export function PrReportOverlay({
                       setTabId(next.id)
                       document.getElementById(`pr-tab-${next.id}`)?.focus()
                     }}
-                    className="relative flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-[12.5px] font-semibold transition-colors"
+                    className="relative flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-[0.78125rem] font-semibold transition-colors"
                     style={{
                       color: on ? selectedText(c) : 'var(--ink-soft)',
                       background: on ? tint(c, 0.12) : 'transparent',
@@ -282,7 +283,7 @@ export function PrReportOverlay({
                     <span className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />
                     {t.title}
                     {t.badge != null && t.badge !== '' && (
-                      <span className="rounded-full px-1.5 text-[10px] font-bold tabular-nums" style={{ color: lift(c), background: tint(c, 0.16) }}>
+                      <span className="rounded-full px-1.5 text-[0.625rem] font-bold tabular-nums" style={{ color: lift(c), background: tint(c, 0.16) }}>
                         {t.badge}
                       </span>
                     )}
@@ -298,7 +299,7 @@ export function PrReportOverlay({
                 next to blank space. */}
             <div className="px-5 py-5 lg:px-8" role="tabpanel" id={active ? `pr-panel-${active.id}` : undefined} aria-labelledby={active ? `pr-tab-${active.id}` : undefined}>
               {active?.summary && (
-                <p className="mb-3 text-[13px] text-[var(--ink-soft)]">
+                <p className="mb-3 text-[0.8125rem] text-[var(--ink-soft)]">
                   <ReportHtml html={active.summary} report={report} inline />
                 </p>
               )}
@@ -312,7 +313,7 @@ export function PrReportOverlay({
             </div>
 
             {/* Footer */}
-            <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--line)] px-5 py-3 text-[11px] text-[var(--muted)] lg:px-8">
+            <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--line)] px-5 py-3 text-[0.6875rem] text-[var(--muted)] lg:px-8">
               <span>
                 Generated {fmtDateTime(report.generatedAt, report.timeZone ?? APP_CONFIG.timeZone)}
                 {report.enriched && report.enrichedAt ? ` · AI-enriched ${fmtDateTime(report.enrichedAt, report.timeZone ?? APP_CONFIG.timeZone)}` : ' · deterministic only'}
@@ -411,7 +412,7 @@ function ScoreRing({ score, color }: { score: number; color: string }) {
         <circle cx="20" cy="20" r={r} stroke={tint(color, 0.18)} strokeWidth="4" fill="none" />
         <circle cx="20" cy="20" r={r} stroke={lift(color)} strokeWidth="4" fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} />
       </svg>
-      <span className="absolute text-[11px] font-extrabold tabular-nums" style={{ color }}>
+      <span className="absolute text-[0.6875rem] font-extrabold tabular-nums" style={{ color }}>
         {pct}
       </span>
     </span>
@@ -433,8 +434,8 @@ function StatChip({ stat, first }: { stat: ReportStat; first?: boolean }) {
       title={stat.hint ? `${stat.label}: ${stat.value} — ${stat.hint}` : `${stat.label}: ${stat.value}`}
     >
       {active && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: c }} />}
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">{stat.label}</span>
-      <span className="text-[13px] font-extrabold tabular-nums" style={{ color: active ? lift(c) : 'var(--ink)' }}>
+      <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted)]">{stat.label}</span>
+      <span className="text-[0.8125rem] font-extrabold tabular-nums" style={{ color: active ? lift(c) : 'var(--ink)' }}>
         {stat.value}
       </span>
     </span>
@@ -451,7 +452,7 @@ function ProvenanceChip({ provenance, big }: { provenance?: ReportProvenance | n
         : { label: 'measured', color: '#64748b', title: 'Computed directly from Jira / Bitbucket data' }
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-1.5 font-semibold normal-case tracking-normal ${big ? 'py-[2px] text-[10.5px]' : 'py-px text-[9.5px]'}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 font-semibold normal-case tracking-normal ${big ? 'py-[2px] text-[0.65625rem]' : 'py-px text-[0.59375rem]'}`}
       style={{ color: lift(meta.color), borderColor: tint(meta.color, 0.4), background: tint(meta.color, 0.1) }}
       title={meta.title}
     >
@@ -468,7 +469,7 @@ function BlockShell({ block, children }: { block: ReportBlock; children: ReactNo
       {(block.title || block.provenance) && (
         <div className="flex items-center gap-2 border-b px-3.5 py-2" style={{ borderColor: tint(c, 0.25), background: tint(c, 0.07) }}>
           <span className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />
-          <span className="text-[12px] font-bold" style={{ color: lift(c) }}>
+          <span className="text-[0.75rem] font-bold" style={{ color: lift(c) }}>
             {block.title}
           </span>
           <span className="ml-auto">
@@ -477,7 +478,7 @@ function BlockShell({ block, children }: { block: ReportBlock; children: ReactNo
         </div>
       )}
       <div className="bg-[var(--surface-solid)]">{children}</div>
-      {block.note && <div className="border-t px-3.5 py-1.5 text-[10.5px] text-[var(--muted)]" style={{ borderColor: tint(c, 0.2) }}>{block.note}</div>}
+      {block.note && <div className="border-t px-3.5 py-1.5 text-[0.65625rem] text-[var(--muted)]" style={{ borderColor: tint(c, 0.2) }}>{block.note}</div>}
     </section>
   )
 }
@@ -492,7 +493,7 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
       return (
         <BlockShell block={block}>
           <div style={tinted ? { background: tint(c, 0.05) } : undefined}>
-            <ReportHtml html={block.body} report={report} className="px-3.5 py-3 text-[13.5px] leading-relaxed text-[var(--ink-soft)]" />
+            <ReportHtml html={block.body} report={report} className="px-3.5 py-3 text-[0.84375rem] leading-relaxed text-[var(--ink-soft)]" />
           </div>
         </BlockShell>
       )
@@ -511,9 +512,9 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
       return (
         <BlockShell block={block}>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-[12.5px]">
+            <table className="w-full border-collapse text-[0.78125rem]">
               <thead>
-                <tr className="text-left text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                <tr className="text-left text-[0.65625rem] font-bold uppercase tracking-wide text-[var(--muted)]">
                   {block.headers.map((h, i) => (
                     <th key={i} className="border-b border-[var(--line)] px-3.5 py-2">
                       {h}
@@ -549,18 +550,18 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
               const body = (
                 <>
                   <div className="flex items-start gap-2">
-                    <span className="min-w-0 flex-1 text-[13px] font-bold leading-snug text-[var(--ink)]">
+                    <span className="min-w-0 flex-1 text-[0.8125rem] font-bold leading-snug text-[var(--ink)]">
                       <ReportHtml html={card.title} report={report} inline />
                     </span>
                     {card.badge && (
-                      <span className="shrink-0 rounded-full px-2 py-[2px] text-[10px] font-bold" style={{ color: lift(c), background: tint(c, 0.16) }}>
+                      <span className="shrink-0 rounded-full px-2 py-[2px] text-[0.625rem] font-bold" style={{ color: lift(c), background: tint(c, 0.16) }}>
                         {card.badge}
                       </span>
                     )}
                   </div>
-                  <ReportHtml html={card.body} report={report} className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--ink-soft)]" />
+                  <ReportHtml html={card.body} report={report} className="mt-1.5 text-[0.78125rem] leading-relaxed text-[var(--ink-soft)]" />
                   {card.detail && (
-                    <p className="mt-1.5 text-[11px] text-[var(--muted)]">
+                    <p className="mt-1.5 text-[0.6875rem] text-[var(--muted)]">
                       <ReportHtml html={card.detail} report={report} inline />
                     </p>
                   )}
@@ -587,7 +588,7 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
       const Tag = block.ordered ? 'ol' : 'ul'
       return (
         <BlockShell block={block}>
-          <Tag className={`px-3.5 py-2.5 text-[13px] leading-relaxed ${block.ordered ? 'list-decimal pl-8' : ''}`}>
+          <Tag className={`px-3.5 py-2.5 text-[0.8125rem] leading-relaxed ${block.ordered ? 'list-decimal pl-8' : ''}`}>
             {block.items.map((it, i) => (
               <li key={i} className="flex items-start gap-2 py-0.5 text-[var(--ink-soft)]">
                 {!block.ordered && <span className="mt-[7px] inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: toneColor(it.tone) }} />}
@@ -605,10 +606,10 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
         <BlockShell block={block}>
           <ol className="px-3.5 py-2.5">
             {block.items.map((e, i) => (
-              <li key={i} className="relative flex gap-3 py-1.5 pl-4 text-[12.5px]">
+              <li key={i} className="relative flex gap-3 py-1.5 pl-4 text-[0.78125rem]">
                 <span className="absolute left-0 top-[11px] h-2 w-2 rounded-full" style={{ background: toneColor(e.tone) }} />
                 {i < block.items.length - 1 && <span className="absolute left-[3px] top-[19px] h-[calc(100%-8px)] w-px bg-[var(--line)]" />}
-                <span className="w-24 shrink-0 font-mono text-[11px] text-[var(--muted)]">{e.when ?? '—'}</span>
+                <span className="w-24 shrink-0 font-mono text-[0.6875rem] text-[var(--muted)]">{e.when ?? '—'}</span>
                 <span className="text-[var(--ink-soft)]">
                   <span className="font-semibold text-[var(--ink)]">
                     <ReportHtml html={e.label} report={report} inline />
@@ -630,7 +631,7 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
         <BlockShell block={block}>
           <div className="flex flex-wrap gap-2 px-3.5 py-3">
             {block.items.filter((l) => isSafeUrl(l.href)).map((l, i) => (
-              <a key={i} href={l.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--link)] hover:border-[var(--muted)]">
+              <a key={i} href={l.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-[0.71875rem] font-semibold text-[var(--link)] hover:border-[var(--muted)]">
                 {l.label} ↗
               </a>
             ))}
@@ -640,7 +641,7 @@ function Block({ block, report }: { block: ReportBlock; report: PrReport }) {
     case 'kv':
       return (
         <BlockShell block={block}>
-          <dl className="grid grid-cols-[minmax(120px,max-content)_1fr] gap-x-4 gap-y-1.5 px-3.5 py-3 text-[12.5px]">
+          <dl className="grid grid-cols-[minmax(120px,max-content)_1fr] gap-x-4 gap-y-1.5 px-3.5 py-3 text-[0.78125rem]">
             {block.items.map((kv, i) => {
               const flagged = kv.tone && kv.tone !== 'neutral'
               const kvHref = safeHref(kv.href)
