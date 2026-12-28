@@ -24,7 +24,7 @@ export function dropBoxStyle(accent: string, active: boolean): CSSProperties {
 export function CountPill({ accent, count }: { accent: string; count: number }) {
   return (
     <span
-      className="ml-auto min-w-[22px] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums"
+      className="ml-auto min-w-[22px] rounded-full px-1.5 py-0.5 text-center text-[0.6875rem] font-bold tabular-nums"
       style={{
         color: fillFor(accent).text,
         background: `linear-gradient(135deg, ${fillFor(accent).from}, ${fillFor(accent).to})`,
@@ -89,7 +89,7 @@ export function SpaceHeader({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <h2 className="truncate text-[11px] font-bold uppercase tracking-wider" style={{ color: readable(accent) }}>
+            <h2 className="truncate text-[0.6875rem] font-bold uppercase tracking-wider" style={{ color: readable(accent) }}>
               {label}
             </h2>
             {count !== undefined && <CountPill accent={accent} count={count} />}
@@ -113,7 +113,7 @@ export function LandingSlot({ accent, show, label }: { accent: string; show: boo
           animate={{ opacity: 1, height: 44 }}
           exit={{ opacity: 0, height: 0 }}
           transition={LAYOUT}
-          className="flex items-center justify-center overflow-hidden rounded-xl border-2 border-dashed text-[11px] font-semibold"
+          className="flex items-center justify-center overflow-hidden rounded-xl border-2 border-dashed text-[0.6875rem] font-semibold"
           style={{ borderColor: tint(accent, 0.55), background: tint(accent, 0.1), color: readable(accent) }}
         >
           {label}
@@ -156,12 +156,12 @@ export function DeniedChip({ check, alt, active }: { check: MoveCheck; alt: bool
       initial={{ opacity: 0, transform: 'translateY(-3px)' }}
       animate={{ opacity: 1, transform: 'translateY(0px)' }}
       transition={{ duration: 0.18, ease: EASE_OUT }}
-      className="jb-float pointer-events-none absolute inset-x-0 top-[calc(100%+4px)] z-30 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-lg border px-1.5 py-[3px] text-center text-[10.5px] font-bold leading-snug shadow-lg"
+      className="jb-float pointer-events-none absolute inset-x-0 top-[calc(100%+4px)] z-30 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-lg border px-1.5 py-[3px] text-center text-[0.65625rem] font-bold leading-snug shadow-lg"
       style={{ borderColor: tint(color, 0.5), color: readable(color) }}
     >
       <span className="[overflow-wrap:anywhere]">{armed ? 'Release to move anyway' : shortReason(check)}</span>
       {/* The instruction goes only where the pointer is: on every lane it would double the note's height. */}
-      {gate && active && !alt && <span className="w-full text-[9.5px] font-semibold opacity-85">Hold ⌥ to move anyway</span>}
+      {gate && active && !alt && <span className="w-full text-[0.59375rem] font-semibold opacity-85">Hold ⌥ to move anyway</span>}
     </motion.span>
   )
 }
@@ -173,8 +173,8 @@ export function DeniedChip({ check, alt, active }: { check: MoveCheck; alt: bool
  */
 function AnywayHint({ color }: { color: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-[9.5px] font-semibold opacity-85" aria-label="hold Option while dropping to move anyway">
-      <kbd className="rounded border px-[3px] font-sans text-[9.5px] leading-[12px]" style={{ borderColor: tint(color, 0.5) }}>
+    <span className="inline-flex shrink-0 items-center gap-1 text-[0.59375rem] font-semibold opacity-85" aria-label="hold Option while dropping to move anyway">
+      <kbd className="rounded border px-[3px] font-sans text-[0.59375rem] leading-[0.75rem]" style={{ borderColor: tint(color, 0.5) }}>
         ⌥
       </kbd>
       anyway
@@ -192,7 +192,7 @@ export function DeniedNote({ check, alt, active, inline = false }: { check: Move
       className={`${inline ? '' : 'mb-1'} flex flex-col items-center gap-0.5 rounded-lg border px-2 py-1 text-center leading-tight`}
       style={{ borderColor: tint(color, 0.4), background: tint(color, 0.08), color: readable(color) }}
     >
-      <span className="text-[10.5px] font-bold">{gate && active && alt ? 'Release to move anyway' : shortReason(check)}</span>
+      <span className="text-[0.65625rem] font-bold">{gate && active && alt ? 'Release to move anyway' : shortReason(check)}</span>
       {gate && !(active && alt) && <AnywayHint color={color} />}
     </div>
   )

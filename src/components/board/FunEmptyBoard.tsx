@@ -104,7 +104,7 @@ export function FunEmptyBoard({
             ref={(el) => {
               glyphRefs.current[n] = el
             }}
-            className="jb-orbit-emoji select-none text-[26px] opacity-40"
+            className="jb-orbit-emoji select-none text-[1.625rem] opacity-40"
           >
             {o.emoji}
           </span>
@@ -123,7 +123,7 @@ export function FunEmptyBoard({
           <TrophyIcon size={30} color="#fff" />
         </motion.div>
 
-        <h2 className="mb-1 text-[15px] font-bold uppercase tracking-wider text-[var(--muted)]">All clear. Go touch grass.</h2>
+        <h2 className="mb-1 text-[0.9375rem] font-bold uppercase tracking-wider text-[var(--muted)]">All clear. Go touch grass.</h2>
 
         <div className="flex min-h-[58px] items-center justify-center">
           <AnimatePresence mode="wait">
@@ -133,7 +133,7 @@ export function FunEmptyBoard({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.4 }}
-              className="text-[17px] font-semibold leading-snug text-[var(--ink)]"
+              className="text-[1.0625rem] font-semibold leading-snug text-[var(--ink)]"
             >
               {QUIPS[i]}
             </motion.p>
@@ -145,7 +145,7 @@ export function FunEmptyBoard({
             whileTap={{ scale: 0.95 }}
             onClick={onRefresh}
             disabled={refreshing}
-            className="jb-flow-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-60"
+            className="jb-flow-btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[0.8125rem] font-semibold text-white disabled:opacity-60"
           >
             <span className={`inline-flex ${refreshing ? 'animate-spin' : ''}`}>
               <RefreshIcon size={15} color="#fff" />
@@ -156,7 +156,7 @@ export function FunEmptyBoard({
         </div>
 
         {!served && (
-          <p className="mt-3 text-[11.5px] text-[var(--muted)]">
+          <p className="mt-3 text-[0.71875rem] text-[var(--muted)]">
             Tip: run the intern in a terminal (or <code className="rounded bg-[var(--surface-solid)] px-1 py-0.5 font-mono">npm run serve</code> for a live button), then Reload.
           </p>
         )}
@@ -167,7 +167,7 @@ export function FunEmptyBoard({
         <div className="relative z-10 flex justify-end px-4 pb-4">
           <button
             onClick={onUndo}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-1 text-[11.5px] text-[var(--muted)] hover:text-[var(--ink)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-1 text-[0.71875rem] text-[var(--muted)] hover:text-[var(--ink)]"
             title={`You moved ${archivedKeys.join(', ')} to Shipped — undo to bring ${archivedCount === 1 ? 'it' : 'them'} back onto the board`}
           >
             <EyeOffIcon size={13} /> {archivedCount} moved to Shipped · Undo

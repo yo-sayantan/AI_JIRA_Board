@@ -102,7 +102,7 @@ export function ArchiveMenu({ served, busy, blocked, done, total, pct, parallel,
       onPick={onRun}
       footer={
         <>
-          {blocked && !busy && <p className="px-1.5 pt-1 text-[10.5px] text-[var(--muted)]">Wait for the board refresh to finish.</p>}
+          {blocked && !busy && <p className="px-1.5 pt-1 text-[0.65625rem] text-[var(--muted)]">Wait for the board refresh to finish.</p>}
           {busy && <StopButton color={GREEN} label="Stop rebuild" onClick={onStop} />}
         </>
       }

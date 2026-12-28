@@ -43,7 +43,7 @@ export function Pill({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-[2px] text-[10.5px] font-semibold leading-none whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-[2px] text-[0.65625rem] font-semibold leading-none whitespace-nowrap ${className}`}
       style={style}
     >
       {children}
@@ -66,7 +66,7 @@ export function PointsTag({ points }: { points?: number | null }) {
   const has = typeof points === 'number'
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-1.5 py-[1px] text-[10px] font-bold tabular-nums ${
+      className={`inline-flex shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-1.5 py-[1px] text-[0.625rem] font-bold tabular-nums ${
         has ? 'text-[var(--ink-soft)]' : 'text-[var(--muted)]'
       }`}
       title={has ? `${points} story point${points === 1 ? '' : 's'}` : 'No story points set'}
@@ -195,7 +195,7 @@ export function CopyButton({ text, label = 'Copy', className = '', icon, title }
       }}
       title={failed ? `Copy failed — select and copy by hand: ${text}` : title}
       aria-live="polite"
-      className={`glass-interactive inline-flex items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-solid)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-soft)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)] ${className}`}
+      className={`glass-interactive inline-flex items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-solid)] px-2.5 py-1 text-[0.6875rem] font-medium text-[var(--ink-soft)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)] ${className}`}
     >
       {/* Copy ↔ Copied: a blur-masked crossfade, so the swap reads as one label changing, not two
           labels trading places. Only on a change — never on mount. */}
@@ -209,7 +209,7 @@ export function CopyButton({ text, label = 'Copy', className = '', icon, title }
         {done ? <CheckIcon size={12} color={lift('#22c55e')} /> : failed ? <CopyIcon size={12} color={lift('#ef4444')} /> : (icon ?? <CopyIcon size={12} />)}
         {done ? 'Copied' : failed ? 'Copy failed' : label}
       </motion.span>
-      {failed && <span className="select-all font-mono text-[10px] text-[var(--muted)]">{text}</span>}
+      {failed && <span className="select-all font-mono text-[0.625rem] text-[var(--muted)]">{text}</span>}
     </motion.button>
   )
 }
@@ -251,7 +251,7 @@ export function Approvals({ approvals }: { approvals?: number | null }) {
           <ApprovalDot key={i} filled={i < n} />
         ))}
       </span>
-      <span className="text-[9.5px] font-bold tabular-nums" style={{ color: full ? readable('#22c55e') : 'var(--muted)' }}>
+      <span className="text-[0.59375rem] font-bold tabular-nums" style={{ color: full ? readable('#22c55e') : 'var(--muted)' }}>
         {Math.min(n, REQUIRED_APPROVALS)}/{REQUIRED_APPROVALS}
         {n > REQUIRED_APPROVALS ? ` +${n - REQUIRED_APPROVALS}` : ''}
       </span>
