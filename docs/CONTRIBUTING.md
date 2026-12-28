@@ -11,7 +11,7 @@ test. No Python packages are needed — the pipeline is standard library only.
 ```bash
 npm install
 npm run dev              # Vite on localhost:5173 with the SAMPLE fixture (src/fixtures.ts) — every UI state, no Jira
-                         #   with Settings → Demo mode on, ?data=demo|worst|empty|one|huge swaps in a fixture
+                         #   with Preferences → Demo mode on, ?data=demo|worst|empty|one|huge swaps in a fixture
                          #   (toggle at the bottom; src/lib/devData.ts)
 npm run serve            # the real server on 4321 against jira-intern/data.json (run a fetch first)
                          #   Demo mode shows the same fixture toggle in this built app

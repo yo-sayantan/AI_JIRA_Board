@@ -523,7 +523,7 @@ config/jira-board.config.json      tracked, GENERIC defaults + policy (ports, re
         ▲ deep-merged with
 ~/.ai/config.json ($AI_CONFIG_FILE) personal: your name, accountId, company base URLs   [outside repo]
         ▲ overridden at runtime by
-jira-intern/.settings.json          what you change in the board's Settings (server-relevant slice)
+jira-intern/.settings.json          what you change in the board's Preferences (server-relevant slice)
 ```
 
 `local-runner/config.mjs` is the single merger: `shellenv` (vars for the runners, incl.

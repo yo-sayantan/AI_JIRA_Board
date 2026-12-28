@@ -1,6 +1,6 @@
 # Demo tickets
 
-The sample board behind **Settings → Features → Demo mode**. Everything here is invented: no
+The sample board behind **Preferences → Features → Demo mode**. Everything here is invented: no
 ticket, person, URL or pull request is real, and nothing in this folder is ever sent to Jira,
 Bitbucket or the AI intern. Your real dump (`../data.json`) is never read or written while Demo
 mode is on.

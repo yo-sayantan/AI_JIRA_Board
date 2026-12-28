@@ -60,4 +60,15 @@ describe('Header accessibility', () => {
     const status = host.querySelector('[role="status"][aria-live="polite"]')
     expect(status?.textContent).toMatch(/2\/5.*40%/)
   })
+
+  it('names the gear button Preferences, never Settings, and opens the window on click', () => {
+    const onOpenSettings = vi.fn()
+    const { host } = mount({ onOpenSettings })
+    const gear = host.querySelector('button[aria-label="Preferences"]') as HTMLButtonElement
+    expect(gear).not.toBeNull()
+    expect(gear.title).toMatch(/^Preferences/)
+    expect(host.querySelector('[aria-label*="ettings"], [title*="Settings"]')).toBeNull()
+    act(() => gear.click())
+    expect(onOpenSettings).toHaveBeenCalledOnce()
+  })
 })

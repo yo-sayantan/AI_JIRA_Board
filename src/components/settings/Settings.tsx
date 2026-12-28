@@ -359,11 +359,11 @@ function SettingsTools({ settings, onChange, setNote }: { settings: Settings; on
     const url = URL.createObjectURL(new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'jira-board-settings.json'
+    a.download = 'jira-board-preferences.json'
     a.click()
     // Revoked a tick later: some browsers start the download only after the click handler returns.
     setTimeout(() => URL.revokeObjectURL(url), 0)
-    setNote('Exported jira-board-settings.json')
+    setNote('Exported jira-board-preferences.json')
   }
   const importSettings = async (file: File) => {
     try {
@@ -385,7 +385,7 @@ function SettingsTools({ settings, onChange, setNote }: { settings: Settings; on
             onChange(DEFAULT_SETTINGS)
             setNote('Defaults restored — Save to keep them')
           }}
-          title={atDefaults ? 'Already at the defaults' : 'Put every setting back to its default (takes effect when you Save)'}
+          title={atDefaults ? 'Already at the defaults' : 'Put every preference back to its default (takes effect when you Save)'}
         >
           <RefreshIcon size={12} color="currentColor" /> Reset
         </button>
