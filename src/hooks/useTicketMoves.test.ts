@@ -3,7 +3,13 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Ticket } from '../types'
+import { moveTicketInJira } from '../lib/runner'
 import { useTicketMoves } from './useTicketMoves'
+
+vi.mock('../lib/runner', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/runner')>()),
+  moveTicketInJira: vi.fn(),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -195,5 +201,70 @@ describe('reset (Demo mode → Reset)', () => {
     act(() => moves().reset())
     await act(async () => moves().moveTicket(dump, 'hold'))
     expect(moves().applyOverrides([dump])[0].column).toBe('hold')
+  })
+})
+
+describe('live moves: once Jira catches up or moves on, an earlier pin lets go', () => {
+  const v1: Ticket = { key: 'T-783', title: 'QA - verify build', type: 'Sub-Task', status: 'To Do', column: 'todo', lastUpdate: '2026-12-09T10:00:00Z' }
+  const v2: Ticket = { ...v1, status: 'Ready for QA', column: 'qa', lastUpdate: '2026-12-09T14:30:26Z' }
+  const v3: Ticket = { ...v2, status: 'Done', column: 'done', done: true, resolved: '2026-12-09T22:09:19Z', lastUpdate: '2026-12-09T22:09:19Z' }
+
+  function mountLive(initial: Ticket[], refreshTicket: (key: string) => Promise<void> = async () => {}) {
+    const toast = vi.fn()
+    const ref: { current: Moves | null } = { current: null }
+    let current = initial
+    function Probe({ list }: { list: Ticket[] }) {
+      ref.current = useTicketMoves({ served: true, demo: false, toast, refreshTicket, tickets: list })
+      return null
+    }
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    act(() => root!.render(createElement(Probe, { list: current })))
+    return {
+      moves: () => ref.current!,
+      rerender: (next: Ticket[]) => {
+        current = next
+        act(() => root!.render(createElement(Probe, { list: current })))
+      },
+    }
+  }
+
+  it('a ticket dropped on Ready for QA moves to Done once QA closes it in Jira and the dump reloads', async () => {
+    vi.mocked(moveTicketInJira).mockResolvedValueOnce({ ok: true, moved: true, status: 'Ready for QA' })
+    const { moves, rerender } = mountLive([v1])
+
+    await act(async () => moves().moveTicket(v1, 'qa'))
+    expect(moves().applyOverrides([v1])[0]).toMatchObject({ column: 'qa', status: 'Ready for QA', done: false })
+    expect(moves().bottomOrder.has('T-783')).toBe(true)
+
+    // The move's follow-up refresh lands: the dump now agrees with Ready for QA, and bottomOrder keeps its spot there.
+    rerender([v2])
+    expect(moves().applyOverrides([v2])[0]).toMatchObject({ column: 'qa', status: 'Ready for QA' })
+    expect(moves().bottomOrder.has('T-783')).toBe(true)
+
+    // Later, QA closes the ticket to Done in Jira and the user refreshes: the old Ready for QA pin must not pull it back.
+    rerender([v3])
+    expect(moves().applyOverrides([v3])[0]).toMatchObject({ column: 'done', status: 'Done', done: true })
+    expect(moves().bottomOrder.has('T-783')).toBe(false)
+  })
+
+  it('holds steady while its refresh is in flight, then yields even if Jira skipped straight past the target', async () => {
+    vi.mocked(moveTicketInJira).mockResolvedValueOnce({ ok: true, moved: true, status: 'Ready for QA' })
+    let finishRefresh!: () => void
+    const refreshTicket = () => new Promise<void>((r) => { finishRefresh = r })
+    const { moves, rerender } = mountLive([v1], refreshTicket)
+
+    await act(async () => moves().moveTicket(v1, 'qa'))
+    // An unrelated reload while our refresh is still running must not snap the card back to To Do.
+    const v1Commented: Ticket = { ...v1, commentCount: 2 }
+    rerender([v1Commented])
+    expect(moves().applyOverrides([v1Commented])[0].column).toBe('qa')
+
+    // Once our refresh finishes and reloads, QA has already closed the ticket to Done — Done wins.
+    await act(async () => finishRefresh())
+    rerender([v3])
+    expect(moves().applyOverrides([v3])[0]).toMatchObject({ column: 'done', status: 'Done', done: true })
+    expect(moves().bottomOrder.has('T-783')).toBe(false)
   })
 })
