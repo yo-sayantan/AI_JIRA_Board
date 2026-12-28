@@ -177,6 +177,14 @@ ticket's branches, and that has its own status words):
   indigo · Next Sprint pink. States (`prMeta`): merged `#9a63ff` · approved `#17c47a` · open `#ff9f1c` ·
   changes `#ff4466` · declined `#e11d48`. Cards carry their column's tint at rest — except the `quiet` columns (To Do, QA), which only whisper; badges are gradients (`Pill`).
   Never monochrome; keep gradients, the freshness pill, the sprint block, and animations.
+  **One brand gradient — flow** (`src/lib/brand.ts`): a sweep through the three most vivid lanes, In Progress blue → In Review
+  purple → Up next pink (the lane hues that stay saturated under a white label; green and teal go muddy). Primary buttons — Refresh,
+  Save, the empty and error screens' actions, the footer badge — wear the `.jb-flow-btn` class (`styles/index.css`, values
+  from `brand.ts`): `FLOW` (white label ≥ 4.75:1 on every stop), a two-colour glow (blue left, pink right), a 1px top light,
+  and on a pointer hover the warmer `FLOW_HOVER` cross-fades in (opacity, 160 ms) — never a wash over the label. (`.jb-flow`
+  without `-btn` is the PDF deck's layout class.) `FLOW_GLYPH` (the lane colours, 3:1) fills icon-only tiles —
+  the logo, an empty screen's mark. The page glow uses the same hues, faint. Never the stock violet → blue "AI" gradient, and no emoji standing in for an icon
+  (`brand.test.ts` fails on both).
 - **Liquid Glass** (`src/styles/glass.css`, the web translation of `ecc:liquid-glass-design`): panels are CLEAR, NEUTRAL
   frosted glass — light from the top, a 1px gradient rim on bars / sheets / menus — over a near-white (dark: near-black) page
   with only a faint ambient hint. Never tint the glass itself (tried: lavender page, coloured dims — rejected as too strong);

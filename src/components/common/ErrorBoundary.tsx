@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<
           <button type="button" onClick={this.reset} className={`${button} border-[var(--line-strong)] bg-[var(--surface-2)] text-[var(--ink-soft)]`}>
             {onClose ? 'Close' : 'Try again'}
           </button>
-          <button type="button" onClick={() => location.reload()} className={`${button} border-transparent text-white`} style={{ background: 'linear-gradient(135deg, #7c5cff, #2684ff)' }}>
+          <button type="button" onClick={() => location.reload()} className="jb-flow-btn inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-bold">
             Reload the board
           </button>
         </div>
