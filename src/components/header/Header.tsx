@@ -75,9 +75,10 @@ function ProgressButton({
           ? `${title}\nNow: ${progress.current}${progress.total ? ` (${progress.done}/${progress.total})` : ''}`
           : title
       }
-      // Fixed width so the label swapping (idle text ↔ x/y · %) never resizes the button.
+      // Fixed width so the label swapping (idle text ↔ x/y · %) never resizes the button — in rem (168px at the default
+      // text size), so a larger browser text size widens it instead of clipping "128/128 · 100%".
       // .jb-flow-btn (styles/index.css): the flow fill, its glow and the hover cross-fade; the lift comes from whileHover.
-      className="jb-flow-btn relative inline-flex h-9 w-[168px] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[13px] font-bold"
+      className="jb-flow-btn relative inline-flex h-9 w-[10.5rem] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 text-[0.8125rem] font-bold"
       style={{ opacity: disabled && !busy ? 0.6 : 1 }}
     >
       {/* Dimming scrim over the UNFILLED (right) portion — recedes as pct grows, so the deep bright colour "fills
@@ -206,10 +207,10 @@ export const Header = memo(function Header({
             <TicketGlyph size={20} />
           </motion.span>
           <div className="leading-tight">
-            <h1 className="text-[17px] font-extrabold tracking-tight text-[var(--ink)]">
+            <h1 className="text-[1.0625rem] font-extrabold tracking-tight text-[var(--ink)]">
               My Jira Board
             </h1>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[var(--muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.71875rem] text-[var(--muted)]">
               <span>{name}</span>
               <span
                 className="inline-flex items-center gap-1.5 rounded-full border px-2 py-[2px]"
@@ -246,7 +247,7 @@ export const Header = memo(function Header({
                   : `Sprint ${sprint.name}`) + ` — ${sp.label} (working days, Mon–Fri)`
               }
             >
-              <span className="flex items-center gap-1.5 text-[10.5px] font-bold text-[var(--ink-soft)]">
+              <span className="flex items-center gap-1.5 text-[0.65625rem] font-bold text-[var(--ink-soft)]">
                 <CalendarIcon size={10} color={lift(sp.color)} />
                 {/* The pill sizes to the NAME — sprint names vary in length ("Team Sprint 13.2"
                     alone needs ~118px, so the old 110px cap clipped every one of them). 280px is a
@@ -256,7 +257,7 @@ export const Header = memo(function Header({
                   {sp.label}
                 </b>
               </span>
-              <span className="flex items-center gap-1.5 text-[10px] text-[var(--muted)]">
+              <span className="flex items-center gap-1.5 text-[0.625rem] text-[var(--muted)]">
                 {sprint.start && sprint.end ? (
                   <span className="whitespace-nowrap tabular-nums">{fmtDateShort(sprint.start)} → {fmtDateShort(sprint.end)}</span>
                 ) : (
@@ -285,7 +286,7 @@ export const Header = memo(function Header({
               onChange={(e) => setQuery(e.target.value)}
               type="search"
               placeholder={shortcuts ? 'Search anything…  ( / )' : 'Search anything…'}
-              className="w-36 bg-transparent text-[13px] text-[var(--ink)] outline-none placeholder:text-[var(--muted)] md:w-60"
+              className="w-36 bg-transparent text-[0.8125rem] text-[var(--ink)] outline-none placeholder:text-[var(--muted)] md:w-60"
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} className="text-[var(--muted)] hover:text-[var(--ink)]" aria-label="Clear search">

@@ -72,5 +72,17 @@ class FlowButtons(unittest.TestCase):
         self.assertNotRegex(self.BLOCK, r"\.jb-flow(?!-btn)")
 
 
+class ProseFollowsTextSize(unittest.TestCase):
+    """Ticket prose (.prose-mini) follows the browser's text size on the board, like every label (rem; the class half is
+    src/tests/dynamicType.test.ts). The PDF deck renders through the same class and is paper, sized on purpose — it keeps
+    the base rule's px."""
+
+    def test_board_prose_is_rem(self):
+        self.assertRegex(INDEX, r"\.prose-mini:not\(\.jb-pdf \*\) \{\s*font-size: 0\.84375rem;\s*\}")
+
+    def test_deck_prose_keeps_its_print_size(self):
+        self.assertRegex(INDEX, r"\n\.prose-mini \{\s*font-size: 13\.5px;")
+
+
 if __name__ == "__main__":
     unittest.main()

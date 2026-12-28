@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<
     if (!error) return this.props.children
     const { label, onClose, overlay } = this.props
     const button =
-      'inline-flex h-8 items-center rounded-lg border px-3 text-[12px] font-bold transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]'
+      'inline-flex h-8 items-center rounded-lg border px-3 text-[0.75rem] font-bold transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]'
     const card = (
       <div
         role="alert"
@@ -49,18 +49,18 @@ export class ErrorBoundary extends Component<
           <Pill color="#ef4444" filled>
             Error
           </Pill>
-          <span className="text-[14px] font-extrabold text-[var(--ink)]">Well, that broke. Here's what happened:</span>
+          <span className="text-[0.875rem] font-extrabold text-[var(--ink)]">Well, that broke. Here's what happened:</span>
         </div>
-        <p className="text-[12.5px] leading-relaxed text-[var(--ink-soft)]">
+        <p className="text-[0.78125rem] leading-relaxed text-[var(--ink-soft)]">
           {label ? `${label[0].toUpperCase()}${label.slice(1)} could not be shown.` : 'This part of the board could not be shown.'}{' '}
           The rest keeps working; the details are in the browser console.
         </p>
-        {error.message && <code className="truncate rounded-md bg-[var(--surface-2)] px-2 py-1 font-mono text-[10.5px] text-[var(--muted)]">{error.message}</code>}
+        {error.message && <code className="truncate rounded-md bg-[var(--surface-2)] px-2 py-1 font-mono text-[0.65625rem] text-[var(--muted)]">{error.message}</code>}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <button type="button" onClick={this.reset} className={`${button} border-[var(--line-strong)] bg-[var(--surface-2)] text-[var(--ink-soft)]`}>
             {onClose ? 'Close' : 'Try again'}
           </button>
-          <button type="button" onClick={() => location.reload()} className="jb-flow-btn inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-bold">
+          <button type="button" onClick={() => location.reload()} className="jb-flow-btn inline-flex h-8 items-center rounded-lg px-3 text-[0.75rem] font-bold">
             Reload the board
           </button>
         </div>

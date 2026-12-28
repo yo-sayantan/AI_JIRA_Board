@@ -245,7 +245,13 @@ ticket's branches, and that has its own status words):
   pale fill). Their depth is the glass kind — top light + a soft coloured shadow, at rest — not the rejected bevelled 3D
   button. The banners below them (`ticket/Banner.tsx`) share one frame and colour code; a new banner reuses it.
 - Fixed-width right-hand "rails" in list rows (one width table shared by header + rows) so
-  columns align to the pixel; labels truncate, never overflow.
+  columns align to the pixel; labels truncate, never overflow. Rail widths are rem (`RAIL` in `Completed.tsx` / `Raised.tsx`)
+  so they widen with the text.
+- **Text follows the browser's text size** (Dynamic Type, WCAG 1.4.4): font sizes and line heights are rem, px / 16
+  (`text-[0.8125rem]`, never `text-[13px]`; `leading-[1.125rem]`), identical at the default 16px. A fixed width that holds
+  text (a rail, a key column, a fixed-width pill or button) is rem too, or a larger text size spills out of it — at 125 /
+  150% the px rails did. Ticket prose: `.prose-mini:not(.jb-pdf *)`. The PDF deck alone stays px (paper).
+  `src/tests/dynamicType.test.ts` fails on a px text class outside the deck; `tests/test_styles.py` pins the prose rule.
 - Every icon-only button gets `aria-label`; toggles get `aria-pressed`; overlays are
   `role="dialog"` with focus management; Esc closes ONLY the top layer (`pauseEsc` pattern).
 

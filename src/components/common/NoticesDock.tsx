@@ -35,21 +35,21 @@ export function NoticesDock({ notes, seconds = 10 }: { notes: string[]; seconds?
           >
             <div className="flex items-center gap-2 px-3 py-2" style={{ background: 'rgba(245,158,11,0.1)' }}>
               <WarningIcon size={14} color={lift(AMBER)} />
-              <span className="text-[12px] font-bold" style={{ color: readable(AMBER) }}>
+              <span className="text-[0.75rem] font-bold" style={{ color: readable(AMBER) }}>
                 {notes.length === 1 ? 'Run notice' : `Run notices (${notes.length})`}
               </span>
               <div className="ml-auto flex items-center gap-1">
-                <button onClick={() => setOpen(false)} className="rounded px-1.5 py-0.5 text-[11px] text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]" title="Collapse">
+                <button onClick={() => setOpen(false)} className="rounded px-1.5 py-0.5 text-[0.6875rem] text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]" title="Collapse">
                   ▾
                 </button>
-                <button onClick={() => setHidden(true)} className="rounded px-1.5 py-0.5 text-[11px] text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]" title="Dismiss">
+                <button onClick={() => setHidden(true)} className="rounded px-1.5 py-0.5 text-[0.6875rem] text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]" title="Dismiss">
                   ✕
                 </button>
               </div>
             </div>
             <ul className="flex max-h-[40vh] flex-col gap-1.5 overflow-y-auto px-3 py-2.5">
               {notes.map((n, i) => (
-                <li key={i} className="flex gap-1.5 text-[12px] leading-relaxed text-[var(--ink-soft)]">
+                <li key={i} className="flex gap-1.5 text-[0.75rem] leading-relaxed text-[var(--ink-soft)]">
                   <span className="shrink-0" style={{ color: readable(AMBER) }}>
                     •
                   </span>
@@ -70,7 +70,7 @@ export function NoticesDock({ notes, seconds = 10 }: { notes: string[]; seconds?
               whileTap={{ scale: PRESS_SCALE }}
               transition={PRESS}
               onClick={() => setOpen(true)}
-              className="jb-float flex items-center gap-2 rounded-full border bg-[var(--surface-solid)] px-3 py-1.5 text-[12px] font-semibold card-shadow"
+              className="jb-float flex items-center gap-2 rounded-full border bg-[var(--surface-solid)] px-3 py-1.5 text-[0.75rem] font-semibold card-shadow"
               style={{ borderColor: 'rgba(245,158,11,0.5)', color: readable(AMBER) }}
             >
               <span className="relative flex h-2 w-2">
@@ -83,7 +83,7 @@ export function NoticesDock({ notes, seconds = 10 }: { notes: string[]; seconds?
             <button
               type="button"
               onClick={() => setHidden(true)}
-              className="jb-float grid h-6 w-6 place-items-center rounded-full border bg-[var(--surface-solid)] text-[14px] leading-none text-[var(--muted)] card-shadow hover:text-[var(--ink)]"
+              className="jb-float grid h-6 w-6 place-items-center rounded-full border bg-[var(--surface-solid)] text-[0.875rem] leading-none text-[var(--muted)] card-shadow hover:text-[var(--ink)]"
               style={{ borderColor: 'rgba(245,158,11,0.5)' }}
               aria-label="Dismiss notices"
               title="Dismiss"

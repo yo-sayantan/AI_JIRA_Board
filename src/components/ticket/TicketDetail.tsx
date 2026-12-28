@@ -126,7 +126,7 @@ function PrReportButton({
             hue={c}
             label="PR readiness report"
             title={v?.label ?? 'Open the report'}
-            chips={typeof v?.score === 'number' ? <span className="rounded-full px-2 py-[2px] text-[10.5px] font-bold tabular-nums" style={{ color: readable(c), background: tint(c, 0.16) }}>{v.score}/100</span> : undefined}
+            chips={typeof v?.score === 'number' ? <span className="rounded-full px-2 py-[2px] text-[0.65625rem] font-bold tabular-nums" style={{ color: readable(c), background: tint(c, 0.16) }}>{v.score}/100</span> : undefined}
           />
           <BannerMeta>
             {report.enriched ? 'AI-enriched' : 'derived'}
@@ -138,7 +138,7 @@ function PrReportButton({
           <button
             type="button"
             onClick={() => onGenerate(ticketKey)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-bold transition-colors hover:bg-[var(--surface-2)]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-[0.6875rem] font-bold transition-colors hover:bg-[var(--surface-2)]"
             style={{ borderColor: tint(ai, 0.45), color: readable(ai) }}
             title="Rebuild this report from the latest Jira / Bitbucket state (runs in the background)"
           >
@@ -167,7 +167,7 @@ function PrReportButton({
     )
   }
   return (
-    <div className="mb-4 rounded-xl border border-dashed border-[var(--line)] px-3.5 py-2 text-[11.5px] text-[var(--muted)]">
+    <div className="mb-4 rounded-xl border border-dashed border-[var(--line)] px-3.5 py-2 text-[0.71875rem] text-[var(--muted)]">
       No PR readiness report yet — it is generated automatically after the next fetch, or run{' '}
       <code className="rounded bg-[var(--surface-2)] px-1">bash jira-intern/local-runner/pr-report.sh {ticketKey}</code>
     </div>
@@ -295,12 +295,12 @@ export function TicketDetail({
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[12px] font-bold" style={{ color: readable(accent) }}>
+                <span className="font-mono text-[0.75rem] font-bold" style={{ color: readable(accent) }}>
                   {ticket.key}
                 </span>
                 <PointsTag points={ticket.storyPoints} />
               </div>
-              <h2 className="mt-0.5 text-[16px] font-extrabold leading-snug text-[var(--ink)]">{ticket.title}</h2>
+              <h2 className="mt-0.5 text-[1rem] font-extrabold leading-snug text-[var(--ink)]">{ticket.title}</h2>
             </div>
             <button
               onClick={onClose}
@@ -352,7 +352,7 @@ export function TicketDetail({
             {onArchive && ticket.column === 'done' && (
               <button
                 onClick={() => onArchive(ticket.key)}
-                className="glass-interactive inline-flex items-center gap-1.5 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[11px] font-bold"
+                className="glass-interactive inline-flex items-center gap-1.5 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[0.6875rem] font-bold"
                 style={{ ...glassChip('#f59e0b'), color: readable('#b45309') }}
                 title="Move this ticket to Shipped now (removes it from the board)"
               >
@@ -370,7 +370,7 @@ export function TicketDetail({
                 href={jiraHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-interactive inline-flex items-center gap-1 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[11px] font-bold"
+                className="glass-interactive inline-flex items-center gap-1 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[0.6875rem] font-bold"
                 style={{ ...glassChip('#2684ff'), color: 'var(--link)' }}
               >
                 Open in Jira ↗
@@ -385,7 +385,7 @@ export function TicketDetail({
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="glass-interactive inline-flex items-center gap-1 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[11px] font-bold"
+                  className="glass-interactive inline-flex items-center gap-1 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[0.6875rem] font-bold"
                   style={{ ...glassChip('#a855f7'), color: 'var(--pr-link)' }}
                   title={prMeta(p.state).label}
                 >
@@ -423,7 +423,7 @@ export function TicketDetail({
                 <BannerHead hue={BANNER_HUE.ai} label="Written by the AI intern" title={ticket.column === 'todo' || ticket.column === 'prog' ? 'AI Brief' : 'AI Summary'} />
                 <BannerMeta>auto-generated{ticket.aiSummaryAt ? ` · ${fmtDate(ticket.aiSummaryAt)}` : ''}</BannerMeta>
               </div>
-              <SafeHtml html={unwrapBrief(ticket.aiSummary)} className="px-3.5 py-3 text-[13.5px] leading-relaxed text-[var(--ink-soft)]" />
+              <SafeHtml html={unwrapBrief(ticket.aiSummary)} className="px-3.5 py-3 text-[0.84375rem] leading-relaxed text-[var(--ink-soft)]" />
             </div>
           )}
 
@@ -505,7 +505,7 @@ export function TicketDetail({
           {(ticket.effortEstimate || ticket.estDays) && (
             <Section title="Effort estimate" icon={<ClockIcon color={lift(SECTION_HUE.effort)} size={14} />} accent={SECTION_HUE.effort} defaultOpen={false}>
               {ticket.estDays && (
-                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ color: readable(accent), background: tint(accent, 0.12) }}>
+                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold" style={{ color: readable(accent), background: tint(accent, 0.12) }}>
                   <ClockIcon color={lift(accent)} size={12} /> {ticket.estDays}
                 </div>
               )}
@@ -518,7 +518,7 @@ export function TicketDetail({
             <Section title="Open questions" icon={<QuestionIcon color={lift(SECTION_HUE.questions)} size={14} />} accent={SECTION_HUE.questions} count={ticket.openQuestions.length}>
               <ul className="flex flex-col gap-1.5">
                 {ticket.openQuestions.map((q, i) => (
-                  <li key={i} className="flex gap-2 text-[13px] text-[var(--ink-soft)]">
+                  <li key={i} className="flex gap-2 text-[0.8125rem] text-[var(--ink-soft)]">
                     <span style={{ color: readable(accent) }}>•</span>
                     {q}
                   </li>
@@ -555,7 +555,7 @@ export function TicketDetail({
           {((ticket.updateLog && ticket.updateLog.length > 0) || ticket.lastUpdate) && (
             <Section title="Update log" icon={<ClockIcon color={lift(SECTION_HUE.log)} size={14} />} accent={SECTION_HUE.log} count={ticket.updateLog?.length || undefined}>
               {ticket.lastUpdate && (
-                <div className="mb-2.5 text-[12px] text-[var(--muted)]">
+                <div className="mb-2.5 text-[0.75rem] text-[var(--muted)]">
                   Last updated <span className="font-semibold text-[var(--ink-soft)]">{fmtDateTime(ticket.lastUpdate)}</span> ({relTime(ticket.lastUpdate, now)})
                 </div>
               )}
@@ -570,7 +570,7 @@ export function TicketDetail({
             </Section>
           )}
 
-          <div className="mt-4 text-center text-[11px] text-[var(--muted)]">
+          <div className="mt-4 text-center text-[0.6875rem] text-[var(--muted)]">
             Generated by JIRA Intern{ticket.lastUpdate ? ` · updated ${fmtDate(ticket.lastUpdate)}` : ''}
           </div>
         </div>
@@ -610,9 +610,9 @@ function Section({
     <div className="mb-3 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface-solid)]">
       <button aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left">
         <span className="inline-flex" aria-hidden>{icon}</span>
-        <span className="text-[13px] font-bold text-[var(--ink)]">{title}</span>
+        <span className="text-[0.8125rem] font-bold text-[var(--ink)]">{title}</span>
         {typeof count === 'number' && (
-          <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ color: readable(accent), background: tint(accent, 0.14) }}>
+          <span className="rounded-full px-1.5 py-0.5 text-[0.625rem] font-bold" style={{ color: readable(accent), background: tint(accent, 0.14) }}>
             {count}
           </span>
         )}
@@ -641,8 +641,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   if (children == null || children === '' || children === '—') return null
   return (
     <div className="flex gap-3 border-b border-[var(--line)] py-1.5 last:border-0">
-      <span className="w-[120px] shrink-0 text-[11.5px] font-semibold text-[var(--muted)]">{label}</span>
-      <span className="min-w-0 flex-1 text-[12.5px] text-[var(--ink-soft)]">{children}</span>
+      <span className="w-[120px] shrink-0 text-[0.71875rem] font-semibold text-[var(--muted)]">{label}</span>
+      <span className="min-w-0 flex-1 text-[0.78125rem] text-[var(--ink-soft)]">{children}</span>
     </div>
   )
 }
@@ -665,7 +665,7 @@ function OverviewGrid({ ticket }: { ticket: Ticket }) {
               title={`${fmtDays(ct.progressDays)} in progress · ${fmtDays(ct.reviewDays)} in review`}
             >
               · <span className="font-semibold" style={{ color: readable('#8b5cf6') }}>{fmtDays(ct.devDays)}</span> dev
-              <span className="text-[11px]">
+              <span className="text-[0.6875rem]">
                 {' '}
                 ({fmtDays(ct.progressDays)} progress, {fmtDays(ct.reviewDays)} review)
               </span>
@@ -736,7 +736,7 @@ function AcceptanceChecklist({ storageKey, items, accent }: { storageKey: string
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]">
           <motion.div className="h-full w-full origin-left rounded-full" style={{ background: accent }} animate={{ transform: `scaleX(${pct / 100})` }} transition={FILL} />
         </div>
-        <span className="text-[11px] font-semibold tabular-nums text-[var(--muted)]">{done}/{items.length}</span>
+        <span className="text-[0.6875rem] font-semibold tabular-nums text-[var(--muted)]">{done}/{items.length}</span>
       </div>
       <ul className="flex flex-col gap-1">
         {items.map((it, i) => (
@@ -746,7 +746,7 @@ function AcceptanceChecklist({ storageKey, items, accent }: { storageKey: string
               className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-[var(--surface-2)]"
             >
               <span
-                className="mt-[2px] grid h-4 w-4 shrink-0 place-items-center rounded border text-[10px]"
+                className="mt-[2px] grid h-4 w-4 shrink-0 place-items-center rounded border text-[0.625rem]"
                 style={{
                   borderColor: checked[i] ? lift(accent) : 'var(--line-strong)',
                   background: checked[i] ? accent : 'transparent',
@@ -755,7 +755,7 @@ function AcceptanceChecklist({ storageKey, items, accent }: { storageKey: string
               >
                 {checked[i] ? '✓' : ''}
               </span>
-              <span className={`text-[13px] ${checked[i] ? 'text-[var(--muted)] line-through' : 'text-[var(--ink-soft)]'}`}>{it}</span>
+              <span className={`text-[0.8125rem] ${checked[i] ? 'text-[var(--muted)] line-through' : 'text-[var(--ink-soft)]'}`}>{it}</span>
             </button>
           </li>
         ))}
@@ -772,7 +772,7 @@ function PrRow({ pr }: { pr: PullRequest }) {
   const prHref = safeHref(pr.url)
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.6875rem]">
         {knownState ? <PrBadge state={pr.state} /> : <Pill color="#94a3b8">⊙ Pull request</Pill>}
         {pr.id != null &&
           (prHref ? (
@@ -787,7 +787,7 @@ function PrRow({ pr }: { pr: PullRequest }) {
         {/* Dev info comes from Jira's index, so PRs for one ticket can sit in different
             repos (app, pipeline, infra) — the number alone doesn't identify them. */}
         {pr.repo && (
-          <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-soft)]" title="Repository">
+          <span className="rounded-md bg-[var(--surface-solid)] px-1.5 py-0.5 font-mono text-[0.65625rem] text-[var(--ink-soft)]" title="Repository">
             {pr.repo}
           </span>
         )}
@@ -804,14 +804,14 @@ function PrRow({ pr }: { pr: PullRequest }) {
         {isMergedPr(pr) && pr.mergedAt && <span className="text-[var(--muted)]">merged {fmtDate(pr.mergedAt)}</span>}
       </div>
       {pr.reviewers && pr.reviewers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 text-[10.5px] text-[var(--muted)]">
+        <div className="flex flex-wrap items-center gap-1 text-[0.65625rem] text-[var(--muted)]">
           <PersonIcon size={11} />
           <span>Reviewers:</span>
           <span className="text-[var(--ink-soft)]">{pr.reviewers.join(', ')}</span>
         </div>
       )}
       {(pr.sourceBranch || pr.destinationBranch) && (
-        <div className="break-all rounded-md bg-[var(--surface-solid)] px-2 py-1 font-mono text-[10.5px] text-[var(--ink-soft)]">
+        <div className="break-all rounded-md bg-[var(--surface-solid)] px-2 py-1 font-mono text-[0.65625rem] text-[var(--ink-soft)]">
           {pr.sourceBranch} <span className="text-[var(--muted)]">→</span> {pr.destinationBranch || 'develop'}
         </div>
       )}
@@ -893,8 +893,8 @@ function Timeline({ entries, accent }: { entries: { when?: string | null; text?:
       {log.map((e, i) => (
         <li key={i} className="relative">
           <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--bg)]" style={{ background: i === 0 ? accent : 'var(--muted)' }} />
-          <div className={`text-[13px] ${i === 0 ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-soft)]'}`}>{e.label}</div>
-          {e.when && <div className="text-[10.5px] text-[var(--muted)]">{fmtDate(e.when)}</div>}
+          <div className={`text-[0.8125rem] ${i === 0 ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-soft)]'}`}>{e.label}</div>
+          {e.when && <div className="text-[0.65625rem] text-[var(--muted)]">{fmtDate(e.when)}</div>}
         </li>
       ))}
     </ul>
@@ -904,7 +904,7 @@ function Timeline({ entries, accent }: { entries: { when?: string | null; text?:
 function CommentItem({ c, now }: { c: Comment; now: number }) {
   return (
     <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2">
-      <div className="mb-1 flex items-center gap-2 text-[11px]">
+      <div className="mb-1 flex items-center gap-2 text-[0.6875rem]">
         <span className="font-semibold text-[var(--ink)]">{c.author || 'Comment'}</span>
         {c.when && <span className="text-[var(--muted)]">{fmtDate(c.when)} · {relTime(c.when, now)}</span>}
       </div>
@@ -945,7 +945,7 @@ function RefCards({ items }: { items: LinkRef[] }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={url}
-                  className="flex min-w-0 flex-1 items-center gap-1 text-[12.5px] font-medium hover:underline"
+                  className="flex min-w-0 flex-1 items-center gap-1 text-[0.78125rem] font-medium hover:underline"
                   style={{ color: 'var(--link)' }}
                 >
                   <span className="min-w-0 truncate">{label}</span>
@@ -957,9 +957,9 @@ function RefCards({ items }: { items: LinkRef[] }) {
               {l.reachable === false && <Pill color="#ef4444">unreachable</Pill>}
             </div>
             {(l.excerpt || l.summary) && (
-              <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-soft)]">{l.excerpt || l.summary}</p>
+              <p className="mt-1 text-[0.75rem] leading-relaxed text-[var(--ink-soft)]">{l.excerpt || l.summary}</p>
             )}
-            {hasTitle && url && <div className="mt-0.5 truncate font-mono text-[10px] text-[var(--muted)]">{url}</div>}
+            {hasTitle && url && <div className="mt-0.5 truncate font-mono text-[0.625rem] text-[var(--muted)]">{url}</div>}
           </div>
         )
       })}
@@ -990,24 +990,24 @@ function TreeRow({ node, onOpen, isRoot = false, user }: { node: Ticket; onOpen?
   const label = (
     <>
       <TypeIcon type={effectiveType(node)} color={lift(typeMeta(effectiveType(node)).color)} size={12} />
-      <span className="shrink-0 font-mono text-[11px] font-bold" style={{ color: readable(accent) }}>
+      <span className="shrink-0 font-mono text-[0.6875rem] font-bold" style={{ color: readable(accent) }}>
         {node.key}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--ink)]">{node.title}</span>
+      <span className="min-w-0 flex-1 truncate text-[0.78125rem] text-[var(--ink)]">{node.title}</span>
     </>
   )
   const meta = (
     <>
       {showAssignee && (
         <span
-          className="hidden shrink-0 items-center gap-1 rounded-full border border-[var(--line)] px-1.5 py-0.5 text-[10px] text-[var(--muted)] sm:inline-flex"
+          className="hidden shrink-0 items-center gap-1 rounded-full border border-[var(--line)] px-1.5 py-0.5 text-[0.625rem] text-[var(--muted)] sm:inline-flex"
           title={`Assigned to ${node.assignee}`}
         >
           <PersonIcon size={10} /> {node.assignee}
         </span>
       )}
       {!isRoot && nodeBranches.length > 0 && (
-        <span className="hidden shrink-0 items-center gap-1 text-[10px] text-[var(--muted)] md:inline-flex" title={nodeBranches.join('\n')}>
+        <span className="hidden shrink-0 items-center gap-1 text-[0.625rem] text-[var(--muted)] md:inline-flex" title={nodeBranches.join('\n')}>
           <BranchIcon size={10} /> {nodeBranches.length}
         </span>
       )}
@@ -1019,7 +1019,7 @@ function TreeRow({ node, onOpen, isRoot = false, user }: { node: Ticket; onOpen?
               href={safeHref(p.url)}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-[10px] font-bold hover:underline"
+              className="font-mono text-[0.625rem] font-bold hover:underline"
               style={{ color: 'var(--pr-link)' }}
               title={[p.repo, p.title].filter(Boolean).join(' — ')}
             >
@@ -1029,7 +1029,7 @@ function TreeRow({ node, onOpen, isRoot = false, user }: { node: Ticket; onOpen?
         </span>
       ))}
       {isRoot ? (
-        <span className="shrink-0 rounded-full border border-[var(--line)] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[var(--muted)]">this ticket</span>
+        <span className="shrink-0 rounded-full border border-[var(--line)] px-1.5 py-0.5 text-[0.59375rem] font-semibold uppercase tracking-wide text-[var(--muted)]">this ticket</span>
       ) : (
         <StatusBadge column={node.column} label={node.status} />
       )}
@@ -1068,12 +1068,12 @@ function LinkList({ items }: { items: LinkRef[] }) {
   return (
     <ul className="flex flex-col gap-1.5">
       {items.map((l, i) => (
-        <li key={i} className="flex flex-wrap items-center gap-2 text-[12.5px]">
+        <li key={i} className="flex flex-wrap items-center gap-2 text-[0.78125rem]">
           {l.key || l.url ? <ExternalLink href={l.url}>{l.key || l.title || l.url}</ExternalLink> : <span className="font-medium text-[var(--ink)]">{l.title}</span>}
           {l.summary && <span className="text-[var(--ink-soft)]">— {l.summary}</span>}
           {l.excerpt && <span className="w-full text-[var(--muted)]">{l.excerpt}</span>}
           {l.status && <Pill>{l.status}</Pill>}
-          {l.relation && <span className="text-[11px] italic text-[var(--muted)]">{l.relation}</span>}
+          {l.relation && <span className="text-[0.6875rem] italic text-[var(--muted)]">{l.relation}</span>}
           {l.reachable === false && <Pill color="#ef4444">unreachable</Pill>}
         </li>
       ))}
