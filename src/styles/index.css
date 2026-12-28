@@ -652,6 +652,13 @@ select.jb-field:disabled {
 }
 .jb-no-anim .jb-board-intro .ticket-card { animation: none; }
 
+/* The Done confetti (lib/confetti.ts) is never started with motion off; this hides a burst already in flight when
+   the switch or the OS setting changes mid-air. */
+@media (prefers-reduced-motion: reduce) {
+  .jb-confetti { display: none; }
+}
+.jb-no-anim .jb-confetti { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

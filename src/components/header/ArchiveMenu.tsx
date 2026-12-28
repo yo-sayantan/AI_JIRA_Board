@@ -58,9 +58,9 @@ export function ArchiveMenu({ served, busy, blocked, done, total, pct, parallel,
         <motion.button
           {...PRESSABLE}
           onClick={toggle}
-          aria-label={busy ? 'Archive rebuild in progress — open options' : 'Rebuild the Completed archive'}
+          aria-label={busy ? 'Archive rebuild in progress — open options' : 'Rebuild Shipped'}
           aria-expanded={open}
-          title={busy ? 'Rebuilding the Completed archive. Open for progress.' : 'Rebuild the Completed archive — all closed tickets, a date range, or one ticket'}
+          title={busy ? 'Rebuilding Shipped. Open for progress.' : 'Rebuild Shipped — all closed tickets, a date range, or one ticket'}
           className={`jb-raise relative grid h-9 w-9 place-items-center overflow-hidden rounded-xl text-white card-shadow${busy ? ' jb-archive-busy' : ''}`}
           style={{ ['--hue' as string]: GREEN, background: 'linear-gradient(135deg, #10d29a, #16a34a)', boxShadow: '0 6px 16px -8px rgba(16,185,129,0.75)' }}
         >
@@ -82,7 +82,7 @@ export function ArchiveMenu({ served, busy, blocked, done, total, pct, parallel,
           </motion.span>
         </motion.button>
       )}
-      title={busy ? 'Rebuilding complete archive...' : 'Rebuild Completed archive'}
+      title={busy ? 'Rebuilding Shipped…' : 'Rebuild Shipped'}
       subtitle={busy ? archiveBusyLine(done, total, phase, parallel) : 'Closed tickets you owned. A range or one ticket updates only those rows.'}
       progress={{ busy, fill, shimmer: !total, label: `Archive rebuild ${done} of ${total || '…'}` }}
       served={served}

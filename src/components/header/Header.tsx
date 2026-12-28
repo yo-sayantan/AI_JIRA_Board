@@ -286,7 +286,7 @@ export const Header = memo(function Header({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               type="search"
-              placeholder={shortcuts ? 'Search…  ( / )' : 'Search…'}
+              placeholder={shortcuts ? 'Search anything…  ( / )' : 'Search anything…'}
               className="w-36 bg-transparent text-[13px] text-[var(--ink)] outline-none placeholder:text-[var(--muted)] md:w-60"
             />
             {query && (
@@ -304,7 +304,7 @@ export const Header = memo(function Header({
             ariaLabel={served ? 'Refresh the board (active tickets only)' : 'Reload latest data'}
             title={
               served
-                ? `QUICK refresh — re-fetches only your ACTIVE tickets (seconds). The Completed archive is not touched.${shortcuts ? '  (r)' : ''}`
+                ? `QUICK refresh — re-fetches only your ACTIVE tickets (seconds). Shipped is not touched.${shortcuts ? '  (r)' : ''}`
                 : `Reload the latest data dump from disk${shortcuts ? '  (r)' : ''}`
             }
             idleLabel={served ? 'Refresh board' : 'Reload'}

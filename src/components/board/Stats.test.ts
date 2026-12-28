@@ -87,7 +87,7 @@ describe('the board’s pointer to the tickets taken from you', () => {
   it('leaves the Completed button as it was: a plain open, no filter', () => {
     const open = vi.fn()
     const el = mountWith({ takenCount: { total: 5, worked: 3 }, onOpenCompleted: open })
-    const gold = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Completed')) as HTMLButtonElement
+    const gold = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Shipped')) as HTMLButtonElement
     act(() => gold.click())
     expect(open).toHaveBeenCalledWith() // no options
   })

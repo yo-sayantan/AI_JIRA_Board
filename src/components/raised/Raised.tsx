@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { AssigneeHop, ColumnKey, LinkRef, RaisedTicket } from '../../types'
 import { COLUMN_META, mapStatusToColumn } from '../../lib/columns'
@@ -154,18 +154,17 @@ export function RaisedOverlay({
   )
 
   const terms = useMemo(() => parseQuery(q), [q])
-  const chipsMatch = (it: RaisedTicket) => {
-    if (proj && (it.project || projectOf(it.key)) !== proj) return false
-    if (typ && (effectiveType(it) || 'Other').trim() !== typ) return false
-    if (bucket && bucketOf(it) !== bucket) return false
-    if (who === 'moved') return handoffs(it).length > 0
-    return !who || whoHolds(it, user) === who
-  }
-  const filtered = useMemo(
-    () => items.filter((it) => chipsMatch(it) && matchRow(it, terms) !== null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, terms, proj, typ, bucket, who, user],
+  const chipsMatch = useCallback(
+    (it: RaisedTicket) => {
+      if (proj && (it.project || projectOf(it.key)) !== proj) return false
+      if (typ && (effectiveType(it) || 'Other').trim() !== typ) return false
+      if (bucket && bucketOf(it) !== bucket) return false
+      if (who === 'moved') return handoffs(it).length > 0
+      return !who || whoHolds(it, user) === who
+    },
+    [proj, typ, bucket, who, user],
   )
+  const filtered = useMemo(() => items.filter((it) => chipsMatch(it) && matchRow(it, terms) !== null), [items, terms, chipsMatch])
 
   // Chronology of when I RAISED them: newest first, year → month of `created`.
   const groups = useMemo(() => {
@@ -342,7 +341,7 @@ export function RaisedOverlay({
                         <input
                           value={q}
                           onChange={(e) => setQ(e.target.value)}
-                          placeholder="Ticket no., text, assignee…"
+                          placeholder="Search anything — try 6115 or a name"
                           title="A bare number searches ticket numbers only. Anything else is a text search — titles, assignees, labels, components."
                           className="w-52 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--muted)] md:w-64"
                         />

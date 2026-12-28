@@ -65,9 +65,9 @@ PREFERRED = {
 _QA_READY = ("qa", "ready for qa", "ready4qa", "awaiting qa", "qa ready", "ready for testing", "ready for test", "to test", "to be tested")
 _QA_WAITING_WORDS = {"ready", "awaiting", "pending", "queued", "moved", "handed", "for"}
 QA_LANE = ("qa", "qaip", "blocked", "hold", "done", "next")
-LANE_NAMES = "Ready for QA, QA In Progress, Blocked, On Hold, Next Sprint or Done"
+LANE_NAMES = "Ready for QA, QA In Progress, Blocked, On Hold, Up next or Done"
 NEXT_FROM = ("todo", "blocked", "qa", "hold")
-LABELS = {"todo": "To Do", "blocked": "Blocked", "hold": "On Hold", "prog": "In Progress", "rev": "In Review", "qa": "Ready for QA", "qaip": "QA In Progress", "done": "Done", "next": "Next Sprint"}
+LABELS = {"todo": "To Do", "blocked": "Blocked", "hold": "On Hold", "prog": "In Progress", "rev": "In Review", "qa": "Ready for QA", "qaip": "QA In Progress", "done": "Done", "next": "Up next"}
 
 
 def is_qa_in_progress(status):
@@ -85,11 +85,11 @@ def lane_blocker(current_column, target, qa_ticket, in_next=False, qa_in_progres
     if current_column == "done":
         return "A Done ticket stays in Done — it can’t be moved to another column."
     if in_next:
-        return None if target == "todo" else f"A Next Sprint ticket can only be moved back to To Do — not to {LABELS[target]}."
+        return None if target == "todo" else f"An Up next ticket can only be moved back to To Do — not to {LABELS[target]}."
     if target == "next":
         here = "qaip" if current_column == "qa" and qa_in_progress else current_column
         if here not in NEXT_FROM:
-            return f"Only To Do, Blocked, Ready for QA and On Hold tickets can be moved to Next Sprint — not ones in {LABELS[here]}."
+            return f"Only To Do, Blocked, Ready for QA and On Hold tickets can be moved to Up next — not ones in {LABELS[here]}."
         return None
     in_lane = current_column == "qa" or qa_ticket
     if target in ("qa", "qaip") and not in_lane:

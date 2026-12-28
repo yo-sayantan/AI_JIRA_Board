@@ -354,9 +354,9 @@ export function TicketDetail({
                 onClick={() => onArchive(ticket.key)}
                 className="glass-interactive inline-flex items-center gap-1.5 rounded-lg border bg-[var(--surface-solid)] px-2.5 py-1 text-[11px] font-bold"
                 style={{ ...glassChip('#f59e0b'), color: readable('#b45309') }}
-                title="Move this ticket to the Completed archive now (removes it from the board)"
+                title="Move this ticket to Shipped now (removes it from the board)"
               >
-                <TrophyIcon size={12} /> Move to Completed
+                <TrophyIcon size={12} /> Move to Shipped
               </button>
             )}
             {/* The link, not the bare key: pasted into chat, mail or a PR it opens the ticket. No URL in the dump → the key. */}

@@ -5,6 +5,14 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **A fresher voice, and confetti for Done.** The gold trophy chip and the archive it opens are now **Shipped** (with its
+  Preferences switch, tooltips and toasts); the Next Sprint space is **Up next** (in the move reasons too, on the board
+  and in `transition.py`). The intern's toasts say "Your intern's on it — the board updates when it's done.", "Intern's
+  taking its sweet time — reload when it's done." and "Lost the server — is it still running?". The error card opens
+  "Well, that broke. Here's what happened:", the empty board says "All clear. Go touch grass." (before the first fetch:
+  "Nothing here yet — let's fix that"), the search boxes say "Search anything…", and the toast setting reads "Toasts stay
+  for". A card dropped into **Done** pops a small confetti burst where it lands (`lib/confetti.ts`): Web Animations on
+  transform and opacity only, never on a refused drop, and none at all with Motion & animations off or reduced motion.
 - **More cheap cloud models, priced from Cursor's page, and roomier levels.** `cursor-prices.json` is now Cursor's Models &
   pricing page as published (63 rows: the included pool, current third-party models and its "Older models", with US data
   residency). The offered list is cheapest-first: **Low** Claude Haiku 5.5, GPT-6 Luna, Gemini 3.1 Flash-Lite (Gemini key) ·
