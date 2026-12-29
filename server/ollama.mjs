@@ -1,11 +1,11 @@
 // AI-Ollama lifecycle. The container runs only while BOTH hold:
 //
-//   1. Settings → "AI-Ollama container" is on            (ollamaEnabled)
+//   1. Preferences → Features → "AI-Ollama container" is on (ollamaEnabled)
 //   2. jira-intern/models/ contains a model               (a pulled Ollama model under
 //      models/manifests/, or a hand-dropped *.gguf — see jira-intern/models/README.md)
 //
 // That directory IS Ollama's store (docker-compose.yml binds it to /root/.ollama), so a pull
-// from Settings lands there and counts next time. The board drives the container through the
+// from Preferences lands there and counts next time. The board drives the container through the
 // Docker Engine API on the mounted socket; without the socket every action reports
 // 'unavailable' and Ollama simply follows compose.
 //

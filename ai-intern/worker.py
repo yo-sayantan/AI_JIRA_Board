@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JIRA-AI-Intern worker: HTTP control plane + file-queue consumer.
+"""AI-Intern worker: HTTP control plane + file-queue consumer.
 
 Listens on PORT (default 4322). Polls jira-intern/.ai-queue for enrich-report,
 summarize-active, and pull-model jobs. Local inference is Ollama (compose
@@ -749,7 +749,7 @@ def _cloud_allowed(provider, model):
     return _cloud_row(provider, model) is not None
 
 
-# Settings → AI has one dial (Low · Medium · High · Max) and no separate effort control: the level sets the effort a
+# Preferences → AI has one dial (Low · Medium · High · Max) and no separate effort control: the level sets the effort a
 # cloud model runs at. Max stays at high — its extra is the timeout and the costly models. Mirrors
 # src/lib/settings.ts::effortForLevel.
 EFFORT_FOR_LEVEL = {"low": "low", "moderate": "medium", "high": "high", "full": "high"}
@@ -2285,7 +2285,7 @@ def apply_saved_model(job):
 def process_job(job):
     # worker_loop already applied the saved Settings model to this job.
     typ = job.get("type")
-    # Settings → Features → AI off (or the retired "none" level) stops EVERY job type, including ones queued before it
+    # Preferences → Features → AI off (or the retired "none" level) stops EVERY job type, including ones queued before it
     # was switched off — the queue is drained, never run.
     if not ai_queue.ai_enabled(ai_queue.load_settings()):
         log(f"skip {typ} {job.get('key') or ''}: AI is switched off in Preferences".replace("  ", " "))

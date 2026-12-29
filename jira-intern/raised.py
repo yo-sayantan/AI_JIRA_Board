@@ -39,7 +39,7 @@ from _jira import (  # noqa: E402
 )
 from _sprint import apply_sprint  # noqa: E402
 
-# Same parallelism knob as the daily fetch (Settings → Parallel refresh).
+# Same parallelism knob as the daily fetch (Preferences → Parallel refresh).
 WORKERS = max(1, min(16, int(os.environ.get("REFRESH_WORKERS") or 8)))
 PAGE = 100
 

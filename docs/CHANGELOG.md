@@ -5,6 +5,17 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **Fixes found by the help-guide audit.** A Cloud-only setup (the Atlassian Cloud key — token + email — and a
+  `*.atlassian.net` Site URL or Jira Base URL, which is what `_config.jira_cloud` fetches with) no longer gets the amber
+  "required key missing" dot and "Add API keys first", and the key dialog shows Jira as "Using Cloud" instead of
+  "Required" (`apiKeys.ts::requirementMet`). A local model marked host / Metal now downloads where the jobs run —
+  Preferences → AI → Host Ollama · Metal decides both — instead of to Ollama.app with that box unticked (where nothing asked
+  for it and it stayed "not downloaded"); the Download button says where it goes, and a host-sized model with the box
+  unticked says so in the note. `start-jira-board.sh` no longer tells a Linux or Windows user with Docker stopped that
+  "Docker Desktop is not installed": Linux gets `systemctl start docker` (or the docker-group fix when the socket refuses
+  them), WSL and Git Bash are told to start Docker Desktop, and a missing `docker` says to install it; macOS still starts
+  Docker Desktop itself. Log lines and comments say AI-Intern and Preferences (not JIRA-AI-Intern / Settings),
+  and the help guide (pages 04, 06, 09, 11) describes the fixed behaviour.
 - **The Daily kit: stand-up, review prep, sprint demo and release notes.** A header button (Preferences → Features → Daily
   kit) opens four kits built from the board (`src/lib/digest.ts`): what moved since the last working day, today's focus and
   blockers; open PRs to merge, fix or chase and Done-gate gaps; what the sprint finished and what to show; release notes for

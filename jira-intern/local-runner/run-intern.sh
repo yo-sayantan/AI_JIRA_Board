@@ -144,7 +144,7 @@ fi
 if [ "${AI_ENABLED:-1}" = "0" ]; then
   echo "$(date): AI is switched off in Preferences — skipping the summary pass" | tee -a "$LOG"
 elif [ "$code" = "0" ] && [ "$NEED_SUMMARY" = "1" ]; then
-  echo "$(date): enqueueing AI-summary pass for JIRA-AI-Intern…" | tee -a "$LOG"
+  echo "$(date): enqueueing AI-summary pass for AI-Intern…" | tee -a "$LOG"
   python3 "$INTERN_DIR/ai_queue.py" enqueue --type summarize-active >>"$LOG" 2>&1 \
     || echo "$(date): could not enqueue summary job (ignored)" | tee -a "$LOG"
 elif [ "$code" = "0" ] && [ "$NEED_SUMMARY" = "0" ]; then

@@ -77,7 +77,7 @@ BB_OK = True
 # FAILED — never that the ticket has no code — so callers fall back instead of wiping data.
 DEV = {}
 
-# Tickets (and their sub-tasks) are built this many at a time — Settings → Parallel refresh.
+# Tickets (and their sub-tasks) are built this many at a time — Preferences → Parallel refresh.
 WORKERS = max(1, min(16, int(os.environ.get("REFRESH_WORKERS") or 8)))
 # Ticket builds nest Bitbucket fan-outs (repos × states per PR scan), so cap requests in flight.
 _BB_SLOTS = threading.BoundedSemaphore(16)
