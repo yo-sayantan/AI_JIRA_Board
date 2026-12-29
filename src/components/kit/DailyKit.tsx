@@ -162,12 +162,12 @@ export function DailyKit({
                   <SparkleIcon size={20} color={lift(AI)} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[22px] font-black leading-none tracking-tight text-[var(--ink)]">Daily kit</h2>
-                  <p className="mt-1.5 text-[12px] font-medium text-[var(--muted)]">Your stand-up, review prep, sprint demo and release notes — from the board, ready to say or paste.</p>
+                  <h2 className="text-[1.375rem] font-black leading-none tracking-tight text-[var(--ink)]">Daily kit</h2>
+                  <p className="mt-1.5 text-[0.75rem] font-medium text-[var(--muted)]">Your stand-up, review prep, sprint demo and release notes — from the board, ready to say or paste.</p>
                 </div>
                 <button
                   onClick={onClose}
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[15px] text-[var(--muted)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface-solid)] text-[0.9375rem] text-[var(--muted)] transition-colors hover:border-[var(--muted)] hover:text-[var(--ink)]"
                   aria-label="Close the Daily kit"
                 >
                   ✕
@@ -185,7 +185,7 @@ export function DailyKit({
                       aria-selected={on}
                       onClick={() => selectKind(k.key)}
                       title={k.hint}
-                      className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[12.5px] font-bold transition-colors"
+                      className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[0.78125rem] font-bold transition-colors"
                       style={on ? { ...selectedStyle(k.color), borderColor: lift(k.color) } : { borderColor: 'var(--line)', background: 'var(--surface-solid)', color: 'var(--ink-soft)' }}
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: k.color }} aria-hidden />
@@ -200,10 +200,10 @@ export function DailyKit({
             {/* toolbar */}
             <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--line)] px-6 py-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-bold" style={{ color: readable(meta.color) }}>
+                <p className="truncate text-[0.8125rem] font-bold" style={{ color: readable(meta.color) }}>
                   {digest.title}
                 </p>
-                <p className="truncate text-[11.5px] text-[var(--muted)]">{digest.subtitle}</p>
+                <p className="truncate text-[0.71875rem] text-[var(--muted)]">{digest.subtitle}</p>
               </div>
               {kind === 'release' && (
                 <div role="group" aria-label="Period" className="flex items-center gap-1">
@@ -212,7 +212,7 @@ export function DailyKit({
                       key={p.key}
                       aria-pressed={period === p.key}
                       onClick={() => setPeriod(p.key)}
-                      className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
+                      className="rounded-full border px-2.5 py-1 text-[0.6875rem] font-bold transition-colors"
                       style={period === p.key ? { ...selectedStyle(meta.color), borderColor: lift(meta.color) } : { borderColor: 'var(--line)', color: 'var(--muted)', background: 'var(--surface-solid)' }}
                     >
                       {p.label}
@@ -227,7 +227,7 @@ export function DailyKit({
                       key={v}
                       aria-pressed={showing === v}
                       onClick={() => setView(v)}
-                      className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
+                      className="rounded-full border px-2.5 py-1 text-[0.6875rem] font-bold transition-colors"
                       style={showing === v ? { ...selectedStyle(AI), borderColor: lift(AI) } : { borderColor: 'var(--line)', color: 'var(--muted)', background: 'var(--surface-solid)' }}
                     >
                       {v === 'ai' ? 'AI write-up' : 'From the board'}
@@ -238,7 +238,7 @@ export function DailyKit({
               <motion.button
                 {...PRESSABLE}
                 onClick={copy}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.75rem] font-bold"
                 style={{ borderColor: tint('#0ea5e9', 0.45), background: tint('#0ea5e9', 0.07), color: lift('#0284c7') }}
                 aria-live="polite"
               >
@@ -251,7 +251,7 @@ export function DailyKit({
                 disabled={pending}
                 aria-disabled={!ai.available || pending}
                 title={ai.available ? 'Send these facts to the AI intern for a written version (uses the model chosen in Preferences)' : ai.reason}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-bold disabled:opacity-70"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.75rem] font-bold disabled:opacity-70"
                 style={{ borderColor: tint(AI, 0.5), background: tint(AI, ai.available ? 0.1 : 0.04), color: lift(AI), opacity: ai.available ? 1 : 0.7 }}
               >
                 {pending ? <span className="animate-spin h-3 w-3 rounded-full border-2 border-current border-t-transparent" aria-hidden /> : <SparkleIcon size={13} color="currentColor" />}
@@ -260,7 +260,7 @@ export function DailyKit({
             </div>
 
             {(note || result?.state === 'failed' || stale) && (
-              <p className="shrink-0 border-b border-[var(--line)] px-6 py-2 text-[11.5px]" style={{ color: readable(result?.state === 'failed' || note ? '#d97706' : '#64748b') }} role="status">
+              <p className="shrink-0 border-b border-[var(--line)] px-6 py-2 text-[0.71875rem]" style={{ color: readable(result?.state === 'failed' || note ? '#d97706' : '#64748b') }} role="status">
                 {note ?? (result?.state === 'failed' ? `The AI could not write this one: ${result.error ?? 'unknown error'}` : `This write-up is from ${result?.factsDate}'s board — write again for today.`)}
               </p>
             )}
@@ -269,7 +269,7 @@ export function DailyKit({
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               {showing === 'ai' ? (
                 <motion.div key={result?.generatedAt ?? 'ai'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={COLLAPSE} data-kit-ai>
-                  <div className="mb-3 flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.08em]" style={{ color: lift(AI) }}>
+                  <div className="mb-3 flex items-center gap-2 text-[0.65625rem] font-bold uppercase tracking-[0.08em]" style={{ color: lift(AI) }}>
                     <SparkleIcon size={12} color="currentColor" />
                     AI write-up
                     <span className="font-semibold normal-case tracking-normal text-[var(--muted)]">
@@ -277,13 +277,13 @@ export function DailyKit({
                       {result?.generator ? ` · ${result.generator}` : ''}
                     </span>
                   </div>
-                  <SafeHtml html={result?.html ?? ''} className="text-[14px] leading-relaxed text-[var(--ink-soft)]" />
+                  <SafeHtml html={result?.html ?? ''} className="text-[0.875rem] leading-relaxed text-[var(--ink-soft)]" />
                 </motion.div>
               ) : (
                 <div className="flex flex-col gap-5" data-kit-facts>
                   {digest.sections.map((s) => (
                     <section key={s.id} aria-label={s.title}>
-                      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
+                      <h3 className="mb-2 flex items-center gap-2 text-[0.6875rem] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
                         <span className="h-3 w-1 rounded-full" style={{ background: tint(meta.color, 0.6) }} aria-hidden />
                         {s.title}
                         <span className="font-semibold tabular-nums text-[var(--muted)]">{s.items.length}</span>
@@ -291,10 +291,10 @@ export function DailyKit({
                       {s.items.length ? (
                         <ul className="flex flex-col gap-1.5">
                           {s.items.map((it, i) => (
-                            <li key={`${it.key ?? ''}-${i}`} className="flex min-w-0 items-baseline gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[12.5px]">
+                            <li key={`${it.key ?? ''}-${i}`} className="flex min-w-0 items-baseline gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[0.78125rem]">
                               <span className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full" style={{ background: TONE[it.tone ?? 'info'] }} aria-hidden />
                               {it.key && (
-                                <button onClick={() => onOpen(it.key!)} className="shrink-0 font-mono text-[11.5px] font-bold hover:underline" style={{ color: readable(meta.color) }} title={`Open ${it.key}`}>
+                                <button onClick={() => onOpen(it.key!)} className="shrink-0 font-mono text-[0.71875rem] font-bold hover:underline" style={{ color: readable(meta.color) }} title={`Open ${it.key}`}>
                                   {it.key}
                                 </button>
                               )}
@@ -306,7 +306,7 @@ export function DailyKit({
                           ))}
                         </ul>
                       ) : (
-                        <p className="rounded-lg border border-dashed border-[var(--line)] px-3 py-2 text-[12px] text-[var(--muted)]">{s.empty}</p>
+                        <p className="rounded-lg border border-dashed border-[var(--line)] px-3 py-2 text-[0.75rem] text-[var(--muted)]">{s.empty}</p>
                       )}
                     </section>
                   ))}

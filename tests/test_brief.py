@@ -390,7 +390,7 @@ class NextStep(unittest.TestCase):
         self.assertTrue(brief.stage_of({"column": "qa", "status": "Ready for QA"})[0].startswith("Ready for QA"))
         self.assertTrue(brief.stage_of({"column": "qa", "status": "QA"})[0].startswith("Ready for QA"))
         future = "Platform Sprint 25 (future · 2027-01-04 → 2027-01-15)"
-        self.assertEqual(brief.stage_of({"column": "todo", "sprint": future})[0], "Next Sprint — queued, not started")
+        self.assertEqual(brief.stage_of({"column": "todo", "sprint": future})[0], "Up next (Next Sprint) — queued, not started")
         self.assertTrue(brief.stage_of({"column": "todo", "sprint": "Sprint 24 (active · 2026-12-21 → 2027-01-01)"})[0].startswith("To Do"))
 
     def test_next_step_is_read_as_one_plain_line(self):
