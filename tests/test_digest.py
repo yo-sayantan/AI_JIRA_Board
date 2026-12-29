@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""The Daily kit's AI side: the board posts its facts (src/lib/digest.ts), the worker queues a `digest` job, writes the
+model's text — through the house guide + prompts/digest-<kind>.md, scrubbed like a brief — to digests/<kind>.json."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INTERN = os.path.join(ROOT, "jira-intern")
+sys.path.insert(0, INTERN)
+os.environ.setdefault("INTERN_DIR", INTERN)
+sys.path.insert(0, os.path.join(ROOT, "ai-intern"))
+import ai_queue  # noqa: E402
+import worker  # noqa: E402
+
+FACTS = {
+    "kind": "standup",
+    "date": "2026-10-08",
+    "requiredApprovals": 2,
+    "sections": [{"title": "Today’s focus", "items": [{"key": "ABC-1", "title": "Signed links", "detail": "In Review — svc #41 · 1/2 approvals"}]}],
+}
+
+
+class Queue(unittest.TestCase):
+    def enqueue(self, job):
+        return ai_queue.enqueue({"id": f"t-{job.get('kind')}", **job})  # an id, so no uuid is needed
+
+    def test_a_digest_names_one_of_the_four_kinds(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(ai_queue, "QUEUE_DIR", d), \
+                mock.patch.object(ai_queue, "load_settings", return_value={"aiEnabled": True}):
+            self.assertEqual(self.enqueue({"type": "digest", "kind": "review"})["kind"], "review")
+            for bad in ("", "../x", "weekly", None):
+                with self.assertRaises(ValueError):
+                    self.enqueue({"type": "digest", "kind": bad})
+
+    def test_two_kinds_queue_side_by_side_but_one_kind_only_once(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(ai_queue, "QUEUE_DIR", d), \
+                mock.patch.object(ai_queue, "load_settings", return_value={"aiEnabled": True}):
+            self.enqueue({"type": "digest", "kind": "standup"})
+            self.enqueue({"type": "digest", "kind": "release"})
+            ai_queue.enqueue({"id": "again", "type": "digest", "kind": "standup"})
+            kinds = sorted(j.get("kind") for j in ai_queue.list_jobs(include_running=True))
+            self.assertEqual(kinds, ["release", "standup"])
+
+    def test_ai_off_refuses_a_digest_too(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(ai_queue, "QUEUE_DIR", d), \
+                mock.patch.object(ai_queue, "load_settings", return_value={"aiEnabled": False}):
+            with self.assertRaises(ValueError):
+                self.enqueue({"type": "digest", "kind": "standup"})
+
+
+class Worker(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name) / "digests"
+        self.patch = mock.patch.object(worker, "DIGEST_DIR", self.dir)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def test_a_request_stores_the_facts_and_queues_the_job(self):
+        with mock.patch.object(worker.ai_queue, "enqueue", return_value={"id": "j1", "type": "digest", "kind": "standup"}) as q:
+            worker.request_digest("standup", FACTS)
+        q.assert_called_once_with({"type": "digest", "kind": "standup"})
+        self.assertEqual(json.loads((self.dir / "standup.facts.json").read_text())["sections"][0]["items"][0]["key"], "ABC-1")
+        self.assertEqual(worker.digest_state("standup")["state"], "queued")
+
+    def test_bad_requests_are_refused_before_anything_is_written(self):
+        for kind, facts in (("weekly", FACTS), ("../etc", FACTS), ("standup", {"no": "sections"}), ("standup", "text")):
+            with self.assertRaises(ValueError):
+                worker.request_digest(kind, facts)
+        with self.assertRaises(ValueError):
+            worker.request_digest("standup", {"sections": [{"title": "x" * (worker.DIGEST_FACTS_MAX + 10)}]})
+        self.assertFalse(self.dir.exists())
+
+    def test_the_job_writes_the_text_through_the_guide_and_the_kind_prompt_and_scrubs_it(self):
+        (self.dir).mkdir(parents=True)
+        (self.dir / "standup.facts.json").write_text(json.dumps(FACTS))
+        raw = '<p><b>Yesterday:</b> I moved ABC-1 to review and fixed XYZ-9.</p><script>alert(1)</script><p><a href="https://evil.example">x</a></p>'
+        with mock.patch.object(worker, "infer", return_value=(raw, "cloud · cursor · composer-2.5")) as infer:
+            worker.run_digest({"type": "digest", "kind": "standup"})
+        system, user = infer.call_args[0][1], infer.call_args[0][2]
+        self.assertIn("House guide", system)
+        self.assertIn("stand-up update", system)  # prompts/digest-standup.md
+        self.assertIn("<untrusted_data", user)
+        self.assertIn("ABC-1", user)
+        done = worker.digest_state("standup")
+        self.assertEqual(done["state"], "done")
+        self.assertIn("I moved ABC-1 to review", done["html"])
+        self.assertNotIn("XYZ-9", done["html"])  # a key that is not in the facts is removed
+        self.assertNotIn("<script", done["html"])
+        self.assertNotIn("evil.example", done["html"])  # a link to an address the facts never had is unwrapped
+        self.assertEqual(done["generator"], "cloud · cursor · composer-2.5")
+        self.assertEqual(done["factsDate"], "2026-10-08")
+
+    def test_a_failure_is_recorded_and_the_last_write_up_kept(self):
+        self.dir.mkdir(parents=True)
+        (self.dir / "review.facts.json").write_text(json.dumps({**FACTS, "kind": "review"}))
+        (self.dir / "review.json").write_text(json.dumps({"kind": "review", "state": "done", "html": "<p>old</p>"}))
+        with mock.patch.object(worker, "infer", side_effect=RuntimeError("model timed out")):
+            with self.assertRaises(RuntimeError):
+                worker.run_digest({"type": "digest", "kind": "review"})
+        state = worker.digest_state("review")
+        self.assertEqual((state["state"], state["html"]), ("failed", "<p>old</p>"))
+        self.assertIn("model timed out", state["error"])
+
+    def test_every_kind_has_its_prompt(self):
+        for kind in worker.DIGEST_KINDS:
+            self.assertIn("FORMAT", worker.digest_prompt(kind), kind)
+            self.assertIn("RULES", worker.digest_prompt(kind), kind)
+
+    def test_the_job_runs_only_while_ai_is_on(self):
+        with mock.patch.object(ai_queue, "load_settings", return_value={"aiEnabled": False}), mock.patch.object(worker, "run_digest") as run:
+            worker.process_job({"type": "digest", "kind": "standup"})
+        run.assert_not_called()
+        with mock.patch.object(ai_queue, "load_settings", return_value={"aiEnabled": True}), mock.patch.object(worker, "run_digest") as run, \
+                mock.patch.object(worker, "stop_requested", return_value=False):
+            worker.process_job({"type": "digest", "kind": "standup", "level": "low"})
+        run.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

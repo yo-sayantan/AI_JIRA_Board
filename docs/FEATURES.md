@@ -338,6 +338,18 @@ scoped to `.jb-pdf.jb-deck-light`); **Colourful** is the original deck — a col
 gradients, a dark title slide. Palettes: `PALETTE` in `PrReportPrint.tsx`; the deck is never glass (paper). A state chip
 wraps inside its table cell instead of running into the next column.
 
+## Daily kit
+
+The header's **Daily kit** (Preferences → Features → **Daily kit**) prepares the meetings around the work from the board's
+data: **Stand-up** (since the last working day — Friday on a Monday: what moved, today's focus with each ticket's next step,
+blockers with the latest comment, watch-outs), **Review prep** (open PRs: ready to merge, needs your changes, waiting on
+reviewers; failing builds and open scan findings; Done-gate gaps such as a missing QA ticket), **Sprint demo** (what the
+active sprint finished, with its acceptance criteria as what to show, plus QA and review) and **Release notes** (completed
+work in this sprint / 14 / 30 days, grouped new · fixed · operations). The kit from the board shows at once — demo mode and
+`file://` included; **Write with AI** has the AI intern write it up (house guide + `ai-intern/prompts/digest-<kind>.md`, only
+the facts shown, scrubbed like a brief) and **Copy** puts it on the clipboard for Teams, email or Confluence. Ticket keys
+open the ticket. `src/lib/digest.ts`, `components/kit/DailyKit.tsx`, `worker.py::run_digest`; [AI-PIPELINE.md](AI-PIPELINE.md).
+
 ## AI briefs
 
 Per-ticket summary at the top of the drawer (and in Raised row peeks). Written by the AI
@@ -350,6 +362,12 @@ specific numbers, names and messages, then *What this means: …*. The evidence 
 section that adds a number or an id the evidence does not hold is replaced by the deterministic one, and the brief is
 rewritten when the evidence changes even though Jira's `updated` did not (`aiSummaryEvidence`). `evidence.py`,
 `ai-intern/brief.py`; [AI-PIPELINE.md](AI-PIPELINE.md).
+**Next step on cards.** Every brief ends with one concrete action (`Next step:` — "Ask a second reviewer on #412", "Raise the
+QA ticket"), stored as `aiNextStep` and shown as a quiet line with a violet arrow under the card's title (full text in its
+tooltip). Older briefs that already had a Next step bullet show it too. Preferences → **Next step on cards** turns it off;
+it needs AI on and never shows on Done cards. `brief.next_step`, `format.ts::nextStepOf`, `TicketCard.tsx::NextStepLine`.
+**The house guide.** Every AI prompt starts from `ai-intern/prompts/house-guide.md` — this board's lanes, move gates,
+approvals, evidence and writing rules, with the board's own settings filled in — so the AI writes about *this* board.
 
 ## Header
 

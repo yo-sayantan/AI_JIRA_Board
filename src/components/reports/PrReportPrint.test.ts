@@ -48,6 +48,17 @@ describe('PDF deck', () => {
     expect(extra?.textContent ?? '').not.toContain('Issue insight')
   })
 
+  it('gives the QA test plan its own slide, for QA', () => {
+    const report = reports.find((r) => r.tabs.some((t) => t.blocks.some((b) => b.title === 'QA test plan')))
+    expect(report, 'a demo report carries a QA test plan').toBeTruthy()
+    const el = render(report!)
+    const slide = [...el.querySelectorAll('.jb-slide')].find((s) => /checks? for QA/.test(s.textContent ?? ''))
+    expect(slide, 'a "N checks for QA" slide').toBeTruthy()
+    expect(slide!.textContent).toContain('The link stops working after 15 minutes')
+    const extra = [...el.querySelectorAll('.jb-slide')].find((s) => /Additional detail/.test(s.textContent ?? ''))
+    expect(extra?.textContent ?? '').not.toContain('The link stops working after 15 minutes')
+  })
+
   it('places every block of the report on some slide', () => {
     const report = reports[0]
     const el = render(report)

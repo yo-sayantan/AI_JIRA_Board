@@ -429,6 +429,10 @@ export interface CloudModelChoice {
   price?: CloudPrice | null
   /** A pricing caveat worth showing (e.g. a surcharge above 100k input tokens). */
   note?: string | null
+  /** What the model does well on this board's jobs (cloud-models.json `goodFor`), one short line. */
+  goodFor?: string | null
+  /** Where it falls short or what it costs you (cloud-models.json `watchOut`), one short line. */
+  watchOut?: string | null
   /** Costly: output price at or above the file's `costlyOutputUsd`, or the entry's own `costly`. */
   costly?: boolean
   /** Cursor only: false for a model your key's Cursor catalog does not list — Cursor may reject it. */
@@ -655,6 +659,49 @@ export async function moveTicketInJira(key: string, to: MoveTarget, mode: MoveMo
     const body = (await r.json().catch(() => null)) as MoveVerdict | null
     if (body) return body
     return { ok: false, error: `server answered ${r.status}` }
+  } catch {
+    return { ok: false, error: 'lost contact with the local server' }
+  }
+}
+
+// ── The Daily kit ────────────────────────────────────────────────────────────
+
+/** One kind's AI write-up as the worker keeps it (jira-intern/digests/<kind>.json). */
+export interface DigestResult {
+  kind?: string
+  state?: 'queued' | 'running' | 'done' | 'failed'
+  /** Sanitised HTML (worker.py::run_digest → brief.scrub). Kept while a newer one is queued or running. */
+  html?: string | null
+  generator?: string | null
+  generatedAt?: string | null
+  requestedAt?: string | null
+  /** The date of the facts it was written from. */
+  factsDate?: string | null
+  error?: string | null
+}
+
+/** The last AI write-up of every kind; null when the AI intern cannot be asked (file://, demo mode, intern down). */
+export async function getDigests(): Promise<Record<string, DigestResult> | null> {
+  if (demoMode || !isServed()) return null
+  try {
+    const r = await fetchWithTimeout('/api/digests', { cache: 'no-store' })
+    if (!r.ok) return null
+    const body = (await r.json()) as { digests?: Record<string, DigestResult> }
+    return body.digests ?? null
+  } catch {
+    return null
+  }
+}
+
+/** "Write with AI": hand the board's facts for one kind to the AI intern. */
+export async function requestDigest(kind: string, facts: unknown): Promise<{ ok: boolean; error?: string }> {
+  if (demoMode) return { ok: false, error: 'Demo mode is on — the AI is not asked for sample data.' }
+  if (!isServed()) return { ok: false, error: 'Open the board through its server to use the AI.' }
+  try {
+    const r = await fetch('/api/digests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, facts }) })
+    const body = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+    if (r.ok && body?.ok) return { ok: true }
+    return { ok: false, error: body?.error ?? `the server answered ${r.status}` }
   } catch {
     return { ok: false, error: 'lost contact with the local server' }
   }

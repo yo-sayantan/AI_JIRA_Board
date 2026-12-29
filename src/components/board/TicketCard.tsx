@@ -96,6 +96,25 @@ function motionOff(): boolean {
   }
 }
 
+const NEXT_STEP_COLOR = '#7c3aed'
+
+/** The AI brief's next action under the title: one quiet line (the full text in the tooltip), the AI violet arrow. */
+function NextStepLine({ text, small = false }: { text: string; small?: boolean }) {
+  return (
+    <p
+      className={`relative mt-1 flex min-w-0 items-baseline gap-1 leading-snug ${small ? 'text-[0.65625rem]' : 'text-[0.6875rem]'}`}
+      title={`Next step (from the AI brief): ${text}`}
+      data-next-step
+    >
+      <span className="shrink-0 font-bold" style={{ color: lift(NEXT_STEP_COLOR) }} aria-hidden>
+        →
+      </span>
+      <span className="sr-only">Next step: </span>
+      <span className="min-w-0 truncate text-[var(--ink-soft)]">{text}</span>
+    </p>
+  )
+}
+
 export const TicketCard = memo(function TicketCard({
   ticket,
   now,
@@ -108,6 +127,7 @@ export const TicketCard = memo(function TicketCard({
   moving = false,
   readyRev,
   readyDone,
+  nextStep = null,
 }: {
   ticket: Ticket
   now: number
@@ -128,6 +148,8 @@ export const TicketCard = memo(function TicketCard({
    */
   readyRev?: string | null
   readyDone?: string | null
+  /** The AI brief's one next action (format.ts::nextStepOf), as a primitive so the card stays memoised. null = none / off. */
+  nextStep?: string | null
 }) {
   const meta = COLUMN_META[ticket.column]
   const accent = meta?.accent ?? '#64748b'
@@ -359,6 +381,7 @@ export const TicketCard = memo(function TicketCard({
       <h3 className={`relative mt-1 line-clamp-2 font-semibold leading-snug text-[var(--ink)] [overflow-wrap:anywhere] ${sub ? 'text-[0.75rem]' : 'text-[0.8125rem]'}`}>
         {ticket.title}
       </h3>
+      {nextStep && <NextStepLine text={nextStep} small={sub} />}
 
       <div className={`relative flex flex-wrap items-center gap-1 ${sub ? 'mt-1' : 'mt-1.5'}`}>
         <PriorityGlyph priority={ticket.priority} />

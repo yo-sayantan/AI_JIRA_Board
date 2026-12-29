@@ -5,6 +5,31 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **The Daily kit: stand-up, review prep, sprint demo and release notes.** A header button (Preferences → Features → Daily
+  kit) opens four kits built from the board (`src/lib/digest.ts`): what moved since the last working day, today's focus and
+  blockers; open PRs to merge, fix or chase and Done-gate gaps; what the sprint finished and what to show; release notes for
+  this sprint / 14 / 30 days. They show at once — no AI, demo mode and `file://` included. **Write with AI** posts the same
+  facts to the AI intern (`POST /api/digests` → a `digest` job, one per kind) which writes them up with the house guide and
+  `ai-intern/prompts/digest-<kind>.md`, scrubbed like a brief, into `jira-intern/digests/<kind>.json` (git- and
+  docker-ignored); the panel polls, cross-fades the write-up in, and **Copy** puts either version on the clipboard.
+- **The PR report tells QA what to test and how to roll back.** The enrichment prompt (after the house guide) asks for a
+  `testPlan` — up to 8 checks, one per acceptance criterion, one per risky file or risk on its failure path, and a regression
+  check, each with *how* (the real endpoint, screen, config or environment) and *what it covers* — and a `rollback`: revert
+  PR #N with its migration / config, a flag, a redeploy, or "unknown" with the reason. They land in the AI assessment tab as a
+  **QA test plan** table and the Deployment card's Rollback row (it always said "unknown" before); the PDF deck gives the
+  plan its own slide, "N checks for QA". The demo report DEMO-230 shows one.
+- **A house guide for the AI, and a next step on every card.** `ai-intern/prompts/house-guide.md` tells every AI task how this
+  board works — lanes, move gates, required approvals, QA tickets, sub-task and epic rules, what Jenkins / Checkmarx / Dynatrace
+  evidence means, how to write and the untrusted-data rule — with the board's own settings filled in; the worker puts it
+  before every prompt and re-reads it on change. Briefs gain stage guidance for QA In Progress and Next Sprint and must end
+  with one concrete `Next step:` (≤ 20 words, naming the PR / ticket / build). The worker stores it as `aiNextStep`, every
+  writer carries it forward, and the board shows it under each card's title (Preferences → **Next step on cards**); older
+  briefs' Next step bullets show too, with no regeneration.
+- **28 cloud models, each saying what it is good for.** Every current model on Cursor's page with US data residency is offered
+  (17 through Cursor), plus 6 with an Anthropic key and 5 with a Gemini key — from $0.40 to $40 per 1M output. Each entry carries
+  `goodFor` / `watchOut`: one line on what it does well on this board's jobs (briefs, PR reports, test plans, stand-ups, release
+  notes) and one on where it falls short. Preferences shows them under the dropdown and in each option's tooltip; the guide's
+  price tables show them under the model's name. A test requires both lines on every shipped model.
 - **Text follows your browser's text size.** Every font size on the board was fixed in px, so raising the browser's default
   font size (Chrome / Edge: Settings → Appearance → Font size) changed nothing — only page zoom did. Font sizes and line
   heights are now rem (the same sizes at the default 16px), ticket descriptions and briefs included. The fixed columns that

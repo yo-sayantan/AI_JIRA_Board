@@ -427,7 +427,16 @@
   }
   var MAKER_RANK = { Cursor: 0, Anthropic: 1, OpenAI: 2, Google: 3, 'Z.ai': 4, Moonshot: 5, Meta: 6 };
 
-  // Cursor's price table + cloud-models.json → the cloud prices tables. Same sources as the worker and Settings.
+  // A model's goodFor / watchOut (cloud-models.json) as a small second line under its name.
+  function fitLine(e) {
+    if (!e || (!e.goodFor && !e.watchOut)) return '';
+    return (
+      '<div class="small fit">' + (e.goodFor ? '<span class="good">Good for:</span> ' + esc(e.goodFor) : '') +
+      (e.goodFor && e.watchOut ? '<br>' : '') + (e.watchOut ? '<span class="watch">Watch out:</span> ' + esc(e.watchOut) : '') + '</div>'
+    );
+  }
+
+  // Cursor's price table + cloud-models.json → the cloud prices tables. Same sources as the worker and Preferences.
   function fillPrices(prices, cfg) {
     if (!prices) return;
     var line = cfg && cfg.costlyOutputUsd != null ? cfg.costlyOutputUsd : 15; // DEFAULT_COSTLY_USD in src/lib/cloudModels.ts
@@ -462,10 +471,11 @@
           .map(function (m) {
             var note = m.note ? ' <span class="small" title="' + esc(m.note) + '">ⓘ</span>' : '';
             var e = listed && listed[m.name.toLowerCase()];
+            var fit = fitLine(e);
             var out = e && e.outputUsd != null ? e.outputUsd : m.output;
             var costly = e && typeof e.costly === 'boolean' ? e.costly : out >= line;
             return (
-              '<tr><td><b>' + esc(m.name) + '</b>' + note + '</td><td>' + esc(m.provider) + '</td><td>' + usd(m.input) + '</td><td>' +
+              '<tr><td><b>' + esc(m.name) + '</b>' + note + fit + '</td><td>' + esc(m.provider) + '</td><td>' + usd(m.input) + '</td><td>' +
               (m.cacheWrite == null ? dash : usd(m.cacheWrite)) + '</td><td>' + usd(m.cacheRead) + '</td><td>' + usd(out) +
               (costly ? ' <span class="costly" title="Costly: output at or above $' + line + ' per 1M tokens">⚠</span>' : '') + '</td></tr>'
             );
@@ -482,7 +492,7 @@
           .map(function (e) {
             var costly = typeof e.costly === 'boolean' ? e.costly : e.outputUsd != null && e.outputUsd >= line;
             return (
-              '<tr><td><b>' + esc(e.name) + '</b></td><td>' + (e.provider === 'claude' ? 'Claude (Anthropic key)' : 'Gemini (Google key)') +
+              '<tr><td><b>' + esc(e.name) + '</b>' + fitLine(e) + '</td><td>' + (e.provider === 'claude' ? 'Claude (Anthropic key)' : 'Gemini (Google key)') +
               '</td><td><code class="inl">' + esc(e.id) + '</code></td><td>' + usd(e.outputUsd) + (costly ? ' <span class="costly">⚠</span>' : '') +
               '</td><td>' + esc((e.efforts || []).join(' · ')) + '</td></tr>'
             );

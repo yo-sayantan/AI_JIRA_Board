@@ -413,6 +413,12 @@ export interface Ticket {
    * regenerated when the evidence changes even though Jira's `updated` did not. Written with aiSummary by the AI worker.
    */
   aiSummaryEvidence?: string | null
+  /**
+   * The brief's last bullet — ONE concrete action for the owner ("Ask a second reviewer on #412") — as plain text, shown on
+   * the ticket's card. Written with aiSummary by the AI worker (brief.next_step); absent on older briefs, where the card
+   * reads the "Next step" bullet from aiSummary itself (format.ts::nextStepOf).
+   */
+  aiNextStep?: string | null
 }
 
 /**
@@ -571,6 +577,8 @@ export interface RaisedTicket {
   aiSummary?: string | null
   aiSummaryAt?: string | null
   aiSummaryEvidence?: string | null
+  /** The brief's "Next step" line (see Ticket.aiNextStep). */
+  aiNextStep?: string | null
 }
 
 /** Adapt a raised row to the rich Ticket shape so the detail drawer can render it. */
