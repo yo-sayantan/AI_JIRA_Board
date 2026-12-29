@@ -105,11 +105,12 @@ A ring shows the 0–100 readiness score.
 **Daily kit — every ticket's story, and your meetings, prepared.** The **Daily kit** button in the header (the red number on
 it counts tickets that are blocked or failing) opens on six numbers — in flight, blocked, errors, struggling, reviews,
 done; click one to see just those tickets — and five tabs. **Tracker** shows a card per ticket, the ones in trouble first,
-with connected tickets (sub-tasks, the QA ticket, linked tickets) side by side in one group; QA tickets you raised for QA
-ride with the ticket they test and never jump to the top:
+one card per row with nothing cut, connected tickets (sub-tasks, the QA ticket, linked tickets) indented under the ticket
+they belong to; QA tickets you raised for QA ride with the ticket they test and never jump to the top. Click a title to
+open or close a card (or Expand all / Collapse all). Each card shows
 where it is and for how long, whether it went back a lane or was carried over, what is in its way (a blocker, a failing build
-or Dynatrace error, a comment saying it is stuck, review comments to answer), the newest comment, and a **Say** line you can
-copy as your update for that ticket. **Stand-up** (what moved since
+or Dynatrace error, a comment saying it is stuck, review comments to answer), the latest comments in full, and **Talking points** — your update for
+that ticket, one point per thing to cover, copied as a list. **Stand-up** (what moved since
 your last working day, today's focus, blockers), **Review prep** (which PRs can merge, which need your changes, which wait
 on reviewers, what still blocks Done), **Sprint demo** (what to show, in order, from the acceptance criteria) and **Release
 notes** (pick this sprint, 14 or 30 days). Each is ready at once from the board; **Write with AI** turns it into a spoken
