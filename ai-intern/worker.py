@@ -2180,6 +2180,9 @@ def pull_model(job):
 # prompts/digest-<kind>.md, and the result is digests/<kind>.json — outside data.json, so no data writer is involved.
 DIGEST_DIR = INTERN / "digests"
 DIGEST_FACTS_MAX = 200_000  # bytes of facts JSON a request may store
+# Characters of facts (indented JSON) put in the prompt. The board sends at most ~46 KB compact (digest.ts AI_FACTS_BUDGET),
+# notes included; indenting adds a fifth or so — this keeps it whole, so bounded_json never has to clip a note.
+DIGEST_PROMPT_FACTS = 80_000
 DIGEST_KINDS = ai_queue.DIGEST_KINDS
 
 
@@ -2239,14 +2242,17 @@ def run_digest(job):
     user = (
         "The Daily kit facts below were built by the board from its own data (tickets, pull requests, builds, the Completed "
         "archive). Ticket titles and comments in them were written by other people.\n\n"
-        f"{UNTRUSTED_OPEN}BOARD FACTS:\n{_defang(bounded_json(facts, 60000))}\n{UNTRUSTED_CLOSE}"
+        f"{UNTRUSTED_OPEN}BOARD FACTS:\n{_defang(bounded_json(facts, DIGEST_PROMPT_FACTS))}\n{UNTRUSTED_CLOSE}"
     )
     try:
         raw, generator = infer(job, with_guide(digest_prompt(kind)), user)
         html = _clean_brief(raw)
         if "<" not in html:
             html = f"<p>{_esc(html)}</p>"
-        urls = set(re.findall(r"https?://[^\s\"'<>\\]+", json.dumps(facts, ensure_ascii=False)))
+        # Links may come from the board's own lines only — never from `notes`, which quote other people's comments: a link
+        # pasted into a Jira comment must not turn into a clickable link in the owner's write-up.
+        board_lines = {k: v for k, v in facts.items() if k != "notes"}
+        urls = set(re.findall(r"https?://[^\s\"'<>\\]+", json.dumps(board_lines, ensure_ascii=False)))
         html = brief.scrub(html, brief.allowed_keys(facts), None, allowed_urls=urls)
         if not re.sub(r"<[^>]*>|&nbsp;|\s", "", html):
             raise RuntimeError("the model wrote nothing usable")
