@@ -30,15 +30,17 @@
     <header class="hero page">
       <div class="logo">☁️</div>
       <span class="step-of">Step 7 of 9 · optional</span><h1>AI with cloud models and prices</h1>
-      <p class="sub">Cursor, Claude and Gemini: which models Preferences offers, efforts, prices, what is costly.</p>
+      <p class="sub">Cursor, Claude and Gemini: turning cloud AI on, prices, what each level allows, the model list.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
-        <a href="#ai-cloud-prices">Cloud AI — model prices</a>
-        <a href="#direct-providers">Claude and Gemini — your own keys</a>
-        <a href="#cloud-models-file">Add or remove a cloud model — cloud-models.json</a>
+        <a href="#cloud-setup">Turn on cloud AI</a>
+        <a href="#ai-cloud-prices">Model prices</a>
+        <a href="#levels">What each level allows</a>
+        <a href="#direct-providers">Claude and Gemini with your own keys</a>
+        <a href="#cloud-models-file">Add or remove a cloud model</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
         <a href="01-requirements.html">01 · Requirements — what to install</a>
@@ -56,17 +58,30 @@
       </aside>
 
       <main class="content">
-<h2 id="ai-cloud-prices">Cloud AI — model prices</h2>
+<h2 id="cloud-setup">Turn on cloud AI</h2>
       <div class="card">
-        <h3>What a report costs, per model</h3>
-        <p class="small">The <b>i</b> button beside the cloud model list in Preferences opens this table. Rates are
-          <b>USD per 1 million tokens</b> at standard speed. <b>Which models Preferences offers</b> — and each one's efforts
-          (Low · Medium · High · Auto) and what counts as <b>costly</b> — is one file,
-          <code class="inl">ai-intern/cloud-models.json</code>: add a model there and it appears in Preferences, delete it and it is gone,
-          no code change. The prices below are Cursor's published
-          <a href="https://cursor.com/docs/models-and-pricing">models &amp; pricing</a> table, on file in
-          <code class="inl">ai-intern/cursor-prices.json</code> (<span id="cursor-checked">checked …</span>); it fills in a price that an entry in
-          <code class="inl">cloud-models.json</code> leaves out. Edit either file; the worker re-reads it within a minute.</p>
+        <h3>Three steps</h3>
+        <ol class="small">
+          <li>Add the provider's key: the key button in the board header → <code class="inl">CURSOR_API_KEY</code>,
+            <code class="inl">ANTHROPIC_API_KEY</code> or <code class="inl">GEMINI_API_KEY</code> → <b>Save</b>. It is
+            stored in <code class="inl">setup/.env</code> and used from the next AI call — no restart.</li>
+          <li>Preferences → AI → <b>Cloud AI</b>, then <b>Cursor</b>, <b>Gemini</b> or <b>Claude</b>. The status line should
+            read <code class="inl">CURSOR_API_KEY found · N models</code> (or the key for your provider).</li>
+          <li>Choose a level and a model, then <b>Save</b>. Models outside the level are greyed out; the tiles under the
+            list show the chosen model's prices.</li>
+        </ol>
+        <p class="small">Each provider bills its own key's account. The ticket text a job sends goes to that provider under
+          its terms; with <a href="06-ai-local-models.html">local models</a> it stays on your machine.</p>
+      </div>
+
+      <h2 id="ai-cloud-prices">Model prices</h2>
+      <div class="card">
+        <h3>USD per 1 million tokens</h3>
+        <p class="small">The <b>i</b> beside the cloud model list in Preferences opens this table. Prices are at standard
+          speed, from Cursor's <a href="https://cursor.com/docs/models-and-pricing">models &amp; pricing</a> page, on file
+          in <code class="inl">ai-intern/cursor-prices.json</code> (<span id="cursor-checked">checked …</span>). The rows
+          are the models in <code class="inl">ai-intern/cloud-models.json</code> that Cursor's table lists; an output price
+          set in <code class="inl">cloud-models.json</code> wins over the table.</p>
         <table>
           <thead>
             <tr><th>Model</th><th>Maker</th><th>Input</th><th>Cache write</th><th>Cache read</th><th>Output</th></tr>
@@ -75,12 +90,14 @@
             <tr><td colspan="6">Loading prices… (this needs JavaScript; the table itself is <code class="inl">ai-intern/cursor-prices.json</code>)</td></tr>
           </tbody>
         </table>
-        <p class="small"><b>Cache write</b> is what storing a prompt prefix for reuse costs; <b>cache read</b> is what
-          reusing it costs instead of full input. <b>—</b> means Cursor lists no cache-write price for that model.
-          A Cursor model must also be in <i>your key's</i> catalog to be found by name (Cursor's catalog is per account and
-          team). <span style="color:#dc2626">⚠</span> (red, at the right) marks a <b>costly</b> model: output at or above
-          <code class="inl">costlyOutputUsd</code> per 1M tokens (<span data-costly-line>$15</span> now, set in <code class="inl">cloud-models.json</code>).
-          A costly model always runs at <b>Medium</b> — its effort dropdown stays, disabled — unless <code class="inl">costlyShowEffort</code> is on.</p>
+        <ul class="small">
+          <li><b>Cache write</b> is the cost of storing a prompt prefix for reuse; <b>cache read</b> is the cost of reusing
+            it instead of paying full input. <b>—</b> means Cursor lists no cache-write price.</li>
+          <li><span class="costly">⚠</span> marks a <b>costly</b> model: output at or above
+            <code class="inl">costlyOutputUsd</code> per 1M tokens (<span data-costly-line>$15</span> now, set in
+            <code class="inl">cloud-models.json</code>). Only Max can run one.</li>
+          <li>Claude and Gemini on your own keys bill at Anthropic's and Google's own prices.</li>
+        </ul>
         <details class="faq">
           <summary>On Cursor's table but not in cloud-models.json (<span id="cursor-over-count">…</span>)</summary>
           <div class="a">
@@ -93,15 +110,36 @@
         <p class="data-src" data-src-for="prices" data-file="ai-intern/cursor-prices.json and ai-intern/cloud-models.json"></p>
       </div>
 
-      <h2 id="direct-providers">Claude and Gemini — your own keys</h2>
+      <h2 id="levels">What each level allows</h2>
       <div class="card">
-        <h3>Models listed for the direct providers</h3>
-        <p class="small">With <b>Claude</b> (billed by Anthropic, console.anthropic.com) or <b>Gemini</b> (billed by Google,
-          aistudio.google.com) selected in Preferences, the dropdown offers these rows of
-          <code class="inl">ai-intern/cloud-models.json</code>. Their <code class="inl">id</code> must be the exact model id
-          that provider's API accepts. Add the keys with the key button in the board header — they are saved in
-          <code class="inl">setup/.env</code> (<code class="inl">ANTHROPIC_API_KEY</code>, <code class="inl">GEMINI_API_KEY</code>)
-          and used from the next AI call, no restart.</p>
+        <h3>Preferences → AI: one dial sets the price range and the effort</h3>
+        <table>
+          <tr><th>Level</th><th>Effort</th><th>Cloud models it can run (output per 1M tokens)</th></tr>
+          <tr><td><b>Low</b></td><td>low</td><td>up to $1</td></tr>
+          <tr><td><b>Medium</b></td><td>medium</td><td>up to $5</td></tr>
+          <tr><td><b>High</b></td><td>high</td><td>up to $10, never a costly model</td></tr>
+          <tr><td><b>Max</b></td><td>high</td><td>every model, including costly ones and models with no listed price</td></tr>
+        </table>
+        <ul class="small">
+          <li>Models outside the level stay in the list, greyed out. Lower the level while one is selected and Preferences
+            switches to a model that fits. The intern refuses a job whose model the level does not allow.</li>
+          <li>A model runs at the level's effort when its <code class="inl">efforts</code> list includes it; otherwise at
+            <code class="inl">auto</code> (the model's own default) if listed, else the first effort listed.</li>
+          <li>A costly model always runs at Medium, unless <code class="inl">costlyShowEffort</code> is
+            <code class="inl">true</code> in the file.</li>
+          <li>Cursor sends the effort as the model's own setting when it has one. Otherwise, and always for Claude and
+            Gemini, it is added to the prompt as an instruction.</li>
+          <li>The level also sets how long a job may run — see <a href="06-ai-local-models.html#ai-intern">page 06</a>.</li>
+        </ul>
+      </div>
+
+      <h2 id="direct-providers">Claude and Gemini with your own keys</h2>
+      <div class="card">
+        <h3>The models listed for the direct providers</h3>
+        <p class="small">With <b>Claude</b> (billed by Anthropic, keys at console.anthropic.com) or <b>Gemini</b> (billed by
+          Google, keys at aistudio.google.com) selected, the list offers these entries of
+          <code class="inl">ai-intern/cloud-models.json</code>. Each <code class="inl">id</code> must be the exact model id
+          that provider's API accepts.</p>
         <table>
           <thead><tr><th>Model</th><th>Provider</th><th>Id</th><th>Output / 1M</th><th>Efforts</th></tr></thead>
           <tbody id="direct-model-rows"><tr><td colspan="5">Loading… (this needs JavaScript; the list itself is <code class="inl">ai-intern/cloud-models.json</code>)</td></tr></tbody>
@@ -111,25 +149,35 @@
       <h2 id="cloud-models-file">Add or remove a cloud model — cloud-models.json</h2>
       <div class="card">
         <h3>One file is the whole list</h3>
-        <p class="small"><code class="inl">ai-intern/cloud-models.json</code> is exactly what Preferences → AI → Cloud offers.
-          Add an entry and the model appears there; delete it and it is gone — no code change, no rebuild. The AI Intern
-          re-reads the file within a minute. Each entry:</p>
+        <p class="small"><code class="inl">ai-intern/cloud-models.json</code> is exactly what Preferences → AI →
+          <b>Cloud AI</b> offers. Add an entry and the model appears; delete it and it is gone — no code change, no rebuild.
+          The intern re-reads the file within a minute; reopen Preferences to see the change. If it does not show, run
+          <code class="inl">docker compose restart jira-ai</code>. An entry looks like this:</p>
         <pre><button class="copy">Copy</button>{
-  "provider": "cursor",            <span class="cmt">// cursor | claude | gemini</span>
-  "name": "GPT-6 Luna",            <span class="cmt">// shown in Preferences; for Cursor also how the id is found</span>
-  "id": "gpt-6-luna",              <span class="cmt">// exact API id — required for claude and gemini</span>
-  "maker": "OpenAI",               <span class="cmt">// the group in the dropdown</span>
-  "outputUsd": 0.5,                <span class="cmt">// USD per 1M output tokens (omit → cursor-prices.json)</span>
+  "provider": "cursor",
+  "name": "Example Model 2",
+  "maker": "Example AI",
+  "outputUsd": 2.5,
   "efforts": ["low", "medium", "high", "auto"]
 }</pre>
-        <p class="small"><b>Costly:</b> a model whose <code class="inl">outputUsd</code> is at or above
-          <code class="inl">costlyOutputUsd</code> (top of the file — <span data-costly-line>$15</span> now) gets the ⚠ and,
-          unless <code class="inl">costlyShowEffort</code> is <code class="inl">true</code>, a fixed Medium effort (the dropdown is shown disabled). One entry can
-          override that with <code class="inl">"costly": true</code> or <code class="inl">false</code>.
-          <b>Auto</b> leaves the effort to the model and is the default for every other model.</p>
+        <table>
+          <tr><th>Field</th><th>Needed</th><th>What it means</th></tr>
+          <tr><td><code class="inl">provider</code></td><td>yes</td><td><code class="inl">cursor</code>, <code class="inl">claude</code> or <code class="inl">gemini</code>.</td></tr>
+          <tr><td><code class="inl">name</code></td><td>yes, or an <code class="inl">id</code></td><td>Shown in Preferences. For Cursor, also how the model is found in your key's Cursor catalog, which differs per account and team. With no match, the <code class="inl">id</code> is used as written (or guessed from the name) and Cursor may refuse it.</td></tr>
+          <tr><td><code class="inl">id</code></td><td>Claude, Gemini</td><td>The exact model id the provider's API accepts. Optional for Cursor.</td></tr>
+          <tr><td><code class="inl">maker</code></td><td>no</td><td>The group in the list.</td></tr>
+          <tr><td><code class="inl">outputUsd</code></td><td>no</td><td>USD per 1M output tokens. Left out, the price comes from <code class="inl">cursor-prices.json</code>; with no price at all the model runs only at Max.</td></tr>
+          <tr><td><code class="inl">efforts</code></td><td>no</td><td>Which of <code class="inl">low</code>, <code class="inl">medium</code>, <code class="inl">high</code>, <code class="inl">auto</code> it may run at. Left out, all four.</td></tr>
+          <tr><td><code class="inl">costly</code></td><td>no</td><td><code class="inl">true</code> or <code class="inl">false</code>, overriding the costly line for this model.</td></tr>
+          <tr><td><code class="inl">note</code></td><td>no</td><td>A pricing caveat shown with the model.</td></tr>
+        </table>
+        <p class="small">At the top of the file, <code class="inl">costlyOutputUsd</code> sets the costly line
+          (<span data-costly-line>$15</span> now) and <code class="inl">costlyShowEffort</code> decides whether costly models
+          are held at Medium (<code class="inl">false</code>, the default). A broken entry is skipped, never fatal: hover the
+          status line in Preferences → AI → <b>Cloud AI</b> to see why. <code class="inl">cursor-prices.json</code> is
+          reference data — update it from Cursor's page when prices change.</p>
       </div>
 
-      
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="06-ai-local-models.html"><small>← Previous · 06</small><b>AI with local models</b></a>
         <a class="next" href="08-other-ways-to-run.html"><small>Next · 08 →</small><b>Other ways to run</b></a>

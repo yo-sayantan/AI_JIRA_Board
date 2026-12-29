@@ -30,14 +30,14 @@
     <header class="hero page">
       <div class="logo">🔑</div>
       <span class="step-of">Step 4 of 9</span><h1>Configure your token and settings</h1>
-      <p class="sub">Your Jira token (added in the board) and your personal config — once.</p>
+      <p class="sub">Your personal config before you deploy, your Jira token once the board runs. Both once.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
-        <a href="#secrets">1 · Your Jira token — the key button</a>
-        <a href="#personal-config">2 · Your personal config</a>
+        <a href="#personal-config">1 · Your personal config</a>
+        <a href="#secrets">2 · Your Jira token — the key button</a>
         <a href="#ai-catalogs">3 · The AI model lists (optional)</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
@@ -56,62 +56,99 @@
       </aside>
 
       <main class="content">
-      <h2 id="secrets">1 · Your Jira token — the key button</h2>
+      <h2 id="personal-config">1 · Your personal config</h2>
       <div class="step">
-        <div class="step-h"><span class="num">1</span><h3>Create the token now, paste it in the board</h3></div>
-        <p class="small">In Jira: your avatar → <b>Profile</b> → <b>Personal Access Tokens</b> → <b>Create token</b>.
-          Copy it straight away (Jira shows it once). Read scope is enough.</p>
-        <p class="small">There is no file to edit. Once the board is running (<a href="05-deploy-with-docker.html">page 05</a>),
-          a new install shows <b>Add API keys first</b>; otherwise click the <b>key button</b> beside Preferences in the
-          header (it has an amber dot while the Jira token is missing). Expand <b>Jira</b>, paste the token,
-          <b>Save</b>, then <b>Refresh</b>. Bitbucket, Confluence and the Cloud AI keys (Claude, Cursor, Gemini) go in
-          the same list, as do Jenkins and Checkmarx One — each row says why it's needed and where to get it. Every key and
-          integration: <a href="11-api-keys-and-integrations.html">page 11</a>.</p>
-        <div class="note"><b>Where it is stored:</b> <code class="inl">setup/.env</code> in your copy of the repo —
-          git-ignored, kept out of the Docker image, never served by the board. A saved key is only ever shown
-          masked (first and last few characters).</div>
-      </div>
-
-      <h2 id="personal-config">2 · Your personal config</h2>
-      <div class="step">
-        <div class="step-h"><span class="num">2</span><h3>Create your personal config</h3></div>
-        <p class="small">Your identity and company URLs live <b>outside the repo</b>, at
-          <code class="inl">~/.ai/config.json</code>, so they never enter git.</p>
-        <p class="small">macOS / Linux:</p>
+        <div class="step-h"><span class="num">1</span><h3>Before you deploy: who you are and where Jira is</h3></div>
+        <p class="small">Your identity and company URLs live <b>outside the repository</b>, in
+          <code class="inl">~/.ai/config.json</code>, so they never enter git. Create it before your first deploy: Docker
+          mounts the <code class="inl">~/.ai</code> folder into the containers and creates an empty one if it is
+          missing. Already have the file? Skip the copy.</p>
+        <p class="small">macOS, Linux, or Git Bash on Windows:</p>
         <pre><button class="copy">Copy</button>mkdir -p ~/.ai
 cp setup/config.example.json ~/.ai/config.json
 chmod 600 ~/.ai/config.json</pre>
-        <p class="small">Windows (PowerShell):</p>
+        <p class="small">Windows PowerShell:</p>
         <pre><button class="copy">Copy</button>New-Item -ItemType Directory -Force "$HOME\.ai" | Out-Null
 Copy-Item "setup\config.example.json" "$HOME\.ai\config.json"</pre>
-        <p class="small">Edit it — your <b>name exactly as Jira shows it</b> (that's how "assigned to me"
-          matches), your company URLs, and the footer branding. Every key is documented in
-          <a href="developer-doc-viewer.html?f=CONFIG.md">docs/CONFIG.md</a>. <b>No tokens go in this file.</b></p>
-        <div class="note"><b>Config precedence:</b> tracked defaults from
-          <code class="inl">config/jira-board.config.json</code>, then a sparse
-          <code class="inl">$AI_CONFIG_FILE</code> or <code class="inl">~/.ai/config.json</code>
-          override, then saved runtime Preferences. Check with
-          <code class="inl">node jira-intern/local-runner/config.mjs path</code>.</div>
+        <p class="small">Open it in a text editor and replace the examples:</p>
+        <table>
+          <thead><tr><th>Field</th><th>Put in</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inl">endpoints.jiraBase</code></td><td>Your Jira address, e.g. <code class="inl">https://jira.example.com</code>, no trailing slash</td><td>Every fetch and link. Also <code class="inl">bitbucketBase</code> and <code class="inl">confluenceBase</code> if you use them.</td></tr>
+            <tr><td><code class="inl">user.name</code></td><td>Your name exactly as Jira shows it</td><td>Recognising you on stored tickets; AI prompts</td></tr>
+            <tr><td><code class="inl">user.accountId</code></td><td>Your Jira user name or id, e.g. <code class="inl">ABC1234</code></td><td>Telling your sub-tasks from other people's</td></tr>
+            <tr><td><code class="inl">user.email</code></td><td>Your work email</td><td>Matching you as an assignee</td></tr>
+            <tr><td><code class="inl">app.timeZone</code></td><td>Your time zone, e.g. <code class="inl">Europe/London</code></td><td>Dates on the board and in reports</td></tr>
+            <tr><td><code class="inl">app.branding</code></td><td>Your own footer badge, or delete the block</td><td>The footer</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Leave out anything you do not need to change; everything else comes from the project defaults.
+          Every key: <a href="developer-doc-viewer.html?f=CONFIG.md">docs/CONFIG.md</a>. <b>No tokens go in this
+          file.</b></p>
+        <p class="small">With Node installed, check it (it prints <code class="inl">valid:</code> and the files it read):</p>
+        <pre><button class="copy">Copy</button>node jira-intern/local-runner/config.mjs validate</pre>
+        <div class="note"><b>Which value wins:</b> the project defaults in
+          <code class="inl">config/jira-board.config.json</code>, then your <code class="inl">~/.ai/config.json</code>
+          (or the file <code class="inl">$AI_CONFIG_FILE</code> names), then what you save in <b>Preferences</b>.
+          <code class="inl">node jira-intern/local-runner/config.mjs path</code> shows which files are in use.</div>
+      </div>
+
+      <h2 id="secrets">2 · Your Jira token — the key button</h2>
+      <div class="step">
+        <div class="step-h"><span class="num">2</span><h3>After you deploy: paste the token in the board</h3></div>
+        <p class="small">There is no file to edit. Deploy first (<a href="05-deploy-with-docker.html">page 05</a>), then:</p>
+        <ol>
+          <li><b>Create the token.</b> In Jira: your avatar → <b>Profile</b> → <b>Personal Access Tokens</b> →
+            <b>Create token</b>. Copy it straight away; Jira shows it once. If you give it an expiry date, the key
+            button's dot turns red when it runs out — add a new token then.</li>
+          <li><b>Open the API keys dialog.</b> A new install shows <b>Nothing here yet</b> with an
+            <b>Add API keys first</b> button. Otherwise click the <b>key button</b> in the header, beside Preferences;
+            it has an amber dot while the Jira token is missing.</li>
+          <li><b>Save it.</b> Choose <b>Jira</b> in the list of services, paste the token into
+            <b>Personal access token</b> and click <b>Save</b>. <i>Saved</i> appears beside the field.
+            <b>Test connection</b> should answer <i>Connected · Signed in as</i> your name.</li>
+          <li><b>Fetch.</b> Close the dialog and click <b>Run the intern</b> (on an empty board) or
+            <b>Refresh board</b> (in the header). Your tickets appear when the fetch finishes; no restart needed.</li>
+        </ol>
+        <p class="small"><b>Jira on Atlassian Cloud?</b> Use the <b>Atlassian Cloud</b> row instead: an API token from
+          id.atlassian.com → Security → API tokens, your account email and your site URL
+          (<code class="inl">https://your-site.atlassian.net</code>). Bitbucket, Jenkins, Checkmarx One, Dynatrace and the
+          Cloud AI keys go in the same dialog — see <a href="11-api-keys-and-integrations.html">page 11</a>.</p>
+        <div class="note"><b>Where your keys live:</b> <code class="inl">setup/.env</code> in the folder you deployed
+          from — git-ignored, kept out of the Docker image, never served by the board. The dialog shows a saved key
+          masked (its first and last four characters at most). Deploying later from another folder (a new clone or a
+          git worktree)? The start script copies your board data across but never <code class="inl">setup/.env</code>:
+          it prints the <code class="inl">cp</code> command to run, or you add the keys again with the key button.</div>
+        <p class="small">The key button only appears when the board is served (Docker or
+          <code class="inl">npm run serve</code>). Running the fetch scripts without the board? Create
+          <code class="inl">setup/.env</code> yourself with one <code class="inl">KEY=value</code> line per key
+          (the names are in <code class="inl">setup/api-keys.json</code>, e.g.
+          <code class="inl">JIRA_PERSONAL_TOKEN=…</code>) and <code class="inl">chmod 600</code> it.</p>
       </div>
 
       <h2 id="ai-catalogs">3 · The AI model lists (optional)</h2>
       <div class="step">
-        <div class="step-h"><span class="num">3</span><h3>Local and cloud model lists</h3></div>
-        <p class="small">Every local LLM the intern can run — Ollama tags <b>and</b> direct GGUF downloads —
-          lives in <code class="inl">ai-intern/models.json</code>. Preferences and this guide both read that file.
-          When a new model ships, add an object there (see the <code class="inl">howto</code> field at the top
-          of the file) and restart <code class="inl">AI-Intern</code>. The <b>cloud</b> models (Cursor, Claude, Gemini),
-          their efforts and what counts as costly are listed in <code class="inl">ai-intern/cloud-models.json</code> —
-          see <a href="07-ai-cloud-models-and-prices.html#cloud-models-file">page 07</a>.</p>
-        <p class="small">Host Ollama (Preferences checkbox on): <a href="06-ai-local-models.html#ai-ollama">install, pull, where files live</a>.
-          Checkbox off: <a href="06-ai-local-models.html#ai-model-files">download a GGUF, where to place it, how to register it</a>.</p>
+        <div class="step-h"><span class="num">3</span><h3>Change which models Preferences offers</h3></div>
+        <p class="small">Nothing to do here unless you want a model the lists do not have yet.</p>
+        <ul>
+          <li><b>Local models</b> (Ollama tags and GGUF downloads): <code class="inl">ai-intern/models.json</code>.
+            Add an object (the <code class="inl">howto</code> field at the top lists the fields), then run
+            <code class="inl">docker compose restart jira-ai</code>. Preferences and
+            <a href="06-ai-local-models.html">page 06</a> read this file.</li>
+          <li><b>Cloud models</b> (Cursor, Claude, Gemini), their efforts and what counts as costly:
+            <code class="inl">ai-intern/cloud-models.json</code>. Preferences picks up an edit within a minute, with no
+            restart — see <a href="07-ai-cloud-models-and-prices.html#cloud-models-file">page 07</a>.</li>
+        </ul>
+        <p class="small">Running models with the Ollama app on your Mac (<b>Preferences → AI → Local AI → Host Ollama · Metal</b>):
+          <a href="06-ai-local-models.html#ai-ollama">install, pull, where files live</a>. In the
+          <code class="inl">AI-Ollama</code> container instead:
+          <a href="06-ai-local-models.html#ai-model-files">download a GGUF, where to place it, how to register it</a>.</p>
       </div>
 
-      
       <div class="note warn"><b>Never commit your keys or your config.</b> <code class="inl">setup/.env</code> is
-        git-ignored and <code class="inl">~/.ai/config.json</code> lives outside the repository on purpose. If you
-        ever see an <code class="inl">.env</code> file or a <code class="inl">config.json</code> with your name in
-        <code class="inl">git status</code>, stop and remove it from the commit.</div>
+        git-ignored and <code class="inl">~/.ai/config.json</code> lives outside the repository on purpose. If
+        <code class="inl">git status</code> ever lists an <code class="inl">.env</code> file or a config with your
+        name in it, do not commit it.</div>
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="03-get-the-code-with-git.html"><small>← Previous · 03</small><b>Get the code with Git</b></a>
         <a class="next" href="05-deploy-with-docker.html"><small>Next · 05 →</small><b>Deploy with Docker</b></a>
