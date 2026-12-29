@@ -1,27 +1,201 @@
 # Changelog
 
-Notable changes by area. Dates are omitted for the unreleased section; entries describe what the
-code does now, so a reader can check them against the tree.
+Notable changes by release, newest first. Each release is a git tag (`18.0.0`) with a GitHub release of the same notes.
+Entries describe what the code does in that release, so a reader can check them against the tree; the PR that made each
+change is in brackets. A change that is merged but not yet released goes under **Unreleased**.
 
-## Unreleased — primary branch
+## Unreleased
 
-- **The Daily kit tracks every ticket.** A new first tab, **Tracker**, gives each ticket a card: the To Do → Done track and
-  where it stopped, working days in its lane, bounce-backs and carried-over sprints, then its blockers, errors, struggles,
-  questions and review needs — from the status history, comments (classified by bounded word lists), PRs, Jenkins, Checkmarx,
-  Dynatrace and "is blocked by" links (`src/lib/pulse.ts`, pure) — the latest comments, and **Talking points** to copy. A pulse
-  strip of six numbers sits above the tabs, each a filter shortcut; the other kits' sections are cards with an **All clear**
-  note for the empty ones; the stand-up's blockers and watch-outs read the same signals; **Write with AI** works for the
-  tracker too (`digest-tracker.md`). Connected tickets — sub-tasks, the QA ticket, issue links — sit side by side in one
-  thread (and are copied and sent to the AI as one); QA tickets ride with the ticket they test and never rank the list or
-  count; one full-width card per row with nothing cut, opening and closing (Expand / Collapse all), each with **Talking
-  points** — what to cover, point by point, copied as a list. The panel takes most of the screen (88% of its width, at most
-  92rem), and a very wide card gives its comments a column of their own. The AI write-up is a card the panel's width, like the
-  board's sections, its text in two columns when wide — not a narrow column floating in the middle. The AI write-ups go into
-  detail: the board sends each ticket's notes (its talking points, latest comments and acceptance criteria, trimmed to fit
-  the 64 KB request) and every kind's prompt asks for each ticket in a few spoken sentences instead of a one-line summary. Jira mentions and wiki markup (images, links, `{{code}}`) read
-  as text.
-  The header chip is new and icon-only: a three-ticket glyph in the lane colours, a lane-gradient rim, and a badge counting
-  your own blocked or failing tickets.
+Nothing yet.
+
+## 18.0.0 — 2026-12-29
+
+A major release. The **Daily kit** is new: it tracks every ticket's progress, blockers, errors and struggles and prepares
+the stand-up, review prep, sprint demo and release notes — from the board at once, or written up in detail by the AI. The
+AI gets a house guide, a next step on every card, a QA test plan in the PR report and a current, cheaper cloud model list.
+**Settings** is now **Preferences**, Completed is **Shipped** and Next Sprint is **Up next**; the board takes one flow
+gradient from its own lanes, follows the browser's text size, answers on press and closes instantly on Esc. The local API
+answers with honest status codes and machine-readable error codes. 14 pull requests (#107–#120).
+
+### Upgrading from 17.x
+
+- **API clients:** a refused move is now **409** (`move_blocked`, `move_in_progress`) and a Jira failure **502**
+  (`upstream_error`) instead of 200; a known `/api/*` path asked with the wrong method is **405** with an `Allow` header
+  (was 404); **429** and **503** send `Retry-After`. Every error body carries a `code` next to `error` — branch on it, not
+  on the wording. The board itself needs no change. See [API.md](API.md).
+- **Cloud models:** retired and unapproved models are gone from `ai-intern/cloud-models.json`. A job whose saved model is
+  no longer listed stops with "Pick a listed model in Preferences." — open Preferences → AI and choose one again.
+- **Names:** Settings is **Preferences** (Export now writes `jira-board-preferences.json`; Import still reads the old
+  `jira-board-settings.json`), Completed is **Shipped**, Next Sprint is **Up next**. Saved choices, `/api/settings` and the
+  `jb-settings` browser key are unchanged — nothing has to be set again.
+- **Daily kit write-ups:** the prompts are new, so a write-up made before the upgrade keeps its old, short form until you
+  press **Write again with AI**.
+- **Deploy:** redeploy with `bash scripts/start-jira-board.sh` from the checkout that holds your `setup/.env` and data; both
+  containers rebuild (the AI-Intern image carries the new prompts and model list).
+
+### Daily kit — new
+
+- **The Daily kit: stand-up, review prep, sprint demo and release notes.** A header button (Preferences → Features → Daily
+  kit) opens four kits built from the board (`src/lib/digest.ts`): what moved since the last working day, today's focus and
+  blockers; open PRs to merge, fix or chase and Done-gate gaps; what the sprint finished and what to show; release notes for
+  this sprint / 14 / 30 days. They show at once — no AI, demo mode and `file://` included. **Write with AI** posts the same
+  facts to the AI intern (`POST /api/digests` → a `digest` job, one per kind) which writes them up with the house guide and
+  `ai-intern/prompts/digest-<kind>.md`, scrubbed like a brief, into `jira-intern/digests/<kind>.json` (git- and
+  docker-ignored); the panel polls, cross-fades the write-up in, and **Copy** puts either version on the clipboard. (#117)
+- **Tracker: every ticket's story, from the board's own data.** The kit opens on a new first tab, **Tracker**: a card per
+  ticket with the To Do → Done track and where it stopped (a stopped ticket's segment turns rose), working days in its lane,
+  how often it went back a lane, how many sprints it was carried over — then what is in its way, most serious first:
+  **blockers** (Blocked / On Hold, an open "is blocked by" link, a recent comment saying it is waiting), **errors** (a failing
+  Jenkins build and its stage, a Dynatrace failure with where it starts and its top message, an open Checkmarx finding, a
+  comment reporting an error or naming an exception), **struggles** (went back a lane, past the usual working days for its
+  lane — In Progress 5, In Review 3, QA 3 — carried over, quiet for 4 working days), **questions** (from comments and the
+  brief's open questions) and **review** needs. Comments are read from the last two weeks and classified by fixed, bounded
+  word lists, sentence by sentence — no AI (`src/lib/pulse.ts`, pure, with hostile-input speed tests). The fetch's own event
+  rows ("New comment (2)", "Assigned", "Refreshed") are no longer counted as lane changes. (#119)
+- **A pulse strip and a badge.** Six numbers sit above the tabs — in flight, blocked, errors, struggling, reviews, done — each
+  a shortcut to the tracker filtered to it (press again to clear). The header's kit button is icon-only (a three-ticket glyph
+  in the lane colours on a lane-gradient rim) with a rose badge counting your own tickets that are blocked or failing. (#119)
+- **Connected tickets stay together; QA tickets never top the list.** A ticket's sub-tasks (also those only nested under
+  it), its QA ticket and the tickets it links to on the board (never the epic) sit indented under it as one thread,
+  "Connected · n tickets", so one update covers one piece of work. Threads are grouped blocked → at risk → on track → not
+  started → done by **your own** tickets: a QA ticket (raised for QA to work on) rides with the ticket it tests, carries a QA
+  tag, never ranks the list and never counts in the strip or the badge; QA tickets with no ticket of yours on the board sit
+  last under **QA tickets**. The stand-up lists QA tickets after your own, marked as QA. Only the kit is reorganised — the
+  board's lanes and cards are unchanged. (#119)
+- **One wide card per row, nothing cut, and talking points.** Every card spans the panel and is as tall as its content:
+  titles, comments, Dynatrace messages and next steps in full (the board card's own next step stays one line). A card opens
+  and closes from its title or chevron, done tickets start closed, and **Expand all / Collapse all** sits by the filters;
+  closed, a card is one line with chips counting what is in its way. Open, it shows **What is going on** (every signal, the
+  dated history, the latest comments with author and date) next to **Talking points** — where it stands and for how long,
+  each blocker, error, struggle, question and review need, what is ready, a point per connected ticket on the lead, and the
+  next step — with **Copy** for the list. A very wide card gives its comments a column of their own. Jira mentions
+  (`[~accountid:…]` → @someone) and wiki markup (images, `[text|link]`, `{{code}}`) read as text. (#119)
+- **A wider window, and the AI write-up as a card.** The panel takes 88% of a desktop screen (at most 92rem, so the board
+  still shows on both sides and it widens with the text size). The AI write-up is a card the panel's width, headed
+  "AI write-up · <kit>", its text in two columns when wide — no longer a narrow column floating in the middle. (#119)
+- **Detailed AI write-ups, ready to say on a call.** The board now sends each ticket's notes once — the Tracker card's
+  talking points, the latest comments no point already quotes, and the acceptance criteria of work to demo or release
+  (`digest.ts::notesFor`) — trimmed in steps to fit 46,000 bytes (`AI_FACTS_BUDGET`, under the server's 64 KB request limit),
+  always keeping each ticket's next step; on a board too big for the tightest step, blocked and at-risk tickets keep their
+  notes first. Every prompt asks for each ticket in 2–4 spoken sentences (what happened, what is in its way, who said what,
+  what is next), every ticket covered: the stand-up as Yesterday / Today / Blockers / Watch out / Asks lists (200–600 words,
+  was 60–140), the tracker with every ticket (no "at most 6"), review prep with what reviewers asked, the demo with the steps
+  to show, release notes with detail from the acceptance criteria. A write-up may link only to addresses in the board's own
+  lines — a link pasted into a Jira comment is unwrapped, its text kept. The worker puts up to 80,000 characters of facts in
+  the prompt, and a test ties the three limits together. (#120)
+
+### AI
+
+- **A house guide for the AI, and a next step on every card.** `ai-intern/prompts/house-guide.md` tells every AI task how this
+  board works — lanes, move gates, required approvals, QA tickets, sub-task and epic rules, what Jenkins / Checkmarx / Dynatrace
+  evidence means, how to write and the untrusted-data rule — with the board's own settings filled in; the worker puts it
+  before every prompt and re-reads it on change. Briefs gain stage guidance for QA In Progress and Next Sprint and must end
+  with one concrete `Next step:` (≤ 20 words, naming the PR / ticket / build). The worker stores it as `aiNextStep`, every
+  writer carries it forward, and the board shows it under each card's title (Preferences → **Next step on cards**); older
+  briefs' Next step bullets show too, with no regeneration. (#117)
+- **The PR report tells QA what to test and how to roll back.** The enrichment prompt (after the house guide) asks for a
+  `testPlan` — up to 8 checks, one per acceptance criterion, one per risky file or risk on its failure path, and a regression
+  check, each with *how* (the real endpoint, screen, config or environment) and *what it covers* — and a `rollback`: revert
+  PR #N with its migration / config, a flag, a redeploy, or "unknown" with the reason. They land in the AI assessment tab as a
+  **QA test plan** table and the Deployment card's Rollback row (it always said "unknown" before); the PDF deck gives the
+  plan its own slide, "N checks for QA". The demo report DEMO-230 shows one. (#117)
+- **28 cloud models, each saying what it is good for.** Every current model on Cursor's page with US data residency is offered
+  (17 through Cursor), plus 6 with an Anthropic key and 5 with a Gemini key — from $0.40 to $40 per 1M output. Each entry carries
+  `goodFor` / `watchOut`: one line on what it does well on this board's jobs (briefs, PR reports, test plans, stand-ups, release
+  notes) and one on where it falls short. Preferences shows them under the dropdown and in each option's tooltip; the guide's
+  price tables show them under the model's name. A test requires both lines on every shipped model. (#117)
+- **More cheap cloud models, priced from Cursor's page, and roomier levels.** `cursor-prices.json` is now Cursor's Models &
+  pricing page as published (63 rows: the included pool, current third-party models and its "Older models", with US data
+  residency). The offered list is cheapest-first: **Low** Claude Haiku 5.5, GPT-6 Luna, Gemini 3.1 Flash-Lite (Gemini key) ·
+  **Moderate** Composer 2.5, Gemini 3.8 Flash ($3.75), GPT-6.1 Terra · **High** Grok 4.7, Claude Sonnet 5.6, GPT-6.2 Sol ·
+  **Max** Claude Opus 5.6, Gemini 4 Argon and Cursor's **Auto** router (no fixed price, so Max only). Claude 5.6 and GPT-6.2 Sol
+  replace 5.5 / 6.1 Sol in Cursor at the same price. **High** now allows up to $10 (was under $10) and the costly line moved
+  from $10 to $15, so Sonnet and Sol run at High with their effort choices; only the $20 models are ⚠ costly. (#108)
+- **A current, approved cloud model list with today's prices.** `ai-intern/cloud-models.json` now offers, through Cursor:
+  Composer 2.5 and Grok 4.7 (Cursor's included pool), Claude Haiku / Sonnet / Opus 5.5, GPT-6 Luna, GPT-6.1 Terra / Sol and
+  Gemini 3.8 Flash / 4 Argon; with an Anthropic key, Claude Haiku / Sonnet / Opus 5.5; with a Gemini key, Gemini 3.8 Flash
+  and 4 Argon. Gone: retired or superseded models (Claude Haiku 4.5, GPT-5.4 Mini, GPT-5.6 Luna / Terra, Gemini 2.5–3.7
+  Flash and 3.1 Pro, Grok 4.6) and models outside the company's approved list (GLM 5.3 / 5.3 Flash, Kimi K2.7 Code, Muse
+  Spark 1.3). Each row says how it is billed (included pool, or API list price + Cursor's token rate) and any price
+  caveat. `cursor-prices.json` gains the new models at list price, marked until they are re-read from Cursor's page. (#108)
+- **Preferences no longer says a working Cursor key is missing.** The AI list waited on Cursor's catalog (a 30 s call made on
+  every list fetch, only when the key is present) while the browser gave up after 8 s, and the dialog read the unanswered
+  request as "CURSOR_API_KEY missing" — the key dialog's Test, meanwhile, passed. The worker now keeps the catalog (10 min;
+  2 min after a failure; 6 s timeout), the browser waits 20 s for this one request, and a list that cannot be loaded says
+  "Model list not loaded — <reason>" with a **Retry**; only the worker's own answer can say a key is missing. (#110)
+
+### Board, look and feel
+
+- **Settings is now Preferences.** The header button, its tooltip and the window's title say **Preferences**, as do the
+  notices, the server's and the AI intern's messages that point there, the deploy script's output, the help guide and the
+  docs. Export now downloads `jira-board-preferences.json`; Import still reads any earlier `jira-board-settings.json`. Saved
+  choices, the `/api/settings` route and `jb-settings` are unchanged, so nothing has to be set again. (#107)
+- **A fresher voice, and confetti for Done.** The gold trophy chip and the archive it opens are now **Shipped** (with its
+  Preferences switch, tooltips and toasts); the Next Sprint space is **Up next** (in the move reasons too, on the board
+  and in `transition.py`). The intern's toasts say "Your intern's on it — the board updates when it's done.", "Intern's
+  taking its sweet time — reload when it's done." and "Lost the server — is it still running?". The error card opens
+  "Well, that broke. Here's what happened:", the empty board says "All clear. Go touch grass." (before the first fetch:
+  "Nothing here yet — let's fix that"), the search boxes say "Search anything…", and the toast setting reads "Toasts stay
+  for". A card dropped into **Done** pops a small confetti burst where it lands (`lib/confetti.ts`): Web Animations on
+  transform and opacity only, never on a refused drop, and none at all with Motion & animations off or reduced motion. (#109)
+- **Dropped cards follow later Jira moves.** A drag-and-drop pin kept overriding a card's column whenever the dump's column
+  disagreed with the drop target — even after the dump had caught up and someone else in Jira later moved the ticket on
+  (for example QA closing a Ready for QA ticket to Done, leaving the drawer saying Done while the card stayed in Ready for
+  QA). Once the dump reaches the dropped target (or reloads with a newer state after the move's refresh finishes), the
+  pin's override retires and drops when the ticket leaves that column (`useTicketMoves.ts`, `useInternJobs.ts`). (#111)
+- **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
+  and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
+  a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink
+  right) and a 1px top light; on hover the button warms into purple → pink and the glow deepens (`.jb-flow-btn`). A white
+  label stays at AA on every stop, at rest and on hover (the old blue end was 3.7:1 under "Run the intern" and "Reload the board"). The
+  page glow takes the same hues; Rebuild Shipped uses the
+  Done green (its white icon was 2:1). The all-clear board shows a white trophy instead of 🎉, and its lines are about this
+  board (lanes, the intern, Shipped, Raised) instead of 48 stock jokes each ending in an emoji. The footer badge loses its ✦. (#112)
+- **Text follows your browser's text size.** Every font size on the board was fixed in px, so raising the browser's default
+  font size (Chrome / Edge: Settings → Appearance → Font size) changed nothing — only page zoom did. Font sizes and line
+  heights are now rem (the same sizes at the default 16px), ticket descriptions and briefs included. The fixed columns that
+  hold text — the Shipped and Raised rails (date, env, assignee, status), their key and points columns, the taken pills and
+  the Refresh button — widen with it; at Large / Very large (125% / 150%) the px versions spilled over their neighbours or
+  cut the label off. The PDF report keeps its print sizes. `src/tests/dynamicType.test.ts` fails on a px text size outside it. (#113)
+- **An Apple-design pass (response, springs, type).** Every plain button now answers the instant it is pressed — an immediate
+  dim, no transition (framer buttons already shrink) — and taps skip the double-tap-to-zoom wait (`touch-action:
+  manipulation`); cards are left out, a press there starts a drag. The Raised view's refresh icon settles on the `PRESS`
+  token instead of a hand-tuned spring that wobbled with no momentum behind it, and a folding lane's label fades on
+  `EASE_OUT` instead of the library default. The UI font is the platform's own (SF Pro, Segoe UI) with optical sizing:
+  `'Inter'` led the stack but was never loaded, so the board rendered in Inter only where it happened to be installed. (#115)
+- **An animate-skill pass.** Esc now closes the drawer stack, Shipped, Raised, Preferences, API keys, the PR report and the
+  menus instantly — a key is a command, not a gesture (`motionPolicy.installKeyboardInstantClose`: Motion skips the two
+  frames in which the close starts, then the Motion & animations setting is restored); a click on ✕ or a drag still
+  animates. New `LIFT` / `PRESSED` tokens replace the hand-written hover / press values; the drawer's refresh icon pressed to
+  0.9, now `PRESSED`. Every token stays on motion's shorthands: a `transform` string is animated back to `none` by zeroing it
+  (`scale(0)`), which made hovered header buttons vanish — tried, reverted, and pinned in `motion.test.ts`.
+  Card hover tints settle in 0.3–0.45 s (were 0.55–0.9 s, which left a trail of lit cards), the toast restack in 0.28 s.
+  The 2px raise and the gold pill's lift are pointer-only (a tap left them stuck up; keyboard focus keeps the outline,
+  without moving). The status pulse and the model-download bar use the strong curves. `tests/test_styles.py` now enforces
+  the stylesheet half of the never-ship rules — vitest reads `.css` as empty, so `motion.test.ts` never checked it. (#115)
+
+### API
+
+- **API: honest status codes, machine-readable errors.** Every error body now carries a `code` next to its `error` text
+  (`not_found`, `conflict`, `too_many_requests` … — `server/http.mjs::ERROR_CODES`), so a client branches on the code, not
+  the wording. A refused move answers **409** (`move_blocked`, or `move_in_progress` when the ticket is already moving)
+  and a Jira failure **502** (`upstream_error`) instead of 200 for everything; the board reads the verdict body as before.
+  A known `/api/*` path asked with the wrong method is **405** with an `Allow` header (was 404); **429** and **503**
+  send `Retry-After`. `move-ticket` is now documented in `docs/API.md` and the `serve.mjs` header, with the design
+  decisions this loopback API deliberately keeps (verb action routes, no `/v1/`, no pagination, no auth tiers). (#114)
+
+### Setup, deploy and the help guide
+
+- **The Setup & Deployment Guide, checked against the code and restyled.** Every page of `help/` was re-verified: the
+  quick start now deploys before it asks for the token (the key button exists only once the board runs); Node 22.12+ and
+  Python 3.11+ (were 20 / 3.9); a Jira token is not read-only (a drag writes to Jira); `brew install --cask docker-desktop`,
+  the nvm load line, `npm ci` before the host build, `docker build -f docker/Dockerfile`; the AI-Intern / AI-Ollama names,
+  `./jira-intern/models` instead of the old volume, no "None" AI level or effort dropdown, Dynatrace's 6 h empty-answer
+  cache, the missing `jb-ac:<KEY>` browser-storage row. New: deploying from another folder (keys are never copied), where
+  to look first (each refresh exit code and its message), company certificates, updating. The same facts were fixed in
+  `docs/` (DEPLOYMENT, SETUP, SECURITY, RUNTIME, AI-PIPELINE, OVERVIEW) and the README. The guide wears the board's flow
+  gradient, its muted text and links read at AA (were 3.5:1 / 3.25:1), it uses the platform font, and its hover lifts are
+  pointer-only. The costly-model text says $15 everywhere (Max level, the ⚠ label, the guide's price fallback). (#116)
 - **Fixes found by the help-guide audit.** A Cloud-only setup (the Atlassian Cloud key — token + email — and a
   `*.atlassian.net` Site URL or Jira Base URL, which is what `_config.jira_cloud` fetches with) no longer gets the amber
   "required key missing" dot and "Add API keys first", and the key dialog shows Jira as "Using Cloud" instead of
@@ -32,115 +206,19 @@ code does now, so a reader can check them against the tree.
   "Docker Desktop is not installed": Linux gets `systemctl start docker` (or the docker-group fix when the socket refuses
   them), WSL and Git Bash are told to start Docker Desktop, and a missing `docker` says to install it; macOS still starts
   Docker Desktop itself. Log lines and comments say AI-Intern and Preferences (not JIRA-AI-Intern / Settings),
-  and the help guide (pages 04, 06, 09, 11) describes the fixed behaviour.
-- **The Daily kit: stand-up, review prep, sprint demo and release notes.** A header button (Preferences → Features → Daily
-  kit) opens four kits built from the board (`src/lib/digest.ts`): what moved since the last working day, today's focus and
-  blockers; open PRs to merge, fix or chase and Done-gate gaps; what the sprint finished and what to show; release notes for
-  this sprint / 14 / 30 days. They show at once — no AI, demo mode and `file://` included. **Write with AI** posts the same
-  facts to the AI intern (`POST /api/digests` → a `digest` job, one per kind) which writes them up with the house guide and
-  `ai-intern/prompts/digest-<kind>.md`, scrubbed like a brief, into `jira-intern/digests/<kind>.json` (git- and
-  docker-ignored); the panel polls, cross-fades the write-up in, and **Copy** puts either version on the clipboard.
-- **The PR report tells QA what to test and how to roll back.** The enrichment prompt (after the house guide) asks for a
-  `testPlan` — up to 8 checks, one per acceptance criterion, one per risky file or risk on its failure path, and a regression
-  check, each with *how* (the real endpoint, screen, config or environment) and *what it covers* — and a `rollback`: revert
-  PR #N with its migration / config, a flag, a redeploy, or "unknown" with the reason. They land in the AI assessment tab as a
-  **QA test plan** table and the Deployment card's Rollback row (it always said "unknown" before); the PDF deck gives the
-  plan its own slide, "N checks for QA". The demo report DEMO-230 shows one.
-- **A house guide for the AI, and a next step on every card.** `ai-intern/prompts/house-guide.md` tells every AI task how this
-  board works — lanes, move gates, required approvals, QA tickets, sub-task and epic rules, what Jenkins / Checkmarx / Dynatrace
-  evidence means, how to write and the untrusted-data rule — with the board's own settings filled in; the worker puts it
-  before every prompt and re-reads it on change. Briefs gain stage guidance for QA In Progress and Next Sprint and must end
-  with one concrete `Next step:` (≤ 20 words, naming the PR / ticket / build). The worker stores it as `aiNextStep`, every
-  writer carries it forward, and the board shows it under each card's title (Preferences → **Next step on cards**); older
-  briefs' Next step bullets show too, with no regeneration.
-- **28 cloud models, each saying what it is good for.** Every current model on Cursor's page with US data residency is offered
-  (17 through Cursor), plus 6 with an Anthropic key and 5 with a Gemini key — from $0.40 to $40 per 1M output. Each entry carries
-  `goodFor` / `watchOut`: one line on what it does well on this board's jobs (briefs, PR reports, test plans, stand-ups, release
-  notes) and one on where it falls short. Preferences shows them under the dropdown and in each option's tooltip; the guide's
-  price tables show them under the model's name. A test requires both lines on every shipped model.
-- **Text follows your browser's text size.** Every font size on the board was fixed in px, so raising the browser's default
-  font size (Chrome / Edge: Settings → Appearance → Font size) changed nothing — only page zoom did. Font sizes and line
-  heights are now rem (the same sizes at the default 16px), ticket descriptions and briefs included. The fixed columns that
-  hold text — the Shipped and Raised rails (date, env, assignee, status), their key and points columns, the taken pills and
-  the Refresh button — widen with it; at Large / Very large (125% / 150%) the px versions spilled over their neighbours or
-  cut the label off. The PDF report keeps its print sizes. `src/tests/dynamicType.test.ts` fails on a px text size outside it.
-- **The Setup & Deployment Guide, checked against the code and restyled.** Every page of `help/` was re-verified: the
-  quick start now deploys before it asks for the token (the key button exists only once the board runs); Node 22.12+ and
-  Python 3.11+ (were 20 / 3.9); a Jira token is not read-only (a drag writes to Jira); `brew install --cask docker-desktop`,
-  the nvm load line, `npm ci` before the host build, `docker build -f docker/Dockerfile`; the AI-Intern / AI-Ollama names,
-  `./jira-intern/models` instead of the old volume, no "None" AI level or effort dropdown, Dynatrace's 6 h empty-answer
-  cache, the missing `jb-ac:<KEY>` browser-storage row. New: deploying from another folder (keys are never copied), where
-  to look first (each refresh exit code and its message), company certificates, updating. The same facts were fixed in
-  `docs/` (DEPLOYMENT, SETUP, SECURITY, RUNTIME, AI-PIPELINE, OVERVIEW) and the README. The guide wears the board's flow
-  gradient, its muted text and links read at AA (were 3.5:1 / 3.25:1), it uses the platform font, and its hover lifts are
-  pointer-only. The costly-model text says $15 everywhere (Max level, the ⚠ label, the guide's price fallback).
-- **API: honest status codes, machine-readable errors.** Every error body now carries a `code` next to its `error` text
-  (`not_found`, `conflict`, `too_many_requests` … — `server/http.mjs::ERROR_CODES`), so a client branches on the code, not
-  the wording. A refused move answers **409** (`move_blocked`, or `move_in_progress` when the ticket is already moving)
-  and a Jira failure **502** (`upstream_error`) instead of 200 for everything; the board reads the verdict body as before.
-  A known `/api/*` path asked with the wrong method is **405** with an `Allow` header (was 404); **429** and **503**
-  send `Retry-After`. `move-ticket` is now documented in `docs/API.md` and the `serve.mjs` header, with the design
-  decisions this loopback API deliberately keeps (verb action routes, no `/v1/`, no pagination, no auth tiers).
-- **An animate-skill pass.** Esc now closes the drawer stack, Shipped, Raised, Preferences, API keys, the PR report and the
-  menus instantly — a key is a command, not a gesture (`motionPolicy.installKeyboardInstantClose`: Motion skips the two
-  frames in which the close starts, then the Motion & animations setting is restored); a click on ✕ or a drag still
-  animates. New `LIFT` / `PRESSED` tokens replace the hand-written hover / press values; the drawer's refresh icon pressed to
-  0.9, now `PRESSED`. Every token stays on motion's shorthands: a `transform` string is animated back to `none` by zeroing it
-  (`scale(0)`), which made hovered header buttons vanish — tried, reverted, and pinned in `motion.test.ts`.
-  Card hover tints settle in 0.3–0.45 s (were 0.55–0.9 s, which left a trail of lit cards), the toast restack in 0.28 s.
-  The 2px raise and the gold pill's lift are pointer-only (a tap left them stuck up; keyboard focus keeps the outline,
-  without moving). The status pulse and the model-download bar use the strong curves. `tests/test_styles.py` now enforces
-  the stylesheet half of the never-ship rules — vitest reads `.css` as empty, so `motion.test.ts` never checked it.
-- **An Apple-design pass (response, springs, type).** Every plain button now answers the instant it is pressed — an immediate
-  dim, no transition (framer buttons already shrink) — and taps skip the double-tap-to-zoom wait (`touch-action:
-  manipulation`); cards are left out, a press there starts a drag. The Raised view's refresh icon settles on the `PRESS`
-  token instead of a hand-tuned spring that wobbled with no momentum behind it, and a folding lane's label fades on
-  `EASE_OUT` instead of the library default. The UI font is the platform's own (SF Pro, Segoe UI) with optical sizing:
-  `'Inter'` led the stack but was never loaded, so the board rendered in Inter only where it happened to be installed.
-- **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
-  and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
-  a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink
-  right) and a 1px top light; on hover the button warms into purple → pink and the glow deepens (`.jb-flow-btn`). A white
-  label stays at AA on every stop, at rest and on hover (the old blue end was 3.7:1 under "Run the intern" and "Reload the board"). The
-  page glow takes the same hues; Rebuild Shipped uses the
-  Done green (its white icon was 2:1). The all-clear board shows a white trophy instead of 🎉, and its lines are about this
-  board (lanes, the intern, Shipped, Raised) instead of 48 stock jokes each ending in an emoji. The footer badge loses its ✦.
-- **Preferences no longer says a working Cursor key is missing.** The AI list waited on Cursor's catalog (a 30 s call made on
-  every list fetch, only when the key is present) while the browser gave up after 8 s, and the dialog read the unanswered
-  request as "CURSOR_API_KEY missing" — the key dialog's Test, meanwhile, passed. The worker now keeps the catalog (10 min;
-  2 min after a failure; 6 s timeout), the browser waits 20 s for this one request, and a list that cannot be loaded says
-  "Model list not loaded — <reason>" with a **Retry**; only the worker's own answer can say a key is missing.
-- **A fresher voice, and confetti for Done.** The gold trophy chip and the archive it opens are now **Shipped** (with its
-  Preferences switch, tooltips and toasts); the Next Sprint space is **Up next** (in the move reasons too, on the board
-  and in `transition.py`). The intern's toasts say "Your intern's on it — the board updates when it's done.", "Intern's
-  taking its sweet time — reload when it's done." and "Lost the server — is it still running?". The error card opens
-  "Well, that broke. Here's what happened:", the empty board says "All clear. Go touch grass." (before the first fetch:
-  "Nothing here yet — let's fix that"), the search boxes say "Search anything…", and the toast setting reads "Toasts stay
-  for". A card dropped into **Done** pops a small confetti burst where it lands (`lib/confetti.ts`): Web Animations on
-  transform and opacity only, never on a refused drop, and none at all with Motion & animations off or reduced motion.
-- **More cheap cloud models, priced from Cursor's page, and roomier levels.** `cursor-prices.json` is now Cursor's Models &
-  pricing page as published (63 rows: the included pool, current third-party models and its "Older models", with US data
-  residency). The offered list is cheapest-first: **Low** Claude Haiku 5.5, GPT-6 Luna, Gemini 3.1 Flash-Lite (Gemini key) ·
-  **Moderate** Composer 2.5, Gemini 3.8 Flash ($3.75), GPT-6.1 Terra · **High** Grok 4.7, Claude Sonnet 5.6, GPT-6.2 Sol ·
-  **Max** Claude Opus 5.6, Gemini 4 Argon and Cursor's **Auto** router (no fixed price, so Max only). Claude 5.6 and GPT-6.2 Sol
-  replace 5.5 / 6.1 Sol in Cursor at the same price. **High** now allows up to $10 (was under $10) and the costly line moved
-  from $10 to $15, so Sonnet and Sol run at High with their effort choices; only the $20 models are ⚠ costly.
-- **Settings is now Preferences.** The header button, its tooltip and the window's title say **Preferences**, as do the
-  notices, the server's and the AI intern's messages that point there, the deploy script's output, the help guide and the
-  docs. Export now downloads `jira-board-preferences.json`; Import still reads any earlier `jira-board-settings.json`. Saved
-  choices, the `/api/settings` route and `jb-settings` are unchanged, so nothing has to be set again.
-- **A current, approved cloud model list with today's prices.** `ai-intern/cloud-models.json` now offers, through Cursor:
-  Composer 2.5 and Grok 4.7 (Cursor's included pool), Claude Haiku / Sonnet / Opus 5.5, GPT-6 Luna, GPT-6.1 Terra / Sol and
-  Gemini 3.8 Flash / 4 Argon; with an Anthropic key, Claude Haiku / Sonnet / Opus 5.5; with a Gemini key, Gemini 3.8 Flash
-  and 4 Argon. Gone: retired or superseded models (Claude Haiku 4.5, GPT-5.4 Mini, GPT-5.6 Luna / Terra, Gemini 2.5–3.7
-  Flash and 3.1 Pro, Grok 4.6) and models outside the company's approved list (GLM 5.3 / 5.3 Flash, Kimi K2.7 Code, Muse
-  Spark 1.3). Each row says how it is billed (included pool, or API list price + Cursor's token rate) and any price
-  caveat. `cursor-prices.json` gains the new models at list price, marked until they are re-read from Cursor's page.
-- **Dropped cards follow later Jira moves.** A drag-and-drop pin kept overriding a card's column whenever the dump's column
-  disagreed with the drop target — even after the dump had caught up and someone else in Jira later moved the ticket on
-  (for example QA closing a Ready for QA ticket to Done, leaving the drawer saying Done while the card stayed in Ready for
-  QA). Once the dump reaches the dropped target (or reloads with a newer state after the move's refresh finishes), the
-  pin's override retires and drops when the ticket leaves that column (`useTicketMoves.ts`, `useInternJobs.ts`).
+  and the help guide (pages 04, 06, 09, 11) describes the fixed behaviour. (#118)
+
+### Verified
+
+- 1,012 Python tests · 887 Vitest tests in 67 files · 4 production artifact contracts · 8 Chromium UI / flow / accessibility
+  tests (CI)
+- Coverage 77.5% statements · 67.4% branches · 75.4% functions · 79.4% lines (floors 72 / 62 / 70 / 75)
+- CI green on every merged pull request; the Docker image builds from the host-built `dist/`
+
+## Up to 17.2.0
+
+Released as 17.2.0 and earlier — see the GitHub releases for the version each change shipped in.
+
 - **Linked tickets show their current status.** A link stores the linked ticket's status from when the ticket holding it
   was last fetched, and Jira does not bump a ticket when a linked one moves. So a story untouched for days went on listing
   its linked task as "To Do" after the task had started. When the board loads the dump (`data.ts::withCurrentLinks`),
@@ -468,7 +546,7 @@ code does now, so a reader can check them against the tree.
   previous choice is kept when Bitbucket cannot be reached. See
   [INTEGRATIONS.md](INTEGRATIONS.md#bitbucket-serverdc-rest-10--jira-dev-status).
 
-## Unreleased — codebase audit
+## Earlier — codebase audit
 
 ### Security
 
