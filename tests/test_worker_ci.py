@@ -94,15 +94,17 @@ class HouseGuide(unittest.TestCase):
         self.assertNotIn("{requiredApprovals}", g)
         self.assertNotIn("{prOptionalTypes}", g)
         self.assertIn("Support", g)  # jira-intern/move_rules.json prOptionalTypes
-        for lane in ("`todo`", "`next`", "`prog`", "`blocked`", "`hold`", "`rev`", "`qa`", "`qaip`", "`done`"):
-            self.assertIn(lane, g)
+        for column in ("`todo`", "`prog`", "`blocked`", "`hold`", "`rev`", "`qa`", "`done`"):  # types.ts ColumnKey
+            self.assertIn(column, g)
 
     def test_every_lane_the_board_has_is_in_the_guide(self):
+        # move_targets.json names the lanes; qaip and next are derived (QA status / future sprint), the rest are columns
         with open(os.path.join(ROOT, "jira-intern", "move_targets.json"), encoding="utf-8") as f:
             lanes = json.load(f)
         g = worker.house_guide()
+        names = {"qaip": "QA In Progress", "next": "Next Sprint"}
         for lane in lanes:
-            self.assertIn(f"`{lane}`", g, lane)
+            self.assertIn(names.get(lane, f"`{lane}`"), g, lane)
 
     def test_the_task_comes_after_the_guide(self):
         out = worker.with_guide("TASK TEXT")

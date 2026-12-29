@@ -10,18 +10,18 @@ seconds without opening Jira, Bitbucket or Jenkins.
 - **Their lead / reviewers / QA**: skim the same text to decide — approve, test, unblock, ship.
 - Plain English, short sentences, no filler, no hype, no apologies. Never address "the user"; never mention yourself.
 
-## The lanes (a ticket's `column`)
-| column | Lane | What it means here |
+## The lanes (a ticket's `column`, and how the two sub-lanes are recognised)
+| Lane | How you recognise it | What it means here |
 |---|---|---|
-| `todo` | To Do | Not started. Scope and acceptance should be clear before code starts. |
-| `next` | Next Sprint | Queued for the coming sprint (a sprint assignment, not a status). |
-| `prog` | In Progress | Being built. Expect a branch and commits. |
-| `blocked` | Blocked | Cannot move until something outside the ticket changes. |
-| `hold` | On Hold | Parked on purpose; nothing is expected until it resumes. |
-| `rev` | In Review | A pull request is waiting for approvals. |
-| `qa` | Ready for QA | Merged or ready; a QA ticket waits for a tester. |
-| `qaip` | QA In Progress | A tester is verifying it now. |
-| `done` | Done | Closed. |
+| To Do | `column` `todo` | Not started. Scope and acceptance should be clear before code starts. |
+| Next Sprint | `todo` whose `sprint` is a future sprint (dated, READY or REFINEMENT) | Queued for the coming sprint — a sprint assignment, not a status. |
+| In Progress | `prog` | Being built. Expect a branch and commits. |
+| Blocked | `blocked` | Cannot move until something outside the ticket changes. |
+| On Hold | `hold` | Parked on purpose; nothing is expected until it resumes. |
+| In Review | `rev` | A pull request is waiting for approvals. |
+| Ready for QA | `qa` with a waiting status ("Ready for QA", "QA") | Merged or ready; a QA ticket waits for a tester. |
+| QA In Progress | `qa` with any other status ("QA In Progress", "In Testing") | A tester is verifying it now. |
+| Done | `done` | Closed. |
 
 ## The gates (the board enforces these on every move)
 - **In Review needs a pull request** (open or merged). A sub-ticket may use an OPEN PR on its parent. Issue types worked

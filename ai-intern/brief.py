@@ -75,8 +75,32 @@ STAGE = {
 DEFAULT_STAGE = ("In flight", "scope, current state of the work, code state if any, and what is left.")
 
 
+_QA_READY = ("qa", "ready for qa", "ready4qa", "awaiting qa", "qa ready", "ready for testing", "ready for test", "to test", "to be tested")
+_QA_WAITING_WORDS = {"ready", "awaiting", "pending", "queued", "moved", "handed", "for"}
+
+
+def _qa_in_progress(status) -> bool:
+    """Mirrors src/lib/columns.ts::isQaInProgress: any QA-column status that is not a waiting word."""
+    s = str(status or "").strip().lower()
+    if not s or s in _QA_READY:
+        return False
+    return not any(w in _QA_WAITING_WORDS for w in re.split(r"[^a-z0-9]+", s))
+
+
+def stage_key(ticket) -> str:
+    """The lane a brief is written for: the column, with QA split into Ready / In Progress and a To Do ticket in a future
+    sprint read as Next Sprint (the board's own rules — `qaip` and `next` are lanes, never a stored column)."""
+    t = ticket or {}
+    column = t.get("column") or ""
+    if column == "qa" and _qa_in_progress(t.get("status")):
+        return "qaip"
+    if column == "todo" and re.search(r"\(future\b", str(t.get("sprint") or ""), re.I):
+        return "next"
+    return column
+
+
 def stage_of(ticket) -> tuple[str, str]:
-    return STAGE.get((ticket or {}).get("column") or "", DEFAULT_STAGE)
+    return STAGE.get(stage_key(ticket), DEFAULT_STAGE)
 
 
 def needs_brief(ticket, evidence_fp: str | None = None) -> bool:
