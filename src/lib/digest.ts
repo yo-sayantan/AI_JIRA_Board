@@ -1,0 +1,366 @@
+import type { CompletedTicket, JiraData, PullRequest, Ticket } from '../types'
+import { COLUMN_META, QA_IN_PROGRESS, isQaInProgress } from './columns'
+import { buildsOf, effectiveType, nextStepOf, parseSprint, prListOf, vulnFixesOf, type SprintInfo } from './format'
+import { readinessOf, type TicketLookup } from './moveRules'
+
+/**
+ * The Daily kit — the meetings around the work, built from the board's own data: a stand-up, review prep, a sprint demo
+ * script and release notes. ONE source of facts: the panel shows these sections at once (no AI, works in demo mode and from
+ * file://), and "Write with AI" sends the very same facts to the AI intern (ai-intern/prompts/digest-<kind>.md), so the AI
+ * can only reword what is shown here — never add to it.
+ */
+export type DigestKind = 'standup' | 'review' | 'demo' | 'release'
+export type ReleasePeriod = 'sprint' | '14d' | '30d'
+export type DigestTone = 'ok' | 'warn' | 'bad' | 'info'
+
+export const DIGEST_KINDS: ReadonlyArray<{ key: DigestKind; label: string; hint: string; color: string }> = [
+  { key: 'standup', label: 'Stand-up', hint: 'What moved since the last working day, today’s focus, blockers', color: '#2f86ff' },
+  { key: 'review', label: 'Review prep', hint: 'Your pull requests: ready to merge, waiting on reviewers, needing your changes', color: '#b05cff' },
+  { key: 'demo', label: 'Sprint demo', hint: 'What this sprint finished and what to show, in demo order', color: '#2fcf6f' },
+  { key: 'release', label: 'Release notes', hint: 'Plain-language notes of what shipped, ready to paste', color: '#ff8a1f' },
+]
+
+export interface DigestItem {
+  key?: string
+  title: string
+  detail?: string
+  tone?: DigestTone
+  url?: string | null
+}
+
+export interface DigestSection {
+  id: string
+  title: string
+  /** Shown when the section has no items — it says what "nothing" means here. */
+  empty: string
+  items: DigestItem[]
+}
+
+export interface Digest {
+  kind: DigestKind
+  title: string
+  subtitle: string
+  builtAt: string
+  sections: DigestSection[]
+  /** What the AI intern receives: the same sections, compact, plus the context it needs. */
+  facts: DigestFacts
+}
+
+export interface DigestFacts {
+  kind: DigestKind
+  date: string
+  sprint: { name: string; start: string | null; end: string | null } | null
+  requiredApprovals: number
+  window?: { from: string; to: string; label: string }
+  sections: Array<{ title: string; items: Array<{ key?: string; title: string; detail?: string }> }>
+}
+
+export interface DigestOptions {
+  now?: number
+  requiredApprovals?: number
+  period?: ReleasePeriod
+  lookup?: TicketLookup
+}
+
+const MAX_ITEMS = 40
+const DAY = 86_400_000
+
+// ── small helpers ────────────────────────────────────────────────────────────
+
+/** Local calendar date, YYYY-MM-DD. */
+export function ymd(ts: number): string {
+  const d = new Date(ts)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** The start of the last working day before `now` (Monday → Friday): what a stand-up reports on. */
+export function lastWorkingDay(now: number): string {
+  const d = new Date(now)
+  const back = d.getDay() === 1 ? 3 : d.getDay() === 0 ? 2 : 1
+  return ymd(now - back * DAY)
+}
+
+const onOrAfter = (when: string | null | undefined, from: string) => !!when && when.slice(0, 10) >= from
+const isOpenPr = (p: PullRequest) => p.state !== 'merged' && p.state !== 'declined' && p.state !== 'none'
+const prName = (p: PullRequest) => `${p.repo ? `${p.repo} ` : ''}#${p.id ?? '?'}`
+const lane = (t: Ticket) => (t.column === 'qa' && isQaInProgress(t.status) ? QA_IN_PROGRESS.label : (COLUMN_META[t.column]?.label ?? t.status))
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+function stripHtml(s: string | null | undefined, max = 160): string {
+  const text = (s ?? '')
+    .slice(0, 20_000)
+    .replace(/<[^>]{0,1000}>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
+function activeSprint(data: JiraData): SprintInfo | null {
+  for (const t of data.tickets ?? []) {
+    const sp = parseSprint(t.sprint)
+    if (sp && sp.state === 'active') return sp
+  }
+  return null
+}
+
+/** The latest build per environment that failed (not a stale carry-over). */
+function failingBuilds(t: Ticket): string[] {
+  const latest = new Map<string, { at: number; text: string; bad: boolean }>()
+  for (const b of buildsOf(t)) {
+    const at = Date.parse(b.at ?? '') || 0
+    const prev = latest.get(b.env)
+    if (prev && prev.at >= at) continue
+    latest.set(b.env, { at, text: `build #${b.number} ${b.result} on ${b.env}`, bad: !b.stale && (b.result === 'FAILURE' || b.result === 'UNSTABLE') })
+  }
+  return [...latest.values()].filter((b) => b.bad).map((b) => b.text)
+}
+
+function stillVulnerable(t: Ticket): string[] {
+  return (vulnFixesOf(t)?.items ?? []).filter((i) => i.status === 'open').map((i) => `${i.target} still present (Checkmarx)`)
+}
+
+/** What a PR needs next, in words: the thing to chase. */
+function prNeed(p: PullRequest, required: number): { text: string; tone: DigestTone } {
+  const approvals = p.approvals ?? 0
+  const open = p.openComments ?? 0
+  if (p.state === 'changes') return { text: `${prName(p)} has changes requested${open ? ` · ${plural(open, 'open comment')}` : ''}`, tone: 'bad' }
+  if (open > 0) return { text: `${prName(p)} · ${plural(open, 'open comment')} to resolve · ${approvals}/${required} approvals`, tone: 'warn' }
+  if (approvals < required) return { text: `${prName(p)} · ${approvals}/${required} approvals — needs ${required - approvals} more`, tone: 'warn' }
+  return { text: `${prName(p)} · ${approvals}/${required} approvals, no open comments — ready to merge`, tone: 'ok' }
+}
+
+function item(t: { key: string; title: string; url?: string | null }, detail?: string, tone?: DigestTone): DigestItem {
+  return { key: t.key, title: t.title, detail: detail || undefined, tone, url: t.url ?? null }
+}
+
+const cap = (items: DigestItem[]) => items.slice(0, MAX_ITEMS)
+
+// ── the four kits ────────────────────────────────────────────────────────────
+
+function standup(data: JiraData, now: number, required: number): Pick<Digest, 'title' | 'subtitle' | 'sections'> & { window: DigestFacts['window'] } {
+  const since = lastWorkingDay(now)
+  const tickets = data.tickets ?? []
+  const moved: DigestItem[] = []
+  for (const t of tickets) {
+    const bits: string[] = []
+    const statuses = (t.updateLog ?? []).filter((e) => onOrAfter(e.when, since) && e.text).map((e) => e.text as string)
+    if (statuses.length) bits.push(`now ${lane(t)} (${statuses.slice(0, 3).join(' → ')})`)
+    for (const p of prListOf(t)) {
+      if (!onOrAfter(p.updatedAt, since)) continue
+      bits.push(p.state === 'merged' ? `${prName(p)} merged` : p.state === 'declined' ? `${prName(p)} declined` : prNeed(p, required).text)
+    }
+    for (const b of buildsOf(t)) if (onOrAfter(b.at, since) && !b.stale) bits.push(`build #${b.number} ${b.result} on ${b.env}`)
+    const newComments = (t.comments ?? []).filter((c) => onOrAfter(c.when, since)).length
+    if (newComments) bits.push(plural(newComments, 'new comment'))
+    if (bits.length) moved.push(item(t, bits.slice(0, 4).join(' · '), t.column === 'done' ? 'ok' : 'info'))
+  }
+  const ORDER = ['rev', 'qa', 'prog']
+  const focus = tickets
+    .filter((t) => ORDER.includes(t.column))
+    .sort((a, b) => ORDER.indexOf(a.column) - ORDER.indexOf(b.column))
+    .map((t) => {
+      const open = prListOf(t).filter(isOpenPr)
+      const step = nextStepOf(t)
+      const need = open.length ? prNeed(open[0], required) : null
+      const detail = step ?? need?.text ?? (t.column === 'prog' && !prListOf(t).length ? 'No pull request yet' : undefined)
+      return item(t, `${lane(t)}${detail ? ` — ${detail}` : ''}`, need?.tone === 'bad' ? 'bad' : undefined)
+    })
+  const blockers = tickets
+    .filter((t) => t.column === 'blocked' || t.column === 'hold')
+    .map((t) => {
+      const lastComment = [...(t.comments ?? [])].sort((a, b) => (b.when ?? '').localeCompare(a.when ?? ''))[0]
+      const since = [...(t.updateLog ?? [])].map((e) => e.when ?? '').sort().pop()
+      const why = lastComment?.body ? `${lastComment.author ? `${lastComment.author}: ` : ''}“${stripHtml(lastComment.body, 140)}”` : ''
+      return item(t, [lane(t), since ? `since ${since.slice(0, 10)}` : '', why].filter(Boolean).join(' · '), t.column === 'blocked' ? 'bad' : 'warn')
+    })
+  const watch: DigestItem[] = []
+  for (const t of tickets) {
+    if (t.column === 'done') continue
+    for (const f of failingBuilds(t)) watch.push(item(t, f, 'bad'))
+    for (const v of stillVulnerable(t)) watch.push(item(t, v, 'bad'))
+    for (const p of prListOf(t)) if (p.state === 'changes') watch.push(item(t, prNeed(p, required).text, 'bad'))
+  }
+  return {
+    title: 'Stand-up',
+    subtitle: `Since ${since} · ${plural(focus.length, 'ticket')} in flight`,
+    window: { from: since, to: ymd(now), label: `since ${since}` },
+    sections: [
+      { id: 'yesterday', title: 'Since the last working day', empty: 'Nothing moved on your tickets since then.', items: cap(moved) },
+      { id: 'today', title: 'Today’s focus', empty: 'Nothing in flight — pick up the next To Do.', items: cap(focus) },
+      { id: 'blockers', title: 'Blockers', empty: 'No blockers.', items: cap(blockers) },
+      { id: 'watch', title: 'Watch out', empty: 'No failing builds, open scan findings or changes requested.', items: cap(watch) },
+    ],
+  }
+}
+
+function review(data: JiraData, required: number, lookup?: TicketLookup): Pick<Digest, 'title' | 'subtitle' | 'sections'> {
+  const ready: DigestItem[] = []
+  const waiting: DigestItem[] = []
+  const mine: DigestItem[] = []
+  const proof: DigestItem[] = []
+  const gates: DigestItem[] = []
+  for (const t of data.tickets ?? []) {
+    if (t.column === 'done') continue
+    const open = prListOf(t).filter(isOpenPr)
+    for (const p of open) {
+      const need = prNeed(p, required)
+      const age = p.updatedAt ? ` · updated ${p.updatedAt.slice(0, 10)}` : ''
+      ;(need.tone === 'ok' ? ready : need.tone === 'bad' || (p.openComments ?? 0) > 0 ? mine : waiting).push(item(t, need.text + age, need.tone))
+    }
+    if (open.length) {
+      for (const f of failingBuilds(t)) proof.push(item(t, f, 'bad'))
+      for (const v of stillVulnerable(t)) proof.push(item(t, v, 'bad'))
+    }
+    if (t.column === 'rev' || t.column === 'qa') {
+      const gate = readinessOf(t, lookup)?.done
+      if (gate?.reason) gates.push(item(t, `${lane(t)} — Done gate: ${gate.short ?? gate.reason}`, 'warn'))
+    }
+  }
+  const prs = ready.length + waiting.length + mine.length
+  return {
+    title: 'Review prep',
+    subtitle: `${plural(prs, 'open pull request')} · ${required} approvals to merge`,
+    sections: [
+      { id: 'ready', title: 'Ready to merge', empty: 'No pull request is fully approved yet.', items: cap(ready) },
+      { id: 'yours', title: 'Needs your changes', empty: 'Nothing waiting on you — no open comments or changes requested.', items: cap(mine) },
+      { id: 'waiting', title: 'Waiting on reviewers', empty: 'No pull request is waiting for approvals.', items: cap(waiting) },
+      { id: 'proof', title: 'Build and scan problems', empty: 'No failing build or open scan finding on a ticket with an open PR.', items: cap(proof) },
+      { id: 'gates', title: 'Before Done', empty: 'Every ticket in review or QA can close once merged.', items: cap(gates) },
+    ],
+  }
+}
+
+function sprintWindow(data: JiraData, now: number, period: ReleasePeriod | 'sprint-or-14d'): { from: string; to: string; label: string } {
+  const sp = activeSprint(data)
+  if ((period === 'sprint' || period === 'sprint-or-14d') && sp?.start) return { from: sp.start, to: ymd(now), label: `${sp.name} (since ${sp.start})` }
+  const days = period === '30d' ? 30 : 14
+  const from = ymd(now - days * DAY)
+  return { from, to: ymd(now), label: `the last ${days} days (since ${from})` }
+}
+
+const mineDone = (c: CompletedTicket) => c.mine !== false && !c.takenFromMe?.reason && !c.parentKey
+
+function demo(data: JiraData, now: number): Pick<Digest, 'title' | 'subtitle' | 'sections'> & { window: DigestFacts['window'] } {
+  const win = sprintWindow(data, now, 'sprint-or-14d')
+  const byKey = new Map((data.tickets ?? []).map((t) => [t.key, t]))
+  const seen = new Set<string>()
+  const done: DigestItem[] = []
+  let points = 0
+  const add = (c: { key: string; title: string; url?: string | null; type?: string | null; storyPoints?: number | null }, prText: string) => {
+    if (seen.has(c.key)) return
+    seen.add(c.key)
+    points += c.storyPoints ?? 0
+    const rich = byKey.get(c.key)
+    const show = (rich?.acceptanceCriteria ?? []).slice(0, 2).map((a) => stripHtml(a, 90))
+    const bits = [effectiveType(c) ?? c.type, c.storyPoints ? `${c.storyPoints} pts` : '', prText, show.length ? `Show: ${show.join('; ')}` : '']
+    done.push(item(c, bits.filter(Boolean).join(' · '), 'ok'))
+  }
+  for (const c of data.completed ?? []) {
+    if (!mineDone(c) || !onOrAfter(c.resolved, win.from)) continue
+    const merged = prListOf(c).filter((p) => p.state === 'merged')
+    add(c, merged.length ? `${merged.map(prName).join(', ')} merged` : '')
+  }
+  for (const t of data.tickets ?? []) {
+    if (t.column !== 'done' || !onOrAfter(t.lastUpdate, win.from)) continue
+    const merged = prListOf(t).filter((p) => p.state === 'merged')
+    add(t, merged.length ? `${merged.map(prName).join(', ')} merged` : '')
+  }
+  const inQa = (data.tickets ?? [])
+    .filter((t) => t.column === 'qa')
+    .map((t) => item(t, `${lane(t)}${prListOf(t).some((p) => p.state === 'merged') ? ' · merged' : ''}`, 'info'))
+  const inReview = (data.tickets ?? []).filter((t) => t.column === 'rev').map((t) => item(t, `In Review${prListOf(t).filter(isOpenPr).length ? ` — ${prNeed(prListOf(t).filter(isOpenPr)[0], 2).text.split(' · ').slice(1).join(' · ')}` : ''}`, 'info'))
+  return {
+    title: 'Sprint demo',
+    subtitle: `${win.label} · ${plural(done.length, 'ticket')} done${points ? ` · ${points} pts` : ''}`,
+    window: win,
+    sections: [
+      { id: 'done', title: 'Finished — show these', empty: 'Nothing finished in this window yet.', items: cap(done) },
+      { id: 'qa', title: 'In QA — show if verified', empty: 'Nothing in QA.', items: cap(inQa) },
+      { id: 'review', title: 'Still in review — mention', empty: 'Nothing in review.', items: cap(inReview) },
+    ],
+  }
+}
+
+const FIX_RE = /bug|defect|incident|security|vulnerab/i
+const OPS_RE = /support|release|tech debt|chore|maintenance|ops/i
+
+function release(data: JiraData, now: number, period: ReleasePeriod): Pick<Digest, 'title' | 'subtitle' | 'sections'> & { window: DigestFacts['window'] } {
+  const win = sprintWindow(data, now, period)
+  const rows = (data.completed ?? []).filter((c) => mineDone(c) && onOrAfter(c.resolved, win.from)).sort((a, b) => (b.resolved ?? '').localeCompare(a.resolved ?? ''))
+  const added: DigestItem[] = []
+  const fixed: DigestItem[] = []
+  const ops: DigestItem[] = []
+  for (const c of rows) {
+    const type = effectiveType(c) ?? c.type ?? ''
+    const detail = [type, c.resolved ? `resolved ${c.resolved.slice(0, 10)}` : ''].filter(Boolean).join(' · ')
+    ;(FIX_RE.test(type) ? fixed : OPS_RE.test(type) ? ops : added).push(item(c, detail, 'ok'))
+  }
+  return {
+    title: 'Release notes',
+    subtitle: `${win.label} · ${plural(rows.length, 'ticket')}`,
+    window: win,
+    sections: [
+      { id: 'new', title: 'New and improved', empty: 'No features or improvements in this window.', items: cap(added) },
+      { id: 'fixed', title: 'Fixed', empty: 'No fixes in this window.', items: cap(fixed) },
+      { id: 'ops', title: 'Operations and support', empty: 'No support or release work in this window.', items: cap(ops) },
+    ],
+  }
+}
+
+/** Build one kit from the dump. Pure: same data, same time, same result. */
+export function buildDigest(kind: DigestKind, data: JiraData, opts: DigestOptions = {}): Digest {
+  const now = opts.now ?? Date.now()
+  const required = opts.requiredApprovals ?? 2
+  const built =
+    kind === 'standup'
+      ? standup(data, now, required)
+      : kind === 'review'
+        ? { ...review(data, required, opts.lookup), window: undefined }
+        : kind === 'demo'
+          ? demo(data, now)
+          : release(data, now, opts.period ?? 'sprint')
+  const sp = activeSprint(data)
+  return {
+    kind,
+    title: built.title,
+    subtitle: built.subtitle,
+    builtAt: new Date(now).toISOString(),
+    sections: built.sections,
+    facts: {
+      kind,
+      date: ymd(now),
+      sprint: sp ? { name: sp.name, start: sp.start, end: sp.end } : null,
+      requiredApprovals: required,
+      ...(built.window ? { window: built.window } : {}),
+      sections: built.sections.map((s) => ({ title: s.title, items: s.items.map(({ key, title, detail }) => ({ key, title, detail })) })),
+    },
+  }
+}
+
+/** The kit as plain text — what Copy puts on the clipboard (pastes cleanly into Teams, Slack, email or Confluence). */
+export function digestText(d: Pick<Digest, 'title' | 'subtitle' | 'sections'>): string {
+  const lines = [`${d.title} — ${d.subtitle}`, '']
+  for (const s of d.sections) {
+    lines.push(s.title)
+    if (!s.items.length) lines.push(`- ${s.empty}`)
+    for (const it of s.items) lines.push(`- ${it.key ? `${it.key} ` : ''}${it.title}${it.detail ? ` — ${it.detail}` : ''}`)
+    lines.push('')
+  }
+  return lines.join('\n').trimEnd() + '\n'
+}
+
+/** The facts as they are sent to the AI intern: at most 25 items a section and 200 characters a detail, so a busy board
+ *  stays well inside the server's 64 KB request limit (server/ai.mjs PROXY_BODY_LIMIT). */
+export function factsForAi(facts: DigestFacts): DigestFacts {
+  return {
+    ...facts,
+    sections: facts.sections.map((s) => ({
+      title: s.title,
+      items: s.items.slice(0, 25).map((i) => ({ key: i.key, title: i.title.slice(0, 160), detail: i.detail?.slice(0, 200) })),
+    })),
+  }
+}

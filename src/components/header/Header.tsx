@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import type { JiraData } from '../../types'
 import { currentSprint, fmtDate, fmtDateShort, freshness, sprintStatus } from '../../lib/format'
-import { CalendarIcon, GearIcon, KeyIcon, QuestionIcon, RefreshIcon, SearchIcon, SunIcon, MoonIcon, TicketGlyph } from '../common/Icons'
+import { CalendarIcon, GearIcon, KeyIcon, QuestionIcon, RefreshIcon, SearchIcon, SparkleIcon, SunIcon, MoonIcon, TicketGlyph } from '../common/Icons'
 import { guideUrl, type ArchiveScope } from '../../lib/runner'
 import { ReportsMenu, type ReportsMenuProps } from './ReportsMenu'
 import { ArchiveMenu } from './ArchiveMenu'
@@ -154,6 +154,7 @@ export const Header = memo(function Header({
   onStopArchive,
   reports,
   onOpenSettings,
+  onOpenDailyKit,
   onOpenKeys,
   keysMissing = false,
   keysBadge = null,
@@ -178,6 +179,8 @@ export const Header = memo(function Header({
   /** Bulk PR Readiness Report controls — grouped so the header keeps one prop, not five. */
   reports?: ReportsMenuProps
   onOpenSettings?: () => void
+  /** Open the Daily kit (stand-up, review prep, sprint demo, release notes). Absent = the feature is off. */
+  onOpenDailyKit?: () => void
   /** Served only — opens the API keys dialog. */
   onOpenKeys?: () => void
   /** A required key is missing: the key button carries an amber dot. */
@@ -323,6 +326,20 @@ export const Header = memo(function Header({
               onRun={onArchiveRefresh}
               onStop={onStopArchive}
             />
+          )}
+
+          {onOpenDailyKit && (
+            <motion.button
+              {...PRESSABLE}
+              onClick={onOpenDailyKit}
+              aria-label="Daily kit — stand-up, review prep, sprint demo, release notes"
+              title="Daily kit — your stand-up, review prep, sprint demo and release notes, from the board"
+              className="jb-raise jb-hue inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[12px] font-bold card-shadow"
+              style={{ ['--hue' as string]: '#a855f7', borderColor: tint('#a855f7', 0.45), background: tint('#a855f7', 0.07), color: lift('#a855f7') }}
+            >
+              <SparkleIcon size={15} color="currentColor" />
+              <span className="hidden lg:inline">Daily kit</span>
+            </motion.button>
           )}
 
           {reports && <ReportsMenu {...reports} />}

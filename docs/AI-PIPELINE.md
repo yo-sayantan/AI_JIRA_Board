@@ -231,6 +231,31 @@ sentence (`src/lib/reportFailure.ts`) — e.g. "Jira shows no pull request for i
 the ticket, then try again" — and groups a bulk run's failures into one toast.
 
 
+## Feature 4 — the Daily kit (`digest`)
+
+Purpose: the meetings around the work — a **stand-up**, **review prep**, a **sprint demo** script and **release notes** —
+from the board's own data, in the header's **Daily kit**.
+
+1. The board builds each kit's facts in the browser (`src/lib/digest.ts::buildDigest`, pure): stand-up = what moved since the
+   last working day (status changes, PR activity, builds, new comments), today's focus (review first, each with its brief's
+   next step), blockers with their latest comment, watch-outs (failing builds, changes requested, open Checkmarx findings);
+   review prep = open PRs as ready to merge / needs your changes / waiting on reviewers, build and scan problems, Done-gate
+   gaps (`moveRules.readinessOf`); demo = what the active sprint (else 14 days) finished, with acceptance criteria as "Show:"
+   points, plus what is in QA and review; release notes = my completed tickets (never taken / context rows) in a period
+   (sprint · 14 · 30 days) grouped new / fixed / operations. The panel shows them at once — no AI, demo mode and `file://`
+   included.
+2. **Write with AI** posts the same facts (`factsForAi`: ≤ 25 items a section, ≤ 200-character details — under the 64 KB
+   proxy limit) to `POST /api/digests`. The worker stores them (`digests/<kind>.facts.json`), queues a `digest` job (one per
+   kind — the queue de-duplicates on `kind`) and records `state: queued`.
+3. `run_digest`: system = the house guide + `ai-intern/prompts/digest-<kind>.md` (format, length, voice — first-person spoken
+   stand-up; review groups Merge now / Your move / Chase reviewers / Before Done; a demo script for a non-technical audience;
+   paste-ready release notes); user = the facts inside `<untrusted_data>` (titles and comments are other people's text).
+   The answer is cleaned like a brief (`_clean_brief`, `brief.scrub`: only keys and links present in the facts survive, only
+   the safe tags) and written to `digests/<kind>.json` (`done`, or `failed` with the error — the last good write-up is kept).
+4. The panel polls `GET /api/digests` every 3 s while a kind is queued or running (4 minutes at most), cross-fades the write-up
+   in, says when it was written from an earlier day's board, and **Copy** puts either version on the clipboard as plain text.
+   Runs only while AI is on, at the level and model chosen in Preferences, one at a time with briefs and pulls.
+
 ## Feature 3 — model management (`pull-model`)
 
 Preferences' download icon enqueues a pull; the worker streams Ollama's progress (bytes/percent)

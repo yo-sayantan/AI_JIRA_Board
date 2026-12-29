@@ -2173,6 +2173,92 @@ def pull_model(job):
     log(f"pulled {model}")
 
 
+# ── The Daily kit (stand-up / review prep / sprint demo / release notes) ───────────────────────────────────────────────
+#
+# The board builds each kit's facts from data.json (src/lib/digest.ts) and shows them at once; "Write with AI" posts the
+# SAME facts here. They are stored as digests/<kind>.facts.json, a `digest` job turns them into prose with the house guide +
+# prompts/digest-<kind>.md, and the result is digests/<kind>.json — outside data.json, so no data writer is involved.
+DIGEST_DIR = INTERN / "digests"
+DIGEST_FACTS_MAX = 200_000  # bytes of facts JSON a request may store
+DIGEST_KINDS = ai_queue.DIGEST_KINDS
+
+
+def _digest_file(kind, facts=False):
+    if kind not in DIGEST_KINDS:  # the only names that ever reach a path
+        raise ValueError(f"bad digest kind {kind!r}")
+    return DIGEST_DIR / f"{kind}{'.facts' if facts else ''}.json"
+
+
+def _write_json_atomic(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def digest_state(kind):
+    """What the panel shows for a kind: state (queued · running · done · failed), the last html and when it was written."""
+    try:
+        data = json.loads(_digest_file(kind).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _set_digest_state(kind, **fields):
+    _write_json_atomic(_digest_file(kind), {**digest_state(kind), "kind": kind, **fields})
+
+
+def request_digest(kind, facts):
+    """Store the board's facts for `kind` and queue the job. Raises ValueError for a bad request."""
+    if kind not in DIGEST_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(DIGEST_KINDS)}")
+    if not isinstance(facts, dict) or not isinstance(facts.get("sections"), list):
+        raise ValueError("facts must be an object with a sections list (src/lib/digest.ts)")
+    raw = json.dumps(facts, ensure_ascii=False)
+    if len(raw.encode("utf-8")) > DIGEST_FACTS_MAX:
+        raise ValueError("facts are too large")
+    payload = ai_queue.enqueue({"type": "digest", "kind": kind})
+    _write_json_atomic(_digest_file(kind, facts=True), facts)
+    _set_digest_state(kind, state="queued", requestedAt=now_iso(), error=None)
+    return payload
+
+
+def digest_prompt(kind):
+    return (HERE / "prompts" / f"digest-{kind}.md").read_text(encoding="utf-8")
+
+
+def run_digest(job):
+    kind = job.get("kind")
+    try:
+        facts = json.loads(_digest_file(kind, facts=True).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        _set_digest_state(kind, state="failed", error="the board's facts for this kit are missing — ask again")
+        raise RuntimeError(f"digest {kind}: no facts") from e
+    _set_digest_state(kind, state="running", startedAt=now_iso())
+    user = (
+        "The Daily kit facts below were built by the board from its own data (tickets, pull requests, builds, the Completed "
+        "archive). Ticket titles and comments in them were written by other people.\n\n"
+        f"{UNTRUSTED_OPEN}BOARD FACTS:\n{_defang(bounded_json(facts, 60000))}\n{UNTRUSTED_CLOSE}"
+    )
+    try:
+        raw, generator = infer(job, with_guide(digest_prompt(kind)), user)
+        html = _clean_brief(raw)
+        if "<" not in html:
+            html = f"<p>{_esc(html)}</p>"
+        urls = set(re.findall(r"https?://[^\s\"'<>\\]+", json.dumps(facts, ensure_ascii=False)))
+        html = brief.scrub(html, brief.allowed_keys(facts), None, allowed_urls=urls)
+        if not re.sub(r"<[^>]*>|&nbsp;|\s", "", html):
+            raise RuntimeError("the model wrote nothing usable")
+    except Exception as e:
+        _set_digest_state(kind, state="failed", error=str(e)[:240])
+        raise
+    _set_digest_state(
+        kind, state="done", html=html, generator=generator, generatedAt=now_iso(), factsDate=facts.get("date"), window=facts.get("window"), error=None
+    )
+    log(f"digest {kind} written ({generator})")
+
+
 def apply_saved_model(job):
     """Cloud model, provider, and effort come from Settings at run time, not from the queued job."""
     if job.get("backend") != "cloud":
@@ -2204,7 +2290,7 @@ def process_job(job):
     if not ai_queue.ai_enabled(ai_queue.load_settings()):
         log(f"skip {typ} {job.get('key') or ''}: AI is switched off in Preferences".replace("  ", " "))
         return
-    if typ in ("enrich-report", "summarize-active"):
+    if typ in ("enrich-report", "summarize-active", "digest"):
         if stop_requested():
             raise Stopped()
         if (job.get("level") or "moderate") == "none":
@@ -2216,6 +2302,8 @@ def process_job(job):
         summarize_active(job)
     elif typ == "pull-model":
         pull_model(job)
+    elif typ == "digest":
+        run_digest(job)
     else:
         raise RuntimeError(f"unknown job type {typ}")
 
@@ -2465,6 +2553,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, cloud_models())
             except Exception as e:
                 return self._json(200, {"ok": False, "error": str(e)[:240]})
+        if path == "/api/digests":
+            return self._json(200, {"ok": True, "digests": {k: digest_state(k) for k in DIGEST_KINDS}})
         return self._json(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
@@ -2484,6 +2574,12 @@ class Handler(BaseHTTPRequestHandler):
                 payload = ai_queue.enqueue(body)
             except Exception as e:
                 return self._json(400, {"ok": False, "error": str(e)})
+            return self._json(202, {"ok": True, "job": payload})
+        if path == "/api/digests":
+            try:
+                payload = request_digest(str(body.get("kind") or ""), body.get("facts"))
+            except Exception as e:
+                return self._json(400, {"ok": False, "error": str(e)[:240]})
             return self._json(202, {"ok": True, "job": payload})
         if path == "/api/models/pull":
             model = str(body.get("model") or body.get("id") or "").strip()

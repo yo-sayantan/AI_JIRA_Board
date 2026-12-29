@@ -102,6 +102,13 @@ or **not verified** (a gap — shown, never hidden). A gate that does not apply 
 on a ticket that is not a vulnerability fix) reads **Not required**: grey, and left out of "gates passed X of Y".
 A ring shows the 0–100 readiness score.
 
+**Daily kit — your meetings, prepared.** The **Daily kit** button in the header opens four tabs: **Stand-up** (what moved since
+your last working day, today's focus, blockers), **Review prep** (which PRs can merge, which need your changes, which wait
+on reviewers, what still blocks Done), **Sprint demo** (what to show, in order, from the acceptance criteria) and **Release
+notes** (pick this sprint, 14 or 30 days). Each is ready at once from the board; **Write with AI** turns it into a spoken
+stand-up, a review plan, a demo script or paste-ready notes, and **Copy** puts it on your clipboard. Click a ticket key to open
+it.
+
 **Next step on every card.** Once a ticket has an AI brief, its card shows the brief's next step under the title — one
 concrete action like *Ask a second reviewer on #412* or *Raise the QA ticket* (hover for the full line). Switch it off in
 Preferences → Features → **Next step on cards**.
