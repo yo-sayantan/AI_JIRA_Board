@@ -5,6 +5,11 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **28 cloud models, each saying what it is good for.** Every current model on Cursor's page with US data residency is offered
+  (17 through Cursor), plus 6 with an Anthropic key and 5 with a Gemini key — from $0.40 to $40 per 1M output. Each entry carries
+  `goodFor` / `watchOut`: one line on what it does well on this board's jobs (briefs, PR reports, test plans, stand-ups, release
+  notes) and one on where it falls short. Preferences shows them under the dropdown and in each option's tooltip; the guide's
+  price tables show them under the model's name. A test requires both lines on every shipped model.
 - **Text follows your browser's text size.** Every font size on the board was fixed in px, so raising the browser's default
   font size (Chrome / Edge: Settings → Appearance → Font size) changed nothing — only page zoom did. Font sizes and line
   heights are now rem (the same sizes at the default 16px), ticket descriptions and briefs included. The fixed columns that

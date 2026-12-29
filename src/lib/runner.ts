@@ -429,6 +429,10 @@ export interface CloudModelChoice {
   price?: CloudPrice | null
   /** A pricing caveat worth showing (e.g. a surcharge above 100k input tokens). */
   note?: string | null
+  /** What the model does well on this board's jobs (cloud-models.json `goodFor`), one short line. */
+  goodFor?: string | null
+  /** Where it falls short or what it costs you (cloud-models.json `watchOut`), one short line. */
+  watchOut?: string | null
   /** Costly: output price at or above the file's `costlyOutputUsd`, or the entry's own `costly`. */
   costly?: boolean
   /** Cursor only: false for a model your key's Cursor catalog does not list — Cursor may reject it. */
