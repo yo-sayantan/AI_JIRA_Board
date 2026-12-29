@@ -384,9 +384,14 @@ class NextStep(unittest.TestCase):
             self.assertIn("Never \"monitor\"", p)
 
     def test_every_lane_has_its_own_stage_focus(self):
-        self.assertEqual(brief.stage_of({"column": "qaip"})[0], "QA In Progress — being tested now")
-        self.assertEqual(brief.stage_of({"column": "next"})[0], "Next Sprint — queued, not started")
-        self.assertTrue(brief.stage_of({"column": "qa"})[0].startswith("Ready for QA"))
+        # QA In Progress and Next Sprint are lanes the board derives, never a stored column (columns.ts / format.ts rules)
+        self.assertEqual(brief.stage_of({"column": "qa", "status": "QA In Progress"})[0], "QA In Progress — being tested now")
+        self.assertEqual(brief.stage_of({"column": "qa", "status": "In Testing"})[0], "QA In Progress — being tested now")
+        self.assertTrue(brief.stage_of({"column": "qa", "status": "Ready for QA"})[0].startswith("Ready for QA"))
+        self.assertTrue(brief.stage_of({"column": "qa", "status": "QA"})[0].startswith("Ready for QA"))
+        future = "Platform Sprint 25 (future · 2027-01-04 → 2027-01-15)"
+        self.assertEqual(brief.stage_of({"column": "todo", "sprint": future})[0], "Next Sprint — queued, not started")
+        self.assertTrue(brief.stage_of({"column": "todo", "sprint": "Sprint 24 (active · 2026-12-21 → 2027-01-01)"})[0].startswith("To Do"))
 
     def test_next_step_is_read_as_one_plain_line(self):
         html = "<p>x</p><ul><li><b>Code:</b> a</li><li><b>Next step:</b> Ask a second reviewer on <code>#412</code> &amp; merge.</li></ul>"
