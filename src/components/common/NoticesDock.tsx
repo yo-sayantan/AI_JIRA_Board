@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { WarningIcon } from './Icons'
 import { lift, readable } from '../../lib/tone'
-import { PRESS, PRESS_SCALE, TOAST } from '../../lib/motion'
+import { LIFT, PRESS, PRESSED, TOAST } from '../../lib/motion'
 
 const AMBER = '#f59e0b'
 
@@ -66,8 +66,8 @@ export function NoticesDock({ notes, seconds = 10 }: { notes: string[]; seconds?
             className="flex items-center gap-1.5"
           >
             <motion.button
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: PRESS_SCALE }}
+              whileHover={LIFT}
+              whileTap={PRESSED}
               transition={PRESS}
               onClick={() => setOpen(true)}
               className="jb-float flex items-center gap-2 rounded-full border bg-[var(--surface-solid)] px-3 py-1.5 text-[0.75rem] font-semibold card-shadow"

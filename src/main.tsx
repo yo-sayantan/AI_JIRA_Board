@@ -9,10 +9,13 @@ import './styles/glass.css'
 import './styles/dark.css'
 import './styles/slides-google.css'
 import { installGlassPointer } from './lib/glassPointer'
+import { installKeyboardInstantClose } from './lib/motionPolicy'
 
 // Apply the same central-default + saved-override settings path before React mounts.
 applySettings(loadSettings())
 installGlassPointer()
+// Esc closes things instantly — a key is a command, not a gesture (lib/motionPolicy.ts).
+installKeyboardInstantClose()
 
 // IMPORTANT (file://): the production bundle is a CLASSIC script injected into <head>, so it runs
 // BEFORE <div id="root"> is parsed. Wait for the DOM before mounting, or createRoot would get null.

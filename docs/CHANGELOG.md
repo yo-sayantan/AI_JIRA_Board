@@ -18,6 +18,22 @@ code does now, so a reader can check them against the tree.
   A known `/api/*` path asked with the wrong method is **405** with an `Allow` header (was 404); **429** and **503**
   send `Retry-After`. `move-ticket` is now documented in `docs/API.md` and the `serve.mjs` header, with the design
   decisions this loopback API deliberately keeps (verb action routes, no `/v1/`, no pagination, no auth tiers).
+- **An animate-skill pass.** Esc now closes the drawer stack, Shipped, Raised, Preferences, API keys, the PR report and the
+  menus instantly — a key is a command, not a gesture (`motionPolicy.installKeyboardInstantClose`: Motion skips the two
+  frames in which the close starts, then the Motion & animations setting is restored); a click on ✕ or a drag still
+  animates. New `LIFT` / `PRESSED` tokens replace the hand-written hover / press values; the drawer's refresh icon pressed to
+  0.9, now `PRESSED`. Every token stays on motion's shorthands: a `transform` string is animated back to `none` by zeroing it
+  (`scale(0)`), which made hovered header buttons vanish — tried, reverted, and pinned in `motion.test.ts`.
+  Card hover tints settle in 0.3–0.45 s (were 0.55–0.9 s, which left a trail of lit cards), the toast restack in 0.28 s.
+  The 2px raise and the gold pill's lift are pointer-only (a tap left them stuck up; keyboard focus keeps the outline,
+  without moving). The status pulse and the model-download bar use the strong curves. `tests/test_styles.py` now enforces
+  the stylesheet half of the never-ship rules — vitest reads `.css` as empty, so `motion.test.ts` never checked it.
+- **An Apple-design pass (response, springs, type).** Every plain button now answers the instant it is pressed — an immediate
+  dim, no transition (framer buttons already shrink) — and taps skip the double-tap-to-zoom wait (`touch-action:
+  manipulation`); cards are left out, a press there starts a drag. The Raised view's refresh icon settles on the `PRESS`
+  token instead of a hand-tuned spring that wobbled with no momentum behind it, and a folding lane's label fades on
+  `EASE_OUT` instead of the library default. The UI font is the platform's own (SF Pro, Segoe UI) with optical sizing:
+  `'Inter'` led the stack but was never loaded, so the board rendered in Inter only where it happened to be installed.
 - **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
   and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
   a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink
