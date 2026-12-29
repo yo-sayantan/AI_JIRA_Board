@@ -1064,7 +1064,9 @@ function AiInternControls({
             onDownload={async (m) => {
               setPulling(m.id)
               setPullFailed(false)
-              const ok = await pullAiModel(m.pull, settings.aiUseHostOllama || m.fits === 'host')
+              // The download goes where the jobs go (Host Ollama · Metal decides both), or a model would land in an
+              // Ollama the summaries never ask and keep showing as not downloaded.
+              const ok = await pullAiModel(m.pull, settings.aiUseHostOllama)
               if (!ok) {
                 console.error('[jira-ai] pull enqueue failed', m.pull)
                 setPulling(null)
@@ -1494,6 +1496,12 @@ function LocalModelPicker({
   const downloading = !!(pulling && selected && (pulling === selected.id || pulling === selected.pull))
   const pct = Math.max(0, Math.min(100, Math.round(pullProgress?.percent ?? 0)))
   const known = !!(pullProgress?.total && pullProgress.total > 0)
+  // Where a download lands: the Ollama the jobs use. A host-sized model with Host Ollama off says so before it is fetched.
+  const target = settings.aiUseHostOllama ? 'Ollama.app on this Mac' : 'the AI-Ollama container'
+  const hostHint =
+    !have && selected?.fits === 'host' && !settings.aiUseHostOllama
+      ? 'Meant for Host Ollama · Metal — tick it above to download and run it on this Mac; unticked, it downloads to the AI-Ollama container.'
+      : null
   const barLabel = downloading
     ? known
       ? `${pct}% · ${pullProgress?.label || ''}`
@@ -1528,8 +1536,8 @@ function LocalModelPicker({
             type="button"
             disabled={downloading}
             onClick={() => onDownload(selected)}
-            title={downloading ? `Downloading ${selected.label}…` : `Download ${selected.label}`}
-            aria-label={downloading ? `Downloading ${selected.label}` : `Download ${selected.label}`}
+            title={downloading ? `Downloading ${selected.label} to ${target}…` : `Download ${selected.label} to ${target}`}
+            aria-label={downloading ? `Downloading ${selected.label} to ${target}` : `Download ${selected.label} to ${target}`}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--muted)] hover:text-[var(--ink)] disabled:opacity-60"
           >
             {downloading ? (
@@ -1584,10 +1592,10 @@ function LocalModelPicker({
         </div>
         <p
           className={`absolute inset-0 line-clamp-2 overflow-hidden text-[0.65625rem] leading-4 ${failed ? 'font-semibold text-red-500 dark:text-red-400' : 'text-[var(--muted)]'} ${downloading ? 'invisible' : ''}`}
-          title={failed ? undefined : selected?.why || undefined}
+          title={failed ? undefined : hostHint || selected?.why || undefined}
           role={failed && !downloading ? 'alert' : undefined}
         >
-          {failed ? 'Download failed — see the AI-Intern logs (docker logs AI-Intern).' : selected?.why || '\u00a0'}
+          {failed ? 'Download failed — see the AI-Intern logs (docker logs AI-Intern).' : hostHint || selected?.why || '\u00a0'}
         </p>
       </div>
     </>

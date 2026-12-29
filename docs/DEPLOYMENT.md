@@ -86,7 +86,8 @@ bash scripts/start-jira-board.sh    # rebuild + redeploy after a code change
 
 ### macOS: the double-click launcher
 
-`scripts/start-jira-board.sh` wraps all of this: it starts Docker if needed, frees the fixed port,
+`scripts/start-jira-board.sh` wraps all of this: it starts Docker if needed (Docker Desktop on macOS; on Linux, WSL and
+Git Bash it stops and says what to run — `sudo systemctl start docker`, or start Docker Desktop), frees the fixed port,
 rebuilds, redeploys the same container on the same port, waits for health, and opens the board.
 Clicking it repeatedly is always safe.
 

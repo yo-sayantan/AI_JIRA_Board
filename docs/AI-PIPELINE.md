@@ -33,7 +33,9 @@ Backend choice is independent of level:
 
 - **Local** — Ollama. Either the `AI-Ollama` container (CPU) or, with the **Host Ollama**
   checkbox, Ollama.app on the host via `host.docker.internal:11434` (Apple-Silicon Metal; use for
-  14B+ models). Ticket text never leaves the machine.
+  14B+ models). Ticket text never leaves the machine. The checkbox decides both where the jobs run
+  and where **Download** puts a model, so a model is always fetched into the Ollama that will use it;
+  a host-sized model (`fits: host`) with the box unticked says so under the picker.
 - **Cloud** — Cursor, Anthropic (Claude), or Gemini, with per-provider model dropdowns. There is no effort control of
   its own: the level sets the effort, and `worker._effort_for` runs the model at it when the model offers it, else at
   `auto` (or the model's first listed effort); a model that lists none — a costly one — runs at medium. The models, their efforts and the costly line (output ≥ $15 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised

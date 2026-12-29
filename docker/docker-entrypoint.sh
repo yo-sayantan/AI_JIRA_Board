@@ -6,7 +6,7 @@
 #   1. seed an empty mounted volume from the image baseline (if needed)
 #   2. check that a Jira token is reachable (mounted secrets file and/or -e/--env-file)
 #   3. fetch once on start                    (REFRESH_ON_START=1, or config refresh.onStart)
-#   4. hand repeat refreshes to the board server's scheduler (Settings → Jobs decides the
+#   4. hand repeat refreshes to the board server's scheduler (Preferences → Background jobs decides the
 #      cadence; there is no fixed interval here)
 #   5. serve the board in the foreground      (the in-app Refresh button also works)
 set -u
@@ -109,9 +109,9 @@ if [ "$REFRESH_ON_START" != "0" ]; then
   ( run_fetch & )
 fi
 
-# 4) Repeat refreshes are owned by the board server, from Settings → Jobs (active,
+# 4) Repeat refreshes are owned by the board server, from Preferences → Background jobs (active,
 #    full-board and PR-report cadences). There is no fixed interval in this script.
-log "scheduled refreshes follow Settings (active, full board, PR reports)"
+log "scheduled refreshes follow Preferences → Background jobs (active, full board, PR reports)"
 
 # 5) Serve the board. exec => the server is the signal target under tini.
 log "serving the board on ${BIND_HOST:-0.0.0.0}:${PORT:-4321}"
