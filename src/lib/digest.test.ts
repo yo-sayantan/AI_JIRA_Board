@@ -60,6 +60,15 @@ describe('stand-up', () => {
     expect(watch.items[0].detail).toBe('build #87 FAILURE on dev')
   })
 
+  it('reports lane changes only — the fetch\'s "New comment (2)" row is counted as a comment, not a status', () => {
+    const d = buildDigest(
+      'standup',
+      data([t({ key: 'ABC-9', updateLog: [{ when: '2026-10-07', text: 'New comment (2)' }, { when: '2026-10-07', text: 'In Progress' }], comments: [{ author: 'Sam', when: '2026-10-07T10:00:00Z', body: 'hi' }] })]),
+      { now, requiredApprovals: 2 },
+    )
+    expect(d.sections.find((s) => s.id === 'yesterday')!.items[0].detail).toBe('now In Progress (In Progress) · 1 new comment')
+  })
+
   it("puts review first in today's focus and uses the brief's next step", () => {
     const d = buildDigest(
       'standup',
@@ -96,6 +105,93 @@ describe('stand-up', () => {
       { now },
     )
     expect(d.sections.find((s) => s.id === 'blockers')!.items[0].detail).toBe('Blocked · since 2026-10-02 · Priya: “Waiting on capacity numbers”')
+  })
+})
+
+describe('stand-up: blockers and watch-outs the tracker finds', () => {
+  const now = at('2026-10-08T09:00:00')
+  it('a ticket waiting on an open blocker link is a blocker even outside the Blocked lane', () => {
+    const d = buildDigest('standup', data([t({ key: 'L-1', related: [{ key: 'OPS-9', relation: 'is blocked by', status: 'In Progress' }] })]), { now })
+    expect(d.sections.find((s) => s.id === 'blockers')!.items.map((i) => [i.key, i.detail])).toEqual([['L-1', 'In Progress · Waiting on OPS-9 (In Progress)']])
+  })
+
+  it('watch out adds bounce-backs and error comments, but not "no activity"', () => {
+    const d = buildDigest(
+      'standup',
+      data([
+        t({
+          key: 'W-1',
+          column: 'rev',
+          status: 'In Review',
+          updateLog: [{ when: '2026-10-07', text: 'QA failed — reopened' }, { when: '2026-10-05', text: 'QA' }],
+          comments: [{ author: 'Rahul', when: '2026-10-07T08:00:00Z', body: 'Failed: rows still come back twice.' }],
+        }),
+        t({ key: 'W-2', updateLog: [{ when: '2026-10-07', text: 'In Progress' }], lastUpdate: '2026-09-20' }),
+      ]),
+      { now },
+    )
+    const watch = d.sections.find((s) => s.id === 'watch')!.items.map((i) => `${i.key} ${i.detail}`)
+    expect(watch).toContain('W-1 Went back once (latest: QA failed — reopened)')
+    expect(watch).toContain('W-1 Rahul: “Failed: rows still come back twice.”')
+    expect(watch.some((w) => w.includes('No activity'))).toBe(false)
+  })
+})
+
+describe('ticket tracker', () => {
+  const now = at('2026-10-08T09:00:00')
+  it('groups every ticket by how it is doing, each with where it is, what is in its way and its next step', () => {
+    const d = buildDigest(
+      'tracker',
+      data([
+        t({ key: 'T-1', column: 'blocked', status: 'Blocked', updateLog: [{ when: '2026-10-06', text: 'Blocked' }] }),
+        t({ key: 'T-2', column: 'rev', status: 'In Review', updateLog: [{ when: '2026-10-07', text: 'In Review' }], builds: [{ env: 'qa', repo: 'r', branch: 'b', number: 9, result: 'FAILURE', at: '2026-10-07T10:00:00Z' }] }),
+        t({ key: 'T-3', updateLog: [{ when: '2026-10-07', text: 'In Progress' }], aiNextStep: 'Open the PR' }),
+        t({ key: 'T-4', column: 'todo', status: 'To Do' }),
+        t({ key: 'T-5', column: 'done', status: 'Done' }),
+      ]),
+      { now, requiredApprovals: 2 },
+    )
+    const keys = (id: string) => d.sections.find((s) => s.id === id)!.items.map((i) => i.key)
+    expect([keys('blocked'), keys('risk'), keys('track'), keys('next'), keys('done')]).toEqual([['T-1'], ['T-2'], ['T-3'], ['T-4'], ['T-5']])
+    const detail = (k: string) => d.sections.flatMap((s) => s.items).find((i) => i.key === k)!.detail
+    expect(detail('T-1')).toBe('Blocked for 2 working days')
+    expect(detail('T-2')).toBe('In Review for 1 working day · Build #9 FAILURE on qa')
+    expect(detail('T-3')).toBe('In Progress for 1 working day · Next: Open the PR')
+    expect(d.subtitle).toBe('5 tickets of yours · 1 blocked · 1 at risk')
+  })
+
+  it('lists connected tickets under their lead, and QA tickets with no ticket of yours last', () => {
+    const d = buildDigest(
+      'tracker',
+      data([
+        t({ key: 'D-1', column: 'rev', status: 'In Review', updateLog: [{ when: '2026-10-07', text: 'In Review' }] }),
+        t({ key: 'D-2', title: 'QA - D-1 checks', type: 'Sub-Task', column: 'blocked', status: 'Blocked', parentKey: 'D-1', updateLog: [{ when: '2026-10-07', text: 'Blocked' }] }),
+        t({ key: 'Q-9', title: 'QA: old feature regression', column: 'qa', status: 'QA' }),
+      ]),
+      { now, requiredApprovals: 2 },
+    )
+    // D-2 is blocked, but it is a QA ticket: it rides under D-1 (on track) instead of topping the Blocked section
+    expect(d.sections.find((s) => s.id === 'blocked')!.items).toEqual([])
+    const track = d.sections.find((s) => s.id === 'track')!.items
+    expect(track.map((i) => [i.key, i.linkedTo])).toEqual([['D-1', undefined], ['D-2', 'D-1']])
+    expect(track[1].detail).toMatch(/^QA sub-task · Blocked/)
+    expect(d.sections.find((s) => s.id === 'qa')!.items.map((i) => i.key)).toEqual(['Q-9'])
+    expect(d.facts.sections.find((s) => s.title === 'On track')!.items[1]).toMatchObject({ key: 'D-2', linkedTo: 'D-1' })
+    expect(digestText(d)).toContain('\n  ↳ D-2 QA - D-1 checks — QA sub-task · Blocked')
+  })
+
+  it('the stand-up names QA tickets after your own, marked as QA', () => {
+    const d = buildDigest(
+      'standup',
+      data([
+        t({ key: 'Q-1', title: 'QA - checks', column: 'blocked', status: 'Blocked', updateLog: [{ when: '2026-10-06', text: 'Blocked' }] }),
+        t({ key: 'M-1', column: 'blocked', status: 'Blocked', updateLog: [{ when: '2026-10-06', text: 'Blocked' }] }),
+      ]),
+      { now },
+    )
+    const blockers = d.sections.find((s) => s.id === 'blockers')!.items
+    expect(blockers.map((i) => i.key)).toEqual(['M-1', 'Q-1'])
+    expect(blockers[1].detail).toMatch(/^QA ticket · Blocked/)
   })
 })
 

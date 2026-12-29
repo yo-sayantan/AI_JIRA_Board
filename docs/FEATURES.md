@@ -340,15 +340,45 @@ wraps inside its table cell instead of running into the next column.
 
 ## Daily kit
 
-The header's **Daily kit** (Preferences → Features → **Daily kit**) prepares the meetings around the work from the board's
-data: **Stand-up** (since the last working day — Friday on a Monday: what moved, today's focus with each ticket's next step,
-blockers with the latest comment, watch-outs), **Review prep** (open PRs: ready to merge, needs your changes, waiting on
+The header's **Daily kit** (Preferences → Features → **Daily kit**) tracks every ticket and prepares the meetings around the
+work from the board's data. Its icon-only chip (the name is its label and tooltip) wears the lanes it summarises (In Progress blue → In Review purple → Done green, a
+hairline rim and a faint wash — `.jb-kit-chip`, `pulse.ts::KIT_LANES`) with a three-ticket glyph (`KitIcon`), and a rose
+badge counts the tickets that are blocked or have something failing (`pulse.ts::attentionCount`). The panel opens on a
+**pulse strip** — six numbers (in flight, blocked, errors, struggling, reviews, done), each a shortcut to the tracker
+filtered to it — above five tabs.
+**Tracker** (the first tab): one card per ticket, in **threads** — a ticket with its sub-tasks (also those only nested under
+it), its QA ticket and the tickets it links to on the board (never the epic) side by side under "Connected · n tickets", so
+one update covers one piece of work (`pulse.ts::threadsOf`). Threads are grouped blocked → at risk → on track → not started →
+done by the **owner's own** tickets; a QA ticket (`moveRules.isQaTicket` — raised for QA to work on) rides with the ticket it
+tests, carries a QA tag, never ranks the list and never counts in the strip or the badge, and QA tickets with no ticket of
+the owner's on the board sit last under **QA tickets**. One card per row, full width, as tall as its content — nothing is cut
+(titles, comments, next steps in full; the board card's own next step stays one line). Connected tickets hang indented
+under their lead on a rail. A card opens and closes from its title or chevron (done tickets start closed; **Expand all /
+Collapse all**); closed it is one line with chips counting what is in its way. The panel takes most of the screen (88% of
+its width, at most 92rem), the board showing on both sides. Open, a card splits (a container query) into **What is going on** — every signal, the dated history, the latest
+comments in full (Jira mentions and wiki markup read as text) — and **Talking points**; on a very wide card the comments
+get a column of their own between the two. **Talking points**: where it stands and for how long, each blocker, error, struggle, question and review need,
+what is ready, a point per connected ticket on the lead, and the next step, with **Copy** for the list. This reorganisation
+is the kit's alone: the board's lanes and cards are unchanged. Each card shows
+the To Do → Done track with where the ticket is (a stopped one's segment turns rose; hover for the status history), how many
+working days it has been there, how often it went back a lane and how many sprints it was carried over; then what is in its
+way, most serious first — **blockers** (Blocked / On Hold, an open "is blocked by" link, a recent comment that says it is
+waiting), **errors** (a failing Jenkins build and its stage, a Dynatrace failure with where it starts and the top message, an
+open Checkmarx finding, a comment reporting an error), **struggles** (went back a lane, past the usual days for its lane —
+In Progress 5, In Review 3, QA 3 — carried over, quiet for 4 working days), **questions** (from comments and the brief's open
+questions) and **review** needs; the latest comments, each tagged by what it says; and its **Talking points**. Comments are classified by fixed, bounded word lists (no AI), from the last two weeks.
+`src/lib/pulse.ts`, `components/kit/Tracker.tsx`.
+**Stand-up** (since the last working day — Friday on a Monday: what moved, today's focus with each ticket's next step,
+blockers with the latest comment — plus tickets blocked by a link or a comment — and watch-outs, which add Dynatrace
+failures, bounce-backs, a lane held too long and error comments), **Review prep** (open PRs: ready to merge, needs your changes, waiting on
 reviewers; failing builds and open scan findings; Done-gate gaps such as a missing QA ticket), **Sprint demo** (what the
 active sprint finished, with its acceptance criteria as what to show, plus QA and review) and **Release notes** (completed
-work in this sprint / 14 / 30 days, grouped new · fixed · operations). The kit from the board shows at once — demo mode and
+work in this sprint / 14 / 30 days, grouped new · fixed · operations). Each kit's sections are cards (a long one spans the
+width; details as small chips), and the empty ones fold into one **All clear** note. The kit from the board shows at once — demo mode and
 `file://` included; **Write with AI** has the AI intern write it up (house guide + `ai-intern/prompts/digest-<kind>.md`, only
-the facts shown, scrubbed like a brief) and **Copy** puts it on the clipboard for Teams, email or Confluence. Ticket keys
-open the ticket. `src/lib/digest.ts`, `components/kit/DailyKit.tsx`, `worker.py::run_digest`; [AI-PIPELINE.md](AI-PIPELINE.md).
+the facts shown, scrubbed like a brief; shown as a card the panel's width, in two columns when wide) and **Copy** puts it on the clipboard for Teams, email or Confluence. Ticket keys
+open the ticket. `src/lib/digest.ts`, `src/lib/pulse.ts`, `components/kit/` (`DailyKit`, `Tracker`, `KitSections`),
+`worker.py::run_digest`; [AI-PIPELINE.md](AI-PIPELINE.md).
 
 ## AI briefs
 

@@ -937,9 +937,9 @@ export function shortBranch(b?: string | null, max = 30): string {
  * worker started storing the line later — brief.py::next_step is the same rule). Plain text, at most 180 characters; null
  * when there is none.
  */
-export function nextStepOf(t: { aiNextStep?: string | null; aiSummary?: string | null } | null | undefined): string | null {
+export function nextStepOf(t: { aiNextStep?: string | null; aiSummary?: string | null } | null | undefined, max: number = NEXT_STEP_MAX): string | null {
   const stored = t?.aiNextStep?.trim()
-  if (stored) return capLine(stored)
+  if (stored) return capLine(stored, max)
   const html = unwrapBrief(t?.aiSummary) ?? ''
   const m = /<li>\s*<b>\s*Next step\s*:?\s*<\/b>\s*:?\s*([\s\S]{0,1000}?)<\/li>/i.exec(html)
   if (!m) return null
@@ -947,12 +947,14 @@ export function nextStepOf(t: { aiNextStep?: string | null; aiSummary?: string |
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^[\s.]+|[\s.]+$/g, '')
-  return text ? capLine(text) : null
+  return text ? capLine(text, max) : null
 }
 
+/** The board card's one line. The Daily kit asks for the whole step (`NEXT_STEP_FULL`) — it says it in full. */
 const NEXT_STEP_MAX = 180
-function capLine(s: string): string {
-  return s.length > NEXT_STEP_MAX ? `${s.slice(0, NEXT_STEP_MAX - 1).trimEnd()}…` : s
+export const NEXT_STEP_FULL = 1000
+function capLine(s: string, max: number): string {
+  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s
 }
 
 function decodeEntities(s: string): string {

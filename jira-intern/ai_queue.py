@@ -23,7 +23,7 @@ SETTINGS_FILE = os.path.join(HERE, ".settings.json")
 
 VALID_TYPES = ("enrich-report", "summarize-active", "pull-model", "digest")
 # The Daily kit's kinds (src/lib/digest.ts DigestKind) — a digest job names one.
-DIGEST_KINDS = ("standup", "review", "demo", "release")
+DIGEST_KINDS = ("tracker", "standup", "review", "demo", "release")
 VALID_BACKENDS = ("local", "cloud")
 # "none" is the retired spelling of "AI off" — still accepted from an old job file or CLI call.
 VALID_LEVELS = ("none", "low", "moderate", "high", "full")
