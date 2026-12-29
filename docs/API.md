@@ -10,7 +10,11 @@ source of truth; update both together.
 
 ## Board server — `server/serve.mjs`
 
-Responses are JSON unless noted; errors are `{ ok: false, error: '<short reason>' }`. `K` is a
+Responses are JSON unless noted; errors are `{ ok: false, error: '<short reason>', code: '<machine name>' }` — `error` is for
+people, `code` for programs (`server/http.mjs::ERROR_CODES`: `bad_request`, `forbidden`, `not_found`, `method_not_allowed`,
+`conflict`, `payload_too_large`, `unsupported_media_type`, `too_many_requests`, `internal_error`, `bad_gateway`,
+`service_unavailable`; a route may set a more specific one, e.g. `move_blocked`). Branch on `code` or the status, never on
+the wording. `K` is a
 Jira ticket key (`^[A-Z][A-Z0-9]+-\d+$`, any case; normalised to upper case). Parameters are query
 params unless marked `body:`.
 
@@ -23,13 +27,14 @@ params unless marked `body:`.
 | `POST /api/settings`, `/api/keys`, `/api/keys/test`, `/api/ai-models/pull`, `/api/ai-jobs` need `Content-Type: application/json` | **415** `unsupported media type` |
 | Undecodable path | **400** `bad url` |
 | Unknown `/api/*` | **404** `not found` |
-| Non-GET on a static path | **405** `method not allowed` |
+| A known `/api/*` path with the wrong method | **405** `method not allowed` + `Allow: <methods>` |
+| Non-GET on a static path | **405** `method not allowed` + `Allow: GET, HEAD` |
 | Body larger than the route's limit (4 KB settings, 8 KB keys, 1 KB key test, 64 KB proxied) | **413** `too large` |
 | Client went away mid-body | **400** `aborted` |
-| Queue at capacity | **429** `queue full` |
+| Queue at capacity | **429** `queue full` + `Retry-After: 5` |
 | Unhandled exception | **500** `internal error` |
 
-`HEAD` behaves like `GET` without a body. Every response carries
+A **503** (the AI intern down) carries `Retry-After: 10`. `HEAD` behaves like `GET` without a body. Every response carries
 `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; API responses add
 `Cache-Control: no-store`.
 
@@ -60,6 +65,7 @@ runs at a time (`server/jobs.mjs`).
 | `POST /api/run-archive?scope=all\|year\|since\|key [&year=YYYY \| &since=YYYY-MM-DD \| &key=K]` | **202** `{ ok, started: true, runAt }` · **400** `bad scope` / `bad year` / `bad since` / `bad key` · **409** running |
 | `POST /api/run-archive/stop` | **200** `{ ok, stopped: bool }` — only a rebuild this server started |
 | `POST /api/refresh-ticket?key=K` | **202** `{ ok, queued: true, started: bool \| already: true, key, active, position, pending[] }` · **400** `bad key` · **429** `queue full` (50 waiting) |
+| `POST /api/move-ticket?key=K&to=T[&mode=force\|undo]` | Answers once Jira has (`T` from `jira-intern/move_targets.json`). **200** `{ key, to, ok, moved, status, warnings[] }` · **400** `bad key` / `bad target` / `bad mode` · **409** `{ ok: false, blocked: true, reason, forcible }`, code `move_blocked` (the QA lane, or a PR / QA gate — `forcible` gates pass with `mode=force`) · **409** code `move_in_progress` (the ticket is already being moved) · **502** `{ ok: false, error }`, code `upstream_error` (Jira unreachable, or no such transition). The board reads the body on every status. |
 
 ### PR readiness reports
 
@@ -151,6 +157,22 @@ When the worker is unreachable these answer **503** `{ ok: false, down: true, st
 
 One call carries everything the board polls for; `progress` is the parsed `.progress.json` while
 a job runs. The Docker `HEALTHCHECK` probes this route.
+
+### Design decisions (api-design review)
+
+This is a loopback API with one client — the board — shipped in the same image, so some public-API conventions are
+deliberately not used:
+
+- **Action routes keep their verbs** (`run-intern`, `refresh-ticket`, `move-ticket`, `reports/stop` …). They are commands,
+  not CRUD on a resource, which the convention allows for non-CRUD actions; renaming them would churn the client contract
+  for no behaviour.
+- **No `/v1/`.** Server and client are deployed together; a version segment answers a problem this API cannot have.
+  Change a route and its caller in `src/lib/runner.ts` in the same commit.
+- **No pagination.** The only list (`GET /api/reports`) is one person's report summaries; it is returned whole.
+- **No auth or rate-limit tiers.** Compose publishes the port on `127.0.0.1` only; the guards above (Host allowlist,
+  same-origin writes, JSON-only bodies, size caps, bounded queues answering 429) are the protection. Never publish the
+  port on another interface without adding authentication first ([SECURITY.md](SECURITY.md)).
+- **Flat responses**, distinguished by status code, rather than a `{ data }` envelope — the shape the board has always read.
 
 ## AI-Intern worker — `ai-intern/worker.py`
 

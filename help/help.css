@@ -10,9 +10,17 @@
 /* ── tokens ─────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light dark;
-  --bg: #eef1f7; --bg2: #e6eaf3; --card: #ffffff; --ink: #131722; --soft: #43506a; --muted: #74809a;
+  --bg: #eef1f7; --bg2: #e6eaf3; --card: #ffffff; --ink: #131722; --soft: #43506a;
+  /* Muted text reads at 5.1:1 on the page (was #74809a, 3.5:1 — under AA for the small labels that use it). */
+  --muted: #5b6680;
   --line: rgba(20, 28, 48, 0.12); --line2: rgba(20, 28, 48, 0.07);
-  --brand: #6d5bd0; --brand2: #3b82f6; --accent: #ec4899;
+  /* The board's own gradient, "flow" (src/lib/brand.ts): In Progress blue → In Review purple → Up next pink. --flow carries
+     white text (4.79:1 on every stop); --flow-glyph is the lanes' own colours, for an icon-only tile. --brand is its purple
+     middle (borders, current-page marks); --brand2 the link blue — the In Progress hue at 4.6:1 on the page, 5.3:1 on a card. */
+  --flow: linear-gradient(135deg, #106ee5, #9b44e7, #d12b83);
+  --flow-glyph: linear-gradient(135deg, #2f86ff, #b05cff, #ec4899);
+  --flow-glow: -6px 8px 20px -10px rgba(47, 134, 255, 0.6), 6px 8px 20px -10px rgba(236, 72, 153, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  --brand: #9b44e7; --brand2: #0167de; --accent: #ec4899;
   --code-bg: #0f1524; --code-ink: #e6ebf5; --code-cmt: #8b9bc0;
   --ok: #16a34a; --warn: #b45309; --danger: #dc2626;
 }
@@ -21,6 +29,7 @@
     --bg: #11141a; --bg2: #161a21; --card: #1b1f27; --ink: #f3f6fb; --soft: #d4dbe8; --muted: #9da7b8;
     --line: rgba(255, 255, 255, 0.14); --line2: rgba(255, 255, 255, 0.07);
     --code-bg: #0b0f1a; --ok: #4ade80; --warn: #fbbf24; --danger: #f87171;
+    --brand: #b77cf2; --brand2: #79aefc;
   }
 }
 
@@ -32,7 +41,9 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h, 50px) + 16
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body {
   margin: 0; background: var(--bg); color: var(--ink); line-height: 1.65;
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* The platform's own UI font (SF Pro, Segoe UI …) — no web font is loaded, so none is named first. */
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
 /* Full-bleed: a sticky sidebar column on wide screens, the content takes the rest. Below 1080px the
@@ -78,13 +89,16 @@ nav.top a.nl .n { font-variant-numeric: tabular-nums; opacity: 0.6; margin-right
 /* ── hero ───────────────────────────────────────────────────────────── */
 header.hero {
   text-align: center; padding: 58px 20px 34px;
-  background: radial-gradient(1100px 380px at 50% -130px, rgba(109, 91, 208, 0.3), transparent 70%);
+  background:
+    radial-gradient(700px 340px at 30% -140px, rgba(47, 134, 255, 0.22), transparent 70%),
+    radial-gradient(700px 340px at 50% -150px, rgba(176, 92, 255, 0.2), transparent 70%),
+    radial-gradient(700px 340px at 70% -140px, rgba(236, 72, 153, 0.16), transparent 70%);
 }
 header.hero.page { padding: 40px 20px 22px; }
 .logo {
   width: 60px; height: 60px; border-radius: 16px; display: inline-grid; place-items: center;
-  background: linear-gradient(135deg, var(--brand), var(--brand2)); font-size: 29px; color: #fff; font-weight: 800;
-  box-shadow: 0 12px 30px -10px rgba(109, 91, 208, 0.6); margin-bottom: 16px;
+  background: var(--flow-glyph); font-size: 29px; color: #fff; font-weight: 800;
+  box-shadow: var(--flow-glow); margin-bottom: 16px;
 }
 header.hero.page .logo { width: 48px; height: 48px; font-size: 22px; border-radius: 14px; margin-bottom: 12px; }
 .step-of { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 6px; }
@@ -139,7 +153,7 @@ kbd {
 .step-h { display: flex; align-items: center; gap: 11px; margin-bottom: 4px; }
 .num {
   flex: none; width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center;
-  font-weight: 800; font-size: 13.5px; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2));
+  font-weight: 800; font-size: 13.5px; color: #fff; background: var(--flow);
 }
 .tool { display: flex; gap: 12px; align-items: flex-start; }
 .tool .ic { font-size: 22px; line-height: 1.2; }
@@ -211,11 +225,11 @@ body:not(.js-on) .os-pane .os-label { display: block; font-weight: 800; margin-b
   border: 1px solid var(--line); border-radius: 13px; padding: 13px 14px 11px;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.stepper a:hover { transform: translateY(-2px); border-color: var(--brand); box-shadow: 0 16px 32px -22px rgba(109, 91, 208, 0.7); }
+.stepper a:hover { border-color: var(--brand); box-shadow: 0 16px 32px -22px rgba(155, 68, 231, 0.6); }
 .stepper .qn {
   display: inline-grid; place-items: center; width: 24px; height: 24px;
   border-radius: 8px; font-weight: 800; font-size: 12px; color: #fff;
-  background: linear-gradient(135deg, var(--brand), var(--brand2)); margin-bottom: 7px;
+  background: var(--flow); margin-bottom: 7px;
 }
 .stepper b { display: block; font-size: 13px; letter-spacing: -0.01em; }
 .stepper span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
@@ -265,7 +279,7 @@ ol.pages a {
 ol.pages a:hover { border-color: var(--brand); }
 ol.pages .pn {
   grid-row: span 2; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
-  font-weight: 800; font-size: 12.5px; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2));
+  font-weight: 800; font-size: 12.5px; color: #fff; background: var(--flow);
 }
 ol.pages b { font-size: 14.5px; }
 ol.pages span.d { font-size: 13px; color: var(--muted); }
@@ -331,8 +345,17 @@ body.policies .card > h3:first-child { margin-top: 0; }
 
 /* ── motion (calm, and off when the OS asks) ────────────────────────── */
 .card, .step, .doc { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
-.card:hover, .step:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(16, 24, 40, 0.05), 0 18px 42px -26px rgba(16, 24, 40, 0.5); }
-.doc:hover, ol.pages a:hover, nav.pager a:hover { transform: translateY(-1px); }
+.card:hover, .step:hover { box-shadow: 0 2px 4px rgba(16, 24, 40, 0.05), 0 18px 42px -26px rgba(16, 24, 40, 0.5); }
+/* The lifts are for a fine pointer's hover only — a tap on a touch screen fires a false hover that would leave them stuck up. */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover, .step:hover, .doc:hover, ol.pages a:hover, nav.pager a:hover { transform: translateY(-1px); }
+  .stepper a:hover { transform: translateY(-2px); }
+}
+/* Every press answers at once (no transition — it must not wait), and a tap never waits for double-tap-to-zoom. */
+a, button, summary { touch-action: manipulation; }
+.copy:active, .tabs button:active, details.faq summary:active { opacity: 0.8; }
+/* One visible focus ring for keyboard users, in the link blue. */
+:focus-visible { outline: 2px solid var(--brand2); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .card, .step, .doc, .stepper a, details.faq, details.faq summary .qi { transition: none; }
   .card:hover, .step:hover, .doc:hover, .stepper a:hover, ol.pages a:hover, nav.pager a:hover { transform: none; }

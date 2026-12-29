@@ -9,7 +9,7 @@ import { ArchiveMenu } from './ArchiveMenu'
 import { flushSync } from 'react-dom'
 import { switchTheme } from '../../lib/themeTransition'
 import { lift, readable, tint } from '../../lib/tone'
-import { FILL, HOVER_SCALE, PRESS, PRESSABLE, PRESS_SCALE } from '../../lib/motion'
+import { FILL, HOVER_SCALE, LIFT, PRESS, PRESS_SCALE, PRESSABLE, PRESSED } from '../../lib/motion'
 import { FLOW_GLOW, FLOW_GLYPH } from '../../lib/brand'
 
 export type RunProgress = {
@@ -63,8 +63,8 @@ function ProgressButton({
   return (
     <>
     <motion.button
-      whileHover={disabled ? undefined : { y: -1 }}
-      whileTap={disabled ? undefined : { scale: PRESS_SCALE }}
+      whileHover={disabled ? undefined : LIFT}
+      whileTap={disabled ? undefined : PRESSED}
       transition={PRESS}
       onClick={onClick}
       disabled={disabled}

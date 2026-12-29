@@ -34,7 +34,7 @@ written against the current code; file paths are given so you can check.
 | PR Readiness Reports | `jira-intern/reports/*.json` + `reports/index.js` — git-ignored, not in the image. | Same. |
 | Preferences (jobs, AI) | `jira-intern/.settings.json` — git-ignored. | Never. |
 | Appearance, notifications, feature switches, manual archive choices, checklist ticks | the browser's `localStorage` (below). | Never. |
-| Model weights | Docker volume `jira-board_jira-ai-models`, host `~/.ollama`, or `jira-intern/models/`. | Downloaded from Ollama / Hugging Face. |
+| Model weights | `jira-intern/models/` (AI-Ollama's store, bind-mounted from the checkout; git-ignored and docker-ignored), or host `~/.ollama` with *Host Ollama*. | Downloaded from Ollama / Hugging Face. |
 
 > **The image contains a seed copy of `jira-intern/`**, including whatever `data.json`/`data.js`
 > existed at build time (the entrypoint restores it only into an *empty* mounted volume). If you
@@ -45,8 +45,8 @@ written against the current code; file paths are given so you can check.
 | Key | Holds |
 |---|---|
 | `jb-settings` | The whole Preferences object (theme policy, cadences, AI choices, feature switches, toast limits). |
-| `jb-archived` | Ticket keys you moved to Completed by hand (pruned to keys still in the dump). |
-| `jb-completed-show-context` | The Completed dialog's *Mine only / Show context* choice. |
+| `jb-archived` | Ticket keys you moved to Shipped by hand (the Completed archive; pruned to keys still in the dump). |
+| `jb-completed-show-context` | The Shipped view's *Mine only / Show context* choice. |
 | `jb-ac:<TICKET-KEY>` | Ticked acceptance-criteria items for that ticket. |
 | `jb-theme`, `jb-hidden` | Legacy keys from older builds; migrated into `jb-settings` / `jb-archived` and removed. |
 | `jb-guide-os` | The OS tab chosen in the help guide (`help/02-install-the-tools.html`). |
@@ -147,7 +147,7 @@ exception's own message is never echoed. The folder is git-ignored, docker-ignor
 
 ## Data flow per AI backend
 
-**Preferences → AI → None.** No model is called. Reports are deterministic (`pr_report.py`); briefs
+**AI off (Preferences → Features → AI).** No model is called. Reports are deterministic (`pr_report.py`); briefs
 are not written. Network: your Jira / Bitbucket / Confluence only.
 
 **Local AI (default).** AI-Intern sends the prompt to Ollama — the `AI-Ollama` container, or
@@ -219,7 +219,7 @@ short facts are kept (≤ 8 findings of ≤ 200 characters, ≤ 3 KB per link; �
 log record or console. A Jenkins console is never downloaded whole (a ranged request, else a bounded stream; a log past 2 MiB
 is not read further), only for the latest failed build of a ticket about a failing build / pipeline, only from the configured
 build URL, 25 per run. With a **cloud** AI backend those stored facts (and the console excerpt) are part of what is sent to the
-provider with the ticket, exactly like the ticket's text; **local** AI and AI level **None** send nothing. They travel only inside
+provider with the ticket, exactly like the ticket's text; **local** AI and AI switched **off** send nothing. They travel only inside
 `<untrusted_data>` (below).
 
 ## Prompt-injection boundary
@@ -316,7 +316,7 @@ and CI builds from it. **Early commits of this repository did contain internal h
 nothing in the tree can undo that. Before making the repository public, either rewrite history
 (`git filter-repo --replace-text`) or publish from a fresh-history mirror. The checklist, with a
 grep you can extend with your own company names, is in
-[`../setup/README.md`](../setup/README.md#before-you-make-the-repo-public).
+[`SETUP.md`](SETUP.md#before-you-make-the-repo-public).
 
 ## Reporting a problem
 

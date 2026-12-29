@@ -34,8 +34,9 @@ Backend choice is independent of level:
 - **Local** — Ollama. Either the `AI-Ollama` container (CPU) or, with the **Host Ollama**
   checkbox, Ollama.app on the host via `host.docker.internal:11434` (Apple-Silicon Metal; use for
   14B+ models). Ticket text never leaves the machine.
-- **Cloud** — Cursor, Anthropic (Claude), or Gemini, with per-provider model dropdowns and (Cursor
-  an effort setting (Low · Medium · High · Auto). The models, their efforts and the costly line (output ≥ $15 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised
+- **Cloud** — Cursor, Anthropic (Claude), or Gemini, with per-provider model dropdowns. There is no effort control of
+  its own: the level sets the effort, and `worker._effort_for` runs the model at it when the model offers it, else at
+  `auto` (or the model's first listed effort); a model that lists none — a costly one — runs at medium. The models, their efforts and the costly line (output ≥ $15 per 1M by default) are all `ai-intern/cloud-models.json`; a model with no effort parameter of its own gets the effort as prompt guidance. Uses YOUR API keys from `setup/.env` (added with the key button in the board header; re-read on every call); the summarised
   ticket text goes to that provider under its terms. For Cursor, the key's own catalog (`api.cursor.com/v1/models`) refines each
   listed model's id and efforts; it is asked with a 6 s timeout and kept for 10 minutes (2 after a failure — `worker.py::cursor_catalog`),
   so the Preferences list never waits on it. When the list cannot be loaded at all, Preferences says so with a **Retry** — it
@@ -150,8 +151,8 @@ about the facts.
 
 1. `pr_report.py` writes a **deterministic base report** in seconds — approvals, open comments,
    merge state, QA sub-task, fixVersion, release-branch checks → verdict + gate checklist. This
-   exists at every AI level, including None.
-2. Unless level is None, an `enrich-report` job is enqueued. The worker adds the AI-only blocks:
+   exists at every AI level, and with AI off.
+2. Unless AI is off (Preferences → Features → AI), an `enrich-report` job is enqueued. The worker adds the AI-only blocks:
    per-file change assessment (Required/Neutral/Risky), review focus, risks, business impact,
    ticket-specific release gate, a **QA test plan** (`testPlan` → table "QA test plan" [Check | How | Covers], ≤ 8 checks:
    one per acceptance criterion, one per risky file / risk on its failure path, one regression check — "how" names the real
@@ -174,14 +175,14 @@ built the branch is `SUCCESS`, **Fail** on any `FAILURE` / `UNSTABLE` (evidence 
 **In progress** while one is `BUILDING`, **Not verified** otherwise (aborted, not built, or a `stale` build — one
 the fetch carried forward because Jenkins could not be re-read; the evidence gives its age, and a stale build
 can never make the gate Pass, though a fresh failure still fails it). This is in the
-deterministic base report — AI level None included — with one evidence row per build ("Jenkins · qa ·
+deterministic base report — with AI off too — with one evidence row per build ("Jenkins · qa ·
 #412 SUCCESS · 2h ago · 312 tests, 0 failed", plus the failed stage, failing tests and a link). The worker's
 proof step calls the same function, so base and enrichment never disagree. (2) **Bitbucket build status**
 on the PR's latest commit (`worker.bitbucket_ci`) — only when the ticket has no builds, and only during
 enrichment. The gate never blocks closure and never moves the verdict or score.
 
 **The "Security scan (Checkmarx) clean" gate — source.** `Ticket.vulnFixes` (from `checkmarx.py` in the daily
-fetch), judged by `pr_report.vuln_gate` in the deterministic base report — AI level None included: only the
+fetch), judged by `pr_report.vuln_gate` in the deterministic base report — with AI off too: only the
 targets the ticket names count (the generic "N critical / N high still open" summary is gone). **Pass** when every
 target is fixed, **Fail** when any is still open on the branch (evidence names them), **Not verified** otherwise —
 with the reason: nothing named, Checkmarx not read yet, N not found in either scan, N unknown, or the result's note
@@ -199,7 +200,7 @@ each other's token or budget mid-lookup (the daily fetch calls `reset_run` once 
 scan, a failed Jenkins build), the deterministic base report gets an **Issue insight** callout right after the Decision in
 the Verdict tab (`provenance: derived`, tone warning when any source shows a problem, else info; shown in the PDF under
 "Is it ready to close?" too) — the plain-words answer for whoever will not open Dynatrace, Checkmarx or Jenkins. It is
-templated, so it exists at every AI level, None included. The same evidence adds **evidence-chain rows**: one per read
+templated, so it exists at every AI level, and with AI off. The same evidence adds **evidence-chain rows**: one per read
 Dynatrace link ("Dynatrace · trace (prod)" — the first finding, the window, the next findings; "not re-read since …" when
 stale) and, for a failed build with a console excerpt, one with the deciding lines of the console (the last error-looking
 lines, or the last lines; labelled scrubbed). Dynatrace links also join the Sources → Links. The base's "CI, Checkmarx or
@@ -261,7 +262,7 @@ from the board's own data, in the header's **Daily kit**.
 Preferences' download icon enqueues a pull; the worker streams Ollama's progress (bytes/percent)
 into `/api/ai-status`, which the status poller surfaces at a 1s cadence (the only time the UI
 polls that fast). Host-vs-container choice decides where the weights land (`~/.ollama/models` vs
-the `jira-ai-models` volume). GGUF files you downloaded by hand become visible only after
+`./jira-intern/models`, which `docker-compose.yml` binds to AI-Ollama's `/root/.ollama`). GGUF files you downloaded by hand become visible only after
 `ollama create <tag>` with the catalog's exact tag — the guide documents both paths.
 
 ## The house guide (`ai-intern/prompts/house-guide.md`)
@@ -296,6 +297,7 @@ contract comment at the top of that file says so for a reason.
 - Inference failures skip the ticket with a log line — never block the pass, never write junk.
 - Text from Dynatrace and Jenkins consoles is untrusted: scrubbed before it is stored (`_scrub.py`), only ever inside `<untrusted_data>`, and
   the model's evidence section / insight is checked against the evidence (`enforce_evidence`, `evidence.grounded`) before it is kept.
-- `SKIP_SUMMARY=1` in the fetch container: no model runs inside JIRA-Board itself; everything
-  AI lives in AI-Intern.
+- No model runs inside JIRA-Board itself: the fetch only enqueues work (`ai_queue.py`) and everything AI lives in
+  AI-Intern. With AI off, `run-intern.sh` skips the summary pass (`AI_ENABLED=0` from `config.mjs shellenv`) and
+  `pr-report.sh` keeps the deterministic report (`REPORTS_AI_LEVEL=none`).
 - Cloud keys are read from `setup/.env` (the board's API keys dialog) at job time and never logged or persisted elsewhere.

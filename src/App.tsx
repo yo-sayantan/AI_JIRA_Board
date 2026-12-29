@@ -39,7 +39,7 @@ import { NoticesDock } from './components/common/NoticesDock'
 import { Footer } from './components/common/Footer'
 import { DevDataToggle } from './components/common/DevDataToggle'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
-import { RECEDE, SCRIM } from './lib/motion'
+import { RECEDE, RECEDE_REST, SCRIM } from './lib/motion'
 
 const served = isServed()
 
@@ -303,7 +303,7 @@ export default function App() {
       {/* Behind a drawer or dialog the board recedes a touch (apple-design: dim to focus, push back) and
           comes forward again as it closes — the scrim does the dimming. */}
       <motion.main
-        animate={overlayOpen ? RECEDE : { scale: 1, transition: RECEDE.transition }}
+        animate={overlayOpen ? RECEDE : RECEDE_REST}
         className="jb-board-scroll -mx-2 min-h-0 flex-1 overflow-auto overscroll-contain px-5 [@media(max-height:640px)]:overflow-visible"
       >
       {!hasAnyActive ? (

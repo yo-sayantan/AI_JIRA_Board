@@ -126,9 +126,9 @@ if [ "$code" = "0" ] && [ "${REPORTS_AUTO:-1}" != "0" ] && [ -f "$HERE/pr-report
   nohup bash "$HERE/pr-reports-backfill.sh" --auto >>"$LOG_DIR/reports-auto.log" 2>&1 &
 fi
 
-# AI-summary pass: enqueue for JIRA-AI-Intern (never blocks this fetch). The intern
-# skips the job when Settings AI usage is None. SKIP_SUMMARY no longer gates this —
-# it only means the fetch container itself does not invoke an LLM.
+# AI-summary pass: enqueue for AI-Intern (never blocks this fetch). Skipped here when AI is off
+# (Preferences → Features → AI; config.mjs shellenv sets AI_ENABLED=0), and the intern drains any
+# job queued while it is off. The fetch container itself never invokes an LLM.
 NEED_SUMMARY=1
 if command -v python3 >/dev/null 2>&1 && [ -f "$INTERN_DIR/data.json" ]; then
   NEED_SUMMARY="$(python3 -c '

@@ -30,13 +30,15 @@
     <header class="hero page">
       <div class="logo">🧰</div>
       <span class="step-of">Step 1 of 9</span><h1>Requirements — what to install</h1>
-      <p class="sub">Docker, Git and a Jira token; optional Node, Python and extra tokens.</p>
+      <p class="sub">Docker, Git and a Jira token. Node and Python are recommended; every other key is optional.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
-        <a href="#tools">Requirements — what to install &amp; where to get it</a>
+        <a href="#tools">What to install</a>
+        <a href="#token">Your Jira token</a>
+        <a href="#optional">Optional: more keys and local AI</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
         <a href="01-requirements.html" aria-current="page">01 · Requirements — what to install</a>
@@ -54,62 +56,81 @@
       </aside>
 
       <main class="content">
-<h2 id="tools">Requirements — what to install &amp; where to get it</h2>
-      <div class="grid">
-        <div class="card tool">
-          <span class="ic">🐳</span>
-          <div>
-            <h3>Docker Desktop <span class="req must">Required</span></h3>
-            <p class="small">The one-command way to run everything. Builds the app, fetches your tickets, and serves the board.</p>
-            <p class="small"><a href="https://www.docker.com/products/docker-desktop/">docker.com/products/docker-desktop</a><br />
-              Linux: <a href="https://docs.docker.com/engine/install/">Docker Engine</a> + <a href="https://docs.docker.com/compose/install/">Compose</a></p>
-          </div>
-        </div>
-        <div class="card tool">
-          <span class="ic">🌿</span>
-          <div>
-            <h3>Git <span class="req must">Required</span></h3>
-            <p class="small">To clone the repo and pull updates.</p>
-            <p class="small"><a href="https://git-scm.com/downloads">git-scm.com/downloads</a></p>
-          </div>
-        </div>
-        <div class="card tool">
-          <span class="ic">🎟️</span>
-          <div>
-            <h3>Jira Personal Access Token <span class="req must">Required</span></h3>
-            <p class="small">The only credential the board strictly needs. Read scope is enough.</p>
-            <p class="small">Jira → your avatar → <b>Profile</b> → <b>Personal Access Tokens</b> → <b>Create token</b>.
-              Copy it immediately — you can't view it again.</p>
-          </div>
-        </div>
-        <div class="card tool">
-          <span class="ic">🟩</span>
-          <div>
-            <h3>Node.js 20+ <span class="req opt">Optional</span></h3>
-            <p class="small">Only to build/develop the app outside Docker, or to run the live server.</p>
-            <p class="small"><a href="https://nodejs.org/">nodejs.org</a> (LTS)</p>
-          </div>
-        </div>
-        <div class="card tool">
-          <span class="ic">🐍</span>
-          <div>
-            <h3>Python 3.9+ <span class="req opt">Optional</span></h3>
-            <p class="small">Only to run the fetch scripts directly on your machine. The Docker image already contains it.</p>
-            <p class="small"><a href="https://www.python.org/downloads/">python.org/downloads</a></p>
-          </div>
-        </div>
-        <div class="card tool">
-          <span class="ic">📄</span>
-          <div>
-            <h3>Confluence / Bitbucket tokens <span class="req opt">Optional</span></h3>
-            <p class="small">Add richer cards: linked docs, real branch names, PR state and approvals.</p>
-            <p class="small">Same place as the Jira token, in each product's own settings.</p>
-          </div>
-        </div>
+      <h2 id="tools">What to install</h2>
+      <div class="card">
+        <table>
+          <thead><tr><th>Tool</th><th>Needed?</th><th>What it is for · where to get it</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>Docker Desktop</b></td>
+              <td><span class="req must">Required</span></td>
+              <td>Builds and runs the board's containers.
+                <a href="https://www.docker.com/products/docker-desktop/">docker.com/products/docker-desktop</a>.
+                Linux: <a href="https://docs.docker.com/engine/install/">Docker Engine</a> with the
+                <a href="https://docs.docker.com/compose/install/">Compose plugin</a>.</td>
+            </tr>
+            <tr>
+              <td><b>Git</b></td>
+              <td><span class="req must">Required</span></td>
+              <td>Gets the code and its updates. On Windows it also installs <b>Git Bash</b>, which runs the deploy
+                script. <a href="https://git-scm.com/downloads">git-scm.com/downloads</a></td>
+            </tr>
+            <tr>
+              <td><b>Node.js 22.12 or newer</b></td>
+              <td><span class="req opt">Recommended</span></td>
+              <td>Lets the deploy script build the board on your machine, which is more reliable than building inside
+                Docker. Also needed for <code class="inl">npm run dev</code> and <code class="inl">npm run serve</code>.
+                <a href="https://nodejs.org/">nodejs.org</a></td>
+            </tr>
+            <tr>
+              <td><b>Python 3.11 or newer</b></td>
+              <td><span class="req opt">Recommended</span></td>
+              <td>The build on your machine runs the Python tests, and you need it to run the fetch scripts without
+                Docker. The Docker images bring their own. <a href="https://www.python.org/downloads/">python.org/downloads</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small">Without Node or Python the deploy still works: the script builds the board inside Docker
+          instead, which can fail on a slow network (see <a href="09-troubleshooting-and-faq.html#faq-typescript-binary">the FAQ</a>).</p>
+        <div class="note"><b>Docker Desktop licence:</b> free for personal use and small companies; larger companies
+          need a paid plan. Ask your IT team if you are not sure.</div>
       </div>
 
-      
-      <div class="note">Next: <a href="02-install-the-tools.html">install them</a> — one command per tool on Windows, macOS or Linux.</div>
+      <h2 id="token">Your Jira token</h2>
+      <div class="card">
+        <p style="margin-top: 0">The only key the board needs. It acts as you: the board reads your tickets with it,
+          and moves a ticket in Jira only when you drag its card. Create it when the board is running and you are
+          ready to paste it — <a href="04-configure-token-and-settings.html#secrets">page 04</a> walks you through it.</p>
+        <ul>
+          <li><b>Jira on your company's server:</b> Jira → your avatar → <b>Profile</b> → <b>Personal Access Tokens</b>
+            → <b>Create token</b>.</li>
+          <li><b>Jira on Atlassian Cloud</b> (<code class="inl">your-site.atlassian.net</code>): an API token from
+            <b>id.atlassian.com</b> → <b>Security</b> → <b>API tokens</b>, used with your account email and site URL.</li>
+        </ul>
+        <p class="small">Your computer must reach Jira — on the company VPN if Jira is internal. If Jira or Bitbucket
+          uses a company certificate authority, see step 6 of <a href="developer-doc-viewer.html?f=SETUP.md">docs/SETUP.md</a>.</p>
+      </div>
+
+      <h2 id="optional">Optional: more keys and local AI</h2>
+      <div class="card">
+        <p style="margin-top: 0">Add any of these later, in the same key dialog. Each row there says what it unlocks
+          and where to get it; <a href="11-api-keys-and-integrations.html">page 11</a> has the details.</p>
+        <table>
+          <thead><tr><th>Key</th><th>What it adds</th></tr></thead>
+          <tbody>
+            <tr><td>Bitbucket</td><td>Real branch names, pull request state and review approvals. Without it, PRs come from Jira's own index.</td></tr>
+            <tr><td>Jenkins</td><td>The latest build of a ticket's branch per environment.</td></tr>
+            <tr><td>Checkmarx One</td><td>Which vulnerabilities a fix ticket really closed.</td></tr>
+            <tr><td>Dynatrace</td><td>What the Dynatrace links in a ticket show (read-only).</td></tr>
+            <tr><td>Claude, Cursor or Gemini</td><td>Cloud AI for ticket briefs and PR report write-ups.</td></tr>
+            <tr><td>Confluence</td><td>Linked pages for the agent fallback only; the normal fetch does not use it.</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Local AI needs no key: it runs in the <code class="inl">AI-Ollama</code> container, or in the
+          Ollama app on your Mac. It needs plenty of memory — see <a href="06-ai-local-models.html">page 06</a>.</p>
+      </div>
+
+      <div class="note">Next: <a href="02-install-the-tools.html">install the tools</a> on Windows, macOS or Linux.</div>
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="00-start-here.html"><small>← Previous · 00</small><b>Start here</b></a>
         <a class="next" href="02-install-the-tools.html"><small>Next · 02 →</small><b>Install the tools</b></a>

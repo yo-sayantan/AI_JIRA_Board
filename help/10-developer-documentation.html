@@ -30,13 +30,16 @@
     <header class="hero page">
       <div class="logo">📚</div>
       <span class="step-of">Reference</span><h1>Developer documentation</h1>
-      <p class="sub">The deep docs in docs/ — for engineers and AI agents — readable right here.</p>
+      <p class="sub">The repository's <code class="inl">docs/</code> folder, grouped by what you want to do, readable right here.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
-        <a href="#more-docs">The developer documentation</a>
+        <a href="#more-docs">Start here</a>
+        <a href="#docs-use">Use, set up and run</a>
+        <a href="#docs-inside">How it works inside</a>
+        <a href="#docs-change">Change the code</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
         <a href="01-requirements.html">01 · Requirements — what to install</a>
@@ -54,42 +57,50 @@
       </aside>
 
       <main class="content">
-<h2 id="more-docs">The developer documentation</h2>
-      <p class="small" style="margin: -4px 0 10px">Written for engineers <b>and</b> AI agents: start at
-        <b>Agents &amp; onboarding</b> for the whole-repo view, then drill into the area you're changing.</p>
+<h2 id="more-docs">Start here</h2>
+      <p class="small" style="margin: -4px 0 10px">For engineers and AI agents changing the code. Start with
+        <b>Agents &amp; onboarding</b>, then open the document for the area you are changing.</p>
       <div class="grid">
-        <a class="doc" href="developer-doc-viewer.html?f=AGENTS.md"><b>🤖 Agents &amp; onboarding</b><span>The whole-repo view: map, golden rules, worked feature example, gotchas.</span><span class="file">docs/AGENTS.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=FEATURES.md"><b>✨ Features</b><span>Every feature, its behaviour rules, and where its code lives.</span><span class="file">docs/FEATURES.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=DATA-FLOW.md"><b>🔄 Data flow</b><span>Every file on disk, every writer, locks, lifecycles, failure rules.</span><span class="file">docs/DATA-FLOW.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=AI-PIPELINE.md"><b>🧠 AI pipeline</b><span>Levels &amp; backends, briefs, report enrichment, model catalog, queues.</span><span class="file">docs/AI-PIPELINE.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=INTEGRATIONS.md"><b>🔌 Integrations</b><span>Jira/Bitbucket specifics, the full HTTP API, config &amp; settings chain.</span><span class="file">docs/INTEGRATIONS.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=RUNTIME.md"><b>📦 Runtime &amp; containers</b><span>Every container, agent, queue and scheduler — plus the runbook.</span><span class="file">docs/RUNTIME.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=ARCHITECTURE.md"><b>🏗️ Architecture</b><span>How the fetch, data file and app fit together.</span><span class="file">docs/ARCHITECTURE.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=USAGE.md"><b>🧭 Using the board</b><span>Chips, Raised by me, Next Sprint, the drawer, shortcuts.</span><span class="file">docs/USAGE.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=TESTING.md"><b>🧪 Testing &amp; SDLC</b><span>Test layers, reports, merge gates and the change-with-test policy.</span><span class="file">docs/TESTING.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=DEPLOYMENT.md"><b>🚀 Deployment</b><span>Docker, static file, live server, deploy pitfalls.</span><span class="file">docs/DEPLOYMENT.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=SETUP.md"><b>⚙️ Setup guide</b><span>Secrets, config &amp; MCP — every template explained.</span><span class="file">docs/SETUP.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=CONFIG.md"><b>🧩 Config reference</b><span>Every key in the project config and the personal override.</span><span class="file">docs/CONFIG.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=INTERN.md"><b>🐍 The intern</b><span>The fetch pipeline from the inside: scripts, runners, behaviours.</span><span class="file">docs/INTERN.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=OVERVIEW.md"><b>📖 Project overview</b><span>What it does, quick start, repository layout.</span><span class="file">docs/OVERVIEW.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=RUNTIME-FILES.md"><b>🗂️ Runtime files</b><span>Every runtime file and directory, who writes it, exit codes.</span><span class="file">docs/RUNTIME-FILES.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=API.md"><b>🔗 HTTP API</b><span>Every route of the board's server and the AI Intern.</span><span class="file">docs/API.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=SECURITY.md"><b>🔒 Security</b><span>Tokens, the leak scan, what the server allows.</span><span class="file">docs/SECURITY.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=CONTRIBUTING.md"><b>🛠️ Contributing</b><span>How to change the code safely: checks, adding a model, conventions.</span><span class="file">docs/CONTRIBUTING.md</span></a>
-        <a class="doc" href="developer-doc-viewer.html?f=CHANGELOG.md"><b>📝 Changelog</b><span>What changed, by area.</span><span class="file">docs/CHANGELOG.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=AGENTS.md"><b>Agents &amp; onboarding</b><span>The whole repo on one page: map, golden rules, how to add a feature or a proof source, the gotchas.</span><span class="file">docs/AGENTS.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=OVERVIEW.md"><b>Project overview</b><span>What the board does, the quick start, the repository layout.</span><span class="file">docs/OVERVIEW.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=ARCHITECTURE.md"><b>Architecture</b><span>How the fetch, the data file, the app and the AI worker fit together.</span><span class="file">docs/ARCHITECTURE.md</span></a>
+      </div>
+<h2 id="docs-use">Use, set up and run</h2>
+      <div class="grid">
+        <a class="doc" href="developer-doc-viewer.html?f=USAGE.md"><b>Using the board</b><span>What is on screen and how to drive it: header, chips, cards, the ticket drawer, reports, keys, keyboard.</span><span class="file">docs/USAGE.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=FEATURES.md"><b>Features</b><span>Every feature, its rules, and where its code lives.</span><span class="file">docs/FEATURES.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=SETUP.md"><b>Setup guide</b><span>API keys, the personal config, MCP templates, company certificates, the public-repo checklist.</span><span class="file">docs/SETUP.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=CONFIG.md"><b>Config reference</b><span>Every key in <code class="inl">config/jira-board.config.json</code> and the personal override.</span><span class="file">docs/CONFIG.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=DEPLOYMENT.md"><b>Deployment</b><span>Docker, the static file, the live server, deploy pitfalls, troubleshooting.</span><span class="file">docs/DEPLOYMENT.md</span></a>
+      </div>
+<h2 id="docs-inside">How it works inside</h2>
+      <div class="grid">
+        <a class="doc" href="developer-doc-viewer.html?f=DATA-FLOW.md"><b>Data flow</b><span>Every file on disk, every writer and reader, locks and lifecycles.</span><span class="file">docs/DATA-FLOW.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=INTERN.md"><b>The intern</b><span>The fetch pipeline in <code class="inl">jira-intern/</code>: scripts, runners, behaviour.</span><span class="file">docs/INTERN.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=INTEGRATIONS.md"><b>Integrations</b><span>Jira, Bitbucket, Jenkins, Checkmarx One, Dynatrace, Confluence; service health, Docker topology, the config chain.</span><span class="file">docs/INTEGRATIONS.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=API.md"><b>HTTP API</b><span>Every route of the board's server and the AI-Intern worker, with status codes and machine-readable error codes.</span><span class="file">docs/API.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=AI-PIPELINE.md"><b>AI pipeline</b><span>The AI switch and levels, local and cloud backends, briefs, report write-ups, queues.</span><span class="file">docs/AI-PIPELINE.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=RUNTIME.md"><b>Runtime &amp; containers</b><span>Every container, process, queue and schedule, plus the runbook.</span><span class="file">docs/RUNTIME.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=RUNTIME-FILES.md"><b>Runtime files</b><span>Runtime files, locks, exit codes, and how to debug a failed fetch.</span><span class="file">docs/RUNTIME-FILES.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=SECURITY.md"><b>Security</b><span>Where every secret lives, what is sent where, TLS, network exposure.</span><span class="file">docs/SECURITY.md</span></a>
+      </div>
+<h2 id="docs-change">Change the code</h2>
+      <div class="grid">
+        <a class="doc" href="developer-doc-viewer.html?f=CONTRIBUTING.md"><b>Contributing</b><span>The dev loop, the contracts that must change together, recipes.</span><span class="file">docs/CONTRIBUTING.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=TESTING.md"><b>Testing &amp; SDLC</b><span>Test layers, commands, merge gates, the change-with-test policy.</span><span class="file">docs/TESTING.md</span></a>
+        <a class="doc" href="developer-doc-viewer.html?f=CHANGELOG.md"><b>Changelog</b><span>What changed, by area.</span><span class="file">docs/CHANGELOG.md</span></a>
       </div>
       <p class="small">The viewer reads the files themselves when the board serves this guide, and the copy in
-        <code class="inl">help/help-data.js</code> when you opened it from disk — so these work offline too. The raw files
-        are in the repository's <code class="inl">docs/</code> folder.</p>
+        <code class="inl">help/help-data.js</code> when you open it from disk, so these work offline too. The originals are in the
+        repository's <code class="inl">docs/</code> folder.</p>
 
       <div class="note warn" style="margin-top: 24px">
-        <b>Before making the repo public:</b> confirm no <code class="inl">*.env</code> with real values is staged,
-        keep <code class="inl">config/jira-board.config.json</code> generic, and keep real identity/internal
-        hostnames only in <code class="inl">~/.ai/config.json</code>. Checklist in
-        <a href="developer-doc-viewer.html?f=SETUP.md">docs/SETUP.md</a>.
+        <b>Before you publish a copy of the repository:</b> make sure no <code class="inl">*.env</code> file with real values is
+        staged, keep <code class="inl">config/jira-board.config.json</code> generic, and keep your identity and internal host names
+        only in <code class="inl">~/.ai/config.json</code>. The checklist is in
+        <a href="developer-doc-viewer.html?f=SETUP.md#before-you-make-the-repo-public">SETUP.md</a>.
       </div>
 
-      
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="09-troubleshooting-and-faq.html"><small>← Previous · 09</small><b>Troubleshooting and FAQ</b></a>
         <a class="next" href="11-api-keys-and-integrations.html"><small>Next · 11 →</small><b>API keys and integrations</b></a>
