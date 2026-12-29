@@ -165,7 +165,17 @@ ticket's branches, and that has its own status words):
   `styles/index.css`'s `@theme`, which also make Tailwind's `ease-out` utility the strong curve). A button spreads `PRESSABLE`
   (or uses `PRESS` / `PRESS_SCALE`), a modal `{...SCRIM}` + `{...DIALOG}`, a menu or tooltip `{...POPOVER}` plus an `origin-*`
   class at its trigger, a notification `{...TOAST}`, a layout move `LAYOUT`, the drawer `DRAWER`, an accordion `COLLAPSE`.
-  Never a new hand-tuned spring or `ease: 'easeOut'` in a component — change the token. `motion.test.ts` pins the rules (press
+  Never a new hand-tuned spring or `ease: 'easeOut'` in a component — change the token. (`motion.test.ts` fails on a
+  hand-tuned spring outside the logo's entrance and the two empty-board marks.) A plain `<button>` needs no press code: the
+  `@layer base` rule in `styles/index.css` dims it the instant it is pressed (cards excluded). The UI font is the platform's
+  own — no web font is loaded, so never put a font first in `--font-sans` that the board does not ship.
+  Tokens and hover / press handlers use motion's `x` / `y` / `scale` / `rotate` shorthands — **never a `transform` string**
+  (`LIFT`, `PRESSED`, `PRESSABLE`, `DIALOG`, `POPOVER`, `RECEDE`). Motion animates a string back to the resting `none` by
+  zeroing it — `scale(1.04)` returns to `scale(0)` — so every hovered header button shrank to nothing and could not be
+  clicked; a string also leaves `transform: scale(1)` at rest (a new containing block). `motion.test.ts` fails on either.
+  (A `transform` string is fine only with an explicit start and end, e.g. the confetti and the progress fill.) Esc-driven closes are instant
+  (`installKeyboardInstantClose`); a CSS `:hover` that moves something sits in `@media (hover: hover) and (pointer: fine)`
+  (`tests/test_styles.py` → NeverShip checks every stylesheet). `motion.test.ts` pins the rules (press
   0.95–0.98, no ease-in, exits faster than entrances, UI ≤ 300 ms) and fails on any `transition-all` in `src/`. Decorative,
   rare motion (the logo's entrance, busy spinners, the empty-board fun, the gold sheen) keeps its own values.
 - Controls are **flat chips**: thin outline `hexToRgba(color, 0.45)`, tinted fill

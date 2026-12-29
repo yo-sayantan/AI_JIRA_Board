@@ -8,7 +8,7 @@ import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { PriorityGlyph, SafeHtml } from '../common/ui'
 import { ChevronIcon, CheckIcon, ClockIcon, DocIcon, ExpandAllIcon, LinkIcon, MegaphoneIcon, PersonIcon, QuestionIcon, RefreshIcon, SearchIcon, SparkleIcon, TypeIcon } from '../common/Icons'
 import { lift, readable, selectedText, tint } from '../../lib/tone'
-import { COLLAPSE, DIALOG, PRESS, PRESS_SCALE, SCRIM } from '../../lib/motion'
+import { COLLAPSE, DIALOG, LIFT, PRESS, PRESSED, SCRIM } from '../../lib/motion'
 
 // The Raised view's own palette — indigo identity (deliberately apart from the Completed
 // archive's green/gold, and not a red/alarm family); amber marks what's still open.
@@ -267,8 +267,8 @@ export function RaisedOverlay({
                   {onRefresh && (
                     <div className="flex flex-col items-end gap-1">
                       <motion.button
-                        whileHover={refreshing ? undefined : { y: -1 }}
-                        whileTap={refreshing ? undefined : { scale: PRESS_SCALE }}
+                        whileHover={refreshing ? undefined : LIFT}
+                        whileTap={refreshing ? undefined : PRESSED}
                         transition={PRESS}
                         onClick={onRefresh}
                         disabled={refreshing}
@@ -285,7 +285,7 @@ export function RaisedOverlay({
                         <motion.span
                           className="inline-flex"
                           animate={refreshing ? { rotate: 360 } : { rotate: 0 }}
-                          transition={refreshing ? { repeat: Infinity, duration: 0.8, ease: 'linear' } : { type: 'spring', stiffness: 300, damping: 20 }}
+                          transition={refreshing ? { repeat: Infinity, duration: 0.8, ease: 'linear' } : PRESS}
                         >
                           <RefreshIcon size={13} color={lift(RAISED)} />
                         </motion.span>
