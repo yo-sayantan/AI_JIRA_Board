@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bundledDemoDump } from '../demo/data'
 import type { CompletedTicket, JiraData, Ticket } from '../types'
-import { DIGEST_KINDS, buildDigest, digestText, lastWorkingDay, ymd } from './digest'
+import { AI_FACTS_BUDGET, DIGEST_KINDS, buildDigest, digestText, factsForAi, lastWorkingDay, ymd } from './digest'
 
 const NOW = Date.parse('2026-10-08T09:00:00Z')
 const demo = bundledDemoDump(NOW)
@@ -261,5 +261,107 @@ describe('copy text', () => {
       ],
     })
     expect(text).toBe('Stand-up — Since 2026-10-07\n\nDone\n- ABC-1 Thing — merged\n\nBlockers\n- No blockers.\n')
+  })
+})
+
+describe('the detail the AI gets: each ticket\'s notes', () => {
+  const now = at('2026-10-08T09:00:00')
+  const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
+
+  it('sends each ticket its talking points, the comments no point quotes, and its acceptance criteria', () => {
+    const d = buildDigest(
+      'standup',
+      data([
+        t({
+          key: 'ABC-1',
+          column: 'blocked',
+          status: 'Blocked',
+          updateLog: [{ when: '2026-10-06', text: 'Blocked' }],
+          comments: [
+            { author: 'Sam', when: '2026-10-07T10:00:00Z', body: 'Blocked: waiting on the test environment to come back.' },
+            { author: 'Lee', when: '2026-10-05T10:00:00Z', body: 'Spoke to the data team about the field names.' },
+          ],
+          acceptanceCriteria: ['<p>Users can <b>export</b> the report</p>'],
+        }),
+      ]),
+      { now, requiredApprovals: 2 },
+    )
+    const keys = new Set(d.sections.flatMap((s) => s.items.map((i) => i.key)))
+    expect(Object.keys(d.facts.notes!)).toEqual([...keys])
+    const n = d.facts.notes!['ABC-1']
+    expect(n.points!.length).toBeGreaterThan(1)
+    // the blocker comment is quoted in full as a point, so it is not sent a second time — the other comment is
+    expect(n.points!.join(' ')).toContain('waiting on the test environment to come back')
+    expect(n.comments!.map((c) => c.author)).toEqual(['Lee'])
+    expect(n.comments![0].text).toBe('Spoke to the data team about the field names.')
+    expect(n.criteria).toEqual(['Users can export the report'])
+  })
+
+  it('finished work in the archive carries its acceptance criteria; QA tickets say they are QA', () => {
+    const completed = [{ key: 'C-1', title: 'Export to CSV', type: 'Story', resolved: '2026-10-07', mine: true, acceptanceCriteria: ['CSV opens in Excel'] }] as CompletedTicket[]
+    const rel = buildDigest('release', data([], { completed }), { now, period: '30d' })
+    expect(rel.facts.notes!['C-1']).toEqual({ criteria: ['CSV opens in Excel'] })
+    const tr = buildDigest('tracker', data([t({ key: 'Q-9', title: 'QA: old feature regression', column: 'qa', status: 'QA' })]), { now })
+    expect(tr.facts.notes!['Q-9'].qa).toBe(true)
+  })
+
+  it('a small board goes to the AI with its notes whole', () => {
+    const d = buildDigest('tracker', demo, { now: NOW, requiredApprovals: 2 })
+    const sent = factsForAi(d.facts)
+    expect(Object.keys(sent.notes ?? {}).length).toBeGreaterThan(0)
+    for (const [key, n] of Object.entries(sent.notes!)) expect(n.points).toEqual(d.facts.notes![key].points)
+    expect(bytes(sent)).toBeLessThanOrEqual(AI_FACTS_BUDGET)
+  })
+
+  it('a busy board stays inside the server\'s request limit: notes are trimmed, the next step kept', () => {
+    const long = (i: number) => `Investigated the failing step ${i} and found the mapping is off by one; `.repeat(30)
+    const tickets = Array.from({ length: 60 }, (_, i) =>
+      t({
+        key: `BIG-${i + 1}`,
+        title: `A long ticket title number ${i + 1} `.repeat(8),
+        column: i % 3 === 0 ? 'blocked' : 'prog',
+        status: i % 3 === 0 ? 'Blocked' : 'In Progress',
+        updateLog: [{ when: '2026-10-01', text: i % 3 === 0 ? 'Blocked' : 'In Progress' }],
+        comments: [0, 1, 2].map((j) => ({ author: `Person ${j}`, when: `2026-10-0${7 - j}T10:00:00Z`, body: long(j) })),
+        acceptanceCriteria: Array.from({ length: 8 }, (_, j) => `Criterion ${j}: `.repeat(40)),
+      }),
+    )
+    const d = buildDigest('tracker', data(tickets), { now, requiredApprovals: 2 })
+    expect(bytes(d.facts)).toBeGreaterThan(AI_FACTS_BUDGET)
+    const sent = factsForAi(d.facts)
+    expect(bytes(sent)).toBeLessThanOrEqual(AI_FACTS_BUDGET)
+    // only tickets that are sent carry notes (25 a section), the first listed — the blocked ones — before the rest
+    const order = [...new Set(sent.sections.flatMap((s) => s.items.map((i) => i.key!)))]
+    const kept = Object.keys(sent.notes ?? {})
+    expect(kept.length).toBeGreaterThan(5)
+    expect(kept).toEqual(order.slice(0, kept.length))
+    expect(sent.sections[0].title).toBe('Blocked')
+    expect(kept).toContain(sent.sections[0].items[0].key)
+    // each keeps its last point — the next step — however hard it was trimmed
+    for (const [key, n] of Object.entries(sent.notes!)) {
+      const full = d.facts.notes![key].points!
+      const last = n.points![n.points!.length - 1].replace(/…$/, '')
+      expect(full[full.length - 1].startsWith(last)).toBe(true)
+    }
+  })
+
+  it('trims before it drops: a board just over the budget keeps every ticket\'s notes, shorter', () => {
+    const tickets = Array.from({ length: 12 }, (_, i) =>
+      t({
+        key: `MID-${i + 1}`,
+        updateLog: [{ when: '2026-10-01', text: 'In Progress' }],
+        comments: [0, 1, 2].map((j) => ({ author: `Person ${j}`, when: `2026-10-0${7 - j}T10:00:00Z`, body: `Looked into the export path ${j}; `.repeat(40) })),
+        acceptanceCriteria: Array.from({ length: 8 }, (_, j) => `Criterion ${j}: `.repeat(40)),
+      }),
+    )
+    const d = buildDigest('tracker', data(tickets), { now, requiredApprovals: 2 })
+    expect(bytes(d.facts)).toBeGreaterThan(AI_FACTS_BUDGET)
+    const sent = factsForAi(d.facts)
+    expect(bytes(sent)).toBeLessThanOrEqual(AI_FACTS_BUDGET)
+    expect(Object.keys(sent.notes!).sort()).toEqual(Object.keys(d.facts.notes!).sort())
+  })
+
+  it('an AI request never carries more than the budget, whatever the kit', () => {
+    for (const k of DIGEST_KINDS) expect(bytes(factsForAi(buildDigest(k.key, demo, { now: NOW, requiredApprovals: 2 }).facts))).toBeLessThanOrEqual(AI_FACTS_BUDGET)
   })
 })

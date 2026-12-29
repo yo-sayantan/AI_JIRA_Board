@@ -6,8 +6,9 @@ import { HEALTH_META, buildPulse, failingBuilds, isOpenPr, isStatusEntry, laneOf
 /**
  * The Daily kit — the meetings around the work, built from the board's own data: a ticket tracker, a stand-up, review prep,
  * a sprint demo script and release notes. ONE source of facts: the panel shows these sections at once (no AI, works in demo mode and from
- * file://), and "Write with AI" sends the very same facts to the AI intern (ai-intern/prompts/digest-<kind>.md), so the AI
- * can only reword what is shown here — never add to it.
+ * file://), and "Write with AI" sends the very same facts to the AI intern (ai-intern/prompts/digest-<kind>.md) with each
+ * ticket's notes — the Tracker card's talking points and comments, the acceptance criteria of work to demo or release — so
+ * the write-up can go into detail, but only with what the board already knows.
  */
 export type DigestKind = 'tracker' | 'standup' | 'review' | 'demo' | 'release'
 export type ReleasePeriod = 'sprint' | '14d' | '30d'
@@ -56,6 +57,21 @@ export interface DigestFacts {
   requiredApprovals: number
   window?: { from: string; to: string; label: string }
   sections: Array<{ title: string; items: Array<{ key?: string; title: string; detail?: string; linkedTo?: string }> }>
+  /** Each ticket the sections name, once: what the AI needs to say more than a line about it (`notesFor`). */
+  notes?: Record<string, TicketNote>
+}
+
+/**
+ * The detail behind one ticket's line — the same talking points the Tracker card shows, the latest comments it shows (minus
+ * the ones a point already quotes) and, for work to demo or release, its acceptance criteria. All from the board's own data:
+ * the write-up can say more, never something the board does not know.
+ */
+export interface TicketNote {
+  points?: string[]
+  comments?: Array<{ author: string | null; when: string | null; text: string }>
+  criteria?: string[]
+  /** A QA ticket the owner raised for QA — context for their own ticket, not their work. */
+  qa?: true
 }
 
 export interface DigestOptions {
@@ -366,6 +382,7 @@ export function buildDigest(kind: DigestKind, data: JiraData, opts: DigestOption
           ? demo(data, now)
           : release(data, now, opts.period ?? 'sprint')
   const sp = activeSprint(data)
+  const notes = notesFor(built.sections, data, now, required)
   return {
     kind,
     title: built.title,
@@ -379,8 +396,36 @@ export function buildDigest(kind: DigestKind, data: JiraData, opts: DigestOption
       requiredApprovals: required,
       ...(built.window ? { window: built.window } : {}),
       sections: built.sections.map((s) => ({ title: s.title, items: s.items.map(({ key, title, detail, linkedTo }) => ({ key, title, detail, ...(linkedTo ? { linkedTo } : {}) })) })),
+      ...(Object.keys(notes).length ? { notes } : {}),
     },
   }
+}
+
+/** A ticket's notes for the AI, once per key the sections name (a ticket can sit in several sections of the stand-up). */
+export function notesFor(sections: readonly DigestSection[], data: JiraData, now: number, required: number): Record<string, TicketNote> {
+  const keys = new Set(sections.flatMap((s) => s.items.flatMap((i) => (i.key ? [i.key] : []))))
+  if (!keys.size) return {}
+  const pulse = new Map(buildPulse(data, { now, requiredApprovals: required }).tickets.map((p) => [p.key, p]))
+  // The board's copy is the richer one; finished work may only be in the archive.
+  const rich = new Map<string, { acceptanceCriteria?: string[] }>()
+  for (const c of data.completed ?? []) rich.set(c.key, c)
+  for (const t of data.tickets ?? []) rich.set(t.key, t)
+  const out: Record<string, TicketNote> = {}
+  for (const key of keys) {
+    const p = pulse.get(key)
+    const criteria = (rich.get(key)?.acceptanceCriteria ?? []).map((a) => stripHtml(a, NOTE_TEXT_MAX)).filter(Boolean)
+    if (!p && !criteria.length) continue
+    // a comment a point already quotes in full is not sent twice
+    const quoted = new Set(p?.signals.filter((s) => s.source === 'comment').map((s) => s.when) ?? [])
+    const comments = (p?.comments ?? []).filter((c) => !quoted.has(c.when)).map(({ author, when, text }) => ({ author, when, text }))
+    out[key] = {
+      ...(p ? { points: p.points } : {}),
+      ...(comments.length ? { comments } : {}),
+      ...(criteria.length ? { criteria } : {}),
+      ...(p?.qa ? { qa: true as const } : {}),
+    }
+  }
+  return out
 }
 
 /** The kit as plain text — what Copy puts on the clipboard (pastes cleanly into Teams, Slack, email or Confluence). */
@@ -395,14 +440,65 @@ export function digestText(d: Pick<Digest, 'title' | 'subtitle' | 'sections'>): 
   return lines.join('\n').trimEnd() + '\n'
 }
 
-/** The facts as they are sent to the AI intern: at most 25 items a section and 200 characters a detail, so a busy board
- *  stays well inside the server's 64 KB request limit (server/ai.mjs PROXY_BODY_LIMIT). */
+/** Longest acceptance criterion kept in a note, before any trimming for size. */
+const NOTE_TEXT_MAX = 600
+/** Bytes of facts JSON sent to the AI. The server takes 64 KB a request (server/ai.mjs PROXY_BODY_LIMIT) — room is left
+ *  for the request around the facts and for multi-byte characters. */
+export const AI_FACTS_BUDGET = 46_000
+/** Each step trims the notes harder; the first that fits the budget is sent. Points carry the most, so they go last. */
+const NOTE_STEPS: ReadonlyArray<{ points: number; point: number; comments: number; comment: number; criteria: number; criterion: number }> = [
+  { points: 14, point: 600, comments: 3, comment: 900, criteria: 8, criterion: 400 },
+  { points: 10, point: 400, comments: 2, comment: 500, criteria: 6, criterion: 260 },
+  { points: 8, point: 280, comments: 1, comment: 300, criteria: 4, criterion: 180 },
+  { points: 5, point: 180, comments: 0, comment: 0, criteria: 2, criterion: 120 },
+]
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
+const byteLength = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
+/** The first n points, but always the last one — it is the next step. */
+const keepLast = (xs: readonly string[], n: number) => (xs.length <= n ? [...xs] : [...xs.slice(0, Math.max(0, n - 1)), xs[xs.length - 1]])
+
+/** The facts as they are sent to the AI intern: at most 25 items a section, each ticket's notes trimmed in steps until the
+ *  whole fits `AI_FACTS_BUDGET`. When even the tightest step does not fit (a huge board), the tickets listed first — the
+ *  sections run most in need first — keep their notes while they fit, and the rest go with their line alone. */
 export function factsForAi(facts: DigestFacts): DigestFacts {
-  return {
-    ...facts,
+  const { notes, ...rest } = facts
+  const base: DigestFacts = {
+    ...rest,
     sections: facts.sections.map((s) => ({
       title: s.title,
-      items: s.items.slice(0, 25).map((i) => ({ key: i.key, title: i.title.slice(0, 160), detail: i.detail?.slice(0, 200), ...(i.linkedTo ? { linkedTo: i.linkedTo } : {}) })),
+      items: s.items.slice(0, 25).map((i) => ({ key: i.key, title: i.title.slice(0, 200), detail: i.detail?.slice(0, 300), ...(i.linkedTo ? { linkedTo: i.linkedTo } : {}) })),
     })),
   }
+  if (!notes) return base
+  // the sent tickets, in the order the sections list them
+  const order = [...new Set(base.sections.flatMap((s) => s.items.flatMap((i) => (i.key && notes[i.key] ? [i.key] : []))))]
+  const trim = (cap: (typeof NOTE_STEPS)[number]) => {
+    const out: Record<string, TicketNote> = {}
+    for (const key of order) {
+      const n = notes[key]
+      const comments = (n.comments ?? []).slice(0, cap.comments).map((c) => ({ ...c, text: clip(c.text, cap.comment) }))
+      out[key] = {
+        ...(n.points?.length ? { points: keepLast(n.points, cap.points).map((x) => clip(x, cap.point)) } : {}),
+        ...(comments.length ? { comments } : {}),
+        ...(n.criteria?.length ? { criteria: n.criteria.slice(0, cap.criteria).map((x) => clip(x, cap.criterion)) } : {}),
+        ...(n.qa ? { qa: true as const } : {}),
+      }
+    }
+    return out
+  }
+  let tightest: Record<string, TicketNote> = {}
+  for (const cap of NOTE_STEPS) {
+    tightest = trim(cap)
+    const out = { ...base, notes: tightest }
+    if (byteLength(out) <= AI_FACTS_BUDGET) return out
+  }
+  const kept: Record<string, TicketNote> = {}
+  for (const key of order) {
+    kept[key] = tightest[key]
+    if (byteLength({ ...base, notes: kept }) > AI_FACTS_BUDGET) {
+      delete kept[key]
+      break
+    }
+  }
+  return Object.keys(kept).length ? { ...base, notes: kept } : base
 }

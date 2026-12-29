@@ -113,8 +113,9 @@ or Dynatrace error, a comment saying it is stuck, review comments to answer), th
 that ticket, one point per thing to cover, copied as a list. **Stand-up** (what moved since
 your last working day, today's focus, blockers), **Review prep** (which PRs can merge, which need your changes, which wait
 on reviewers, what still blocks Done), **Sprint demo** (what to show, in order, from the acceptance criteria) and **Release
-notes** (pick this sprint, 14 or 30 days). Each is ready at once from the board; **Write with AI** turns it into a spoken
-stand-up, a review plan, a demo script or paste-ready notes, and **Copy** puts it on your clipboard. Click a ticket key to open
+notes** (pick this sprint, 14 or 30 days). Each is ready at once from the board; **Write with AI** turns it into a detailed spoken
+stand-up, a review plan, a demo script or paste-ready notes — every ticket in a few sentences (what happened, what is in its
+way, who said what, what is next), so you can read it out on the call, and **Copy** puts it on your clipboard. Click a ticket key to open
 it.
 
 **Next step on every card.** Once a ticket has an AI brief, its card shows the brief's next step under the title — one
