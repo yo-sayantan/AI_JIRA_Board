@@ -334,7 +334,7 @@ export const Header = memo(function Header({
               onClick={onOpenDailyKit}
               aria-label="Daily kit — stand-up, review prep, sprint demo, release notes"
               title="Daily kit — your stand-up, review prep, sprint demo and release notes, from the board"
-              className="jb-raise jb-hue inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[12px] font-bold card-shadow"
+              className="jb-raise jb-hue inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[0.75rem] font-bold card-shadow"
               style={{ ['--hue' as string]: '#a855f7', borderColor: tint('#a855f7', 0.45), background: tint('#a855f7', 0.07), color: lift('#a855f7') }}
             >
               <SparkleIcon size={15} color="currentColor" />

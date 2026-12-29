@@ -58,7 +58,7 @@ STAGE = {
         "any failed build or open defect; what still has to pass before Done (no open PR, QA ticket closed).",
     ),
     "next": (
-        "Next Sprint — queued, not started",
+        "Up next (Next Sprint) — queued, not started",
         "what is being asked and why; whether scope and acceptance are clear enough to start; size (story points) and "
         "dependencies that must land first. Keep it tight: it is a planning view, not a status report.",
     ),

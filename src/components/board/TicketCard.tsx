@@ -102,7 +102,7 @@ const NEXT_STEP_COLOR = '#7c3aed'
 function NextStepLine({ text, small = false }: { text: string; small?: boolean }) {
   return (
     <p
-      className={`relative mt-1 flex min-w-0 items-baseline gap-1 leading-snug ${small ? 'text-[10.5px]' : 'text-[11px]'}`}
+      className={`relative mt-1 flex min-w-0 items-baseline gap-1 leading-snug ${small ? 'text-[0.65625rem]' : 'text-[0.6875rem]'}`}
       title={`Next step (from the AI brief): ${text}`}
       data-next-step
     >

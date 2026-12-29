@@ -14,7 +14,7 @@ seconds without opening Jira, Bitbucket or Jenkins.
 | Lane | How you recognise it | What it means here |
 |---|---|---|
 | To Do | `column` `todo` | Not started. Scope and acceptance should be clear before code starts. |
-| Next Sprint | `todo` whose `sprint` is a future sprint (dated, READY or REFINEMENT) | Queued for the coming sprint — a sprint assignment, not a status. |
+| Up next (Next Sprint) | `todo` whose `sprint` is a future sprint (dated, READY or REFINEMENT) | Queued for the coming sprint — a sprint assignment, not a status. |
 | In Progress | `prog` | Being built. Expect a branch and commits. |
 | Blocked | `blocked` | Cannot move until something outside the ticket changes. |
 | On Hold | `hold` | Parked on purpose; nothing is expected until it resumes. |
