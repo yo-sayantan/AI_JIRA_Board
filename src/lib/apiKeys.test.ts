@@ -8,6 +8,7 @@ import {
   canSave,
   healthTone,
   healthView,
+  jiraCloudReady,
   keyCounts,
   keysBadge,
   kindOf,
@@ -67,6 +68,23 @@ describe('missingRequired', () => {
 
   it('says nothing before the status has loaded', () => {
     expect(missingRequired(null)).toEqual([])
+  })
+
+  // The fetch takes the Atlassian Cloud key + a *.atlassian.net site instead of the Jira PAT
+  // (_config.jira_cloud). A Cloud-only setup was still told "Add API keys first" and got the amber dot.
+  it('is satisfied by a complete Atlassian Cloud setup instead of the Jira PAT', () => {
+    const on = (masked: string) => ({ set: true, masked })
+    const cloud: KeyStatus = { ATLASSIAN_TOKEN: on('a…z'), ATLASSIAN_EMAIL: on('me@example.com'), ATLASSIAN_SITE_URL: on('https://your-org.atlassian.net') }
+    expect(missingRequired(cloud)).toEqual([])
+    expect(jiraCloudReady(cloud)).toBe(true)
+    // The site may be Jira's Base URL instead of the Site URL, as in _config.jira_cloud.
+    expect(missingRequired({ ATLASSIAN_TOKEN: on('a…z'), ATLASSIAN_EMAIL: on('me@example.com'), JIRA_URL: on('https://your-org.atlassian.net/') })).toEqual([])
+    // Incomplete or not a Cloud site: Jira is still required.
+    expect(missingRequired({ ATLASSIAN_TOKEN: on('a…z'), ATLASSIAN_SITE_URL: on('https://your-org.atlassian.net') }).map((s) => s.id)).toEqual(['jira'])
+    expect(missingRequired({ ATLASSIAN_TOKEN: on('a…z'), ATLASSIAN_EMAIL: on('me@example.com') }).map((s) => s.id)).toEqual(['jira'])
+    expect(missingRequired({ ...cloud, ATLASSIAN_SITE_URL: on('https://id.atlassian.com') }).map((s) => s.id)).toEqual(['jira'])
+    expect(missingRequired({ ...cloud, ATLASSIAN_SITE_URL: on('https://atlassian.net.example.com') }).map((s) => s.id)).toEqual(['jira'])
+    expect(missingRequired({ ...cloud, ATLASSIAN_SITE_URL: on('not a url') }).map((s) => s.id)).toEqual(['jira'])
   })
 })
 

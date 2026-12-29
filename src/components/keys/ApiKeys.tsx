@@ -11,6 +11,7 @@ import {
   groupedServices,
   latestHealth,
   recordFromTest,
+  requirementMet,
   servicePlanned,
   serviceReady,
   testBlocker,
@@ -101,7 +102,7 @@ export function ApiKeysDialog({
     if (open && !wasOpen.current) {
       onRefresh()
       setTests({})
-      setSelected((ordered.find((s) => s.required && !serviceReady(s, status)) ?? ordered[0])?.id ?? '')
+      setSelected((ordered.find((s) => s.required && !requirementMet(s, status)) ?? ordered[0])?.id ?? '')
     }
     wasOpen.current = open
   }, [open, status, onRefresh])
@@ -247,6 +248,8 @@ export function ApiKeysDialog({
 
 function statusPill(service: ApiService, status: KeyStatus | null) {
   if (serviceReady(service, status)) return { text: 'Set', color: service.color }
+  // Jira's PAT is not needed when Jira is on Atlassian Cloud and that key is complete.
+  if (service.required && requirementMet(service, status)) return { text: 'Using Cloud', color: QUIET }
   if (service.required) return { text: 'Required', color: '#f59e0b' }
   return { text: servicePlanned(service) ? 'Not used yet' : 'Not set', color: QUIET }
 }
@@ -303,7 +306,7 @@ function ServiceNavItem({
             <span className="text-[0.8125rem] font-bold" style={{ color: active ? selectedText(service.color) : ready ? lift(service.color) : 'var(--ink-soft)' }}>
               {service.name}
             </span>
-            {service.required && !ready && (
+            {service.required && !requirementMet(service, status) && (
               <span className="text-[0.625rem] font-bold" style={{ color: lift('#f59e0b') }}>
                 required
               </span>

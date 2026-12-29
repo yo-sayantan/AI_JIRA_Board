@@ -5,6 +5,17 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **Fixes found by the help-guide audit.** A Cloud-only setup (the Atlassian Cloud key — token + email — and a
+  `*.atlassian.net` Site URL or Jira Base URL, which is what `_config.jira_cloud` fetches with) no longer gets the amber
+  "required key missing" dot and "Add API keys first", and the key dialog shows Jira as "Using Cloud" instead of
+  "Required" (`apiKeys.ts::requirementMet`). A local model marked host / Metal now downloads where the jobs run —
+  Preferences → AI → Host Ollama · Metal decides both — instead of to Ollama.app with that box unticked (where nothing asked
+  for it and it stayed "not downloaded"); the Download button says where it goes, and a host-sized model with the box
+  unticked says so in the note. `start-jira-board.sh` no longer tells a Linux or Windows user with Docker stopped that
+  "Docker Desktop is not installed": Linux gets `systemctl start docker` (or the docker-group fix when the socket refuses
+  them), WSL and Git Bash are told to start Docker Desktop, and a missing `docker` says to install it; macOS still starts
+  Docker Desktop itself. Log lines and comments say AI-Intern and Preferences (not JIRA-AI-Intern / Settings),
+  and the help guide (pages 04, 06, 09, 11) describes the fixed behaviour.
 - **Text follows your browser's text size.** Every font size on the board was fixed in px, so raising the browser's default
   font size (Chrome / Edge: Settings → Appearance → Font size) changed nothing — only page zoom did. Font sizes and line
   heights are now rem (the same sizes at the default 16px), ticket descriptions and briefs included. The fixed columns that

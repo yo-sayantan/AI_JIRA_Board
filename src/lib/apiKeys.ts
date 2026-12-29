@@ -67,10 +67,36 @@ export function servicePlanned(service: ApiService): boolean {
   return service.keys.every((k) => k.planned)
 }
 
+/** An Atlassian Cloud site — the same test as `_config._is_cloud_site` (the fetch's rule). */
+function isCloudSite(url: string | undefined): boolean {
+  if (!url) return false
+  try {
+    return new URL(url.trim()).hostname.toLowerCase().endsWith('.atlassian.net')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Jira on Atlassian Cloud is set up: the Atlassian key (token + email) and a `*.atlassian.net`
+ * site in Site URL or Jira's Base URL — what `_config.jira_cloud` needs to fetch with Basic auth.
+ * URL keys reach the browser unmasked, so the site's host can be checked here (a site given only
+ * by the config's `endpoints.jiraBase` is not visible to the browser — save it as Site URL).
+ */
+export function jiraCloudReady(status: KeyStatus | null): boolean {
+  if (!status?.ATLASSIAN_TOKEN?.set || !status.ATLASSIAN_EMAIL?.set) return false
+  return isCloudSite(status.ATLASSIAN_SITE_URL?.masked) || isCloudSite(status.JIRA_URL?.masked)
+}
+
+/** A required service is covered: its own keys, or — for Jira — a complete Atlassian Cloud setup. */
+export function requirementMet(service: ApiService, status: KeyStatus | null): boolean {
+  return serviceReady(service, status) || (service.id === 'jira' && jiraCloudReady(status))
+}
+
 /** Required services still missing a key. Empty until the status has loaded (no false alarm). */
 export function missingRequired(status: KeyStatus | null): ApiService[] {
   if (!status) return []
-  return API_SERVICES.filter((s) => s.required && !serviceReady(s, status))
+  return API_SERVICES.filter((s) => s.required && !requirementMet(s, status))
 }
 
 export function keyCounts(status: KeyStatus | null): { ready: number; total: number } {

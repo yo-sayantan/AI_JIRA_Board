@@ -93,7 +93,7 @@ export interface InternStatus {
   reportsGenerating?: string[]
   /** Reports the AI intern has queued or is enriching. */
   reportsEnriching?: string[]
-  /** JIRA-AI-Intern health, current job, installed models. */
+  /** AI-Intern health, current job, installed models. */
   ai?: AiInternStatus
 }
 

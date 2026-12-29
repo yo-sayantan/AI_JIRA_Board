@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""File-based job queue for JIRA-AI-Intern.
+"""File-based job queue for AI-Intern.
 
 The board (serve.mjs) and the intern worker share jira-intern/.ai-queue/*.json.
 Jobs are one JSON object per file; the intern claims by renaming to .running.
@@ -55,7 +55,7 @@ def load_settings():
 
 
 def ai_enabled(settings):
-    """Settings → Features → AI. The retired level "none" means off as well."""
+    """Preferences → Features → AI. The retired level "none" means off as well."""
     return settings.get("aiEnabled") is not False and settings.get("aiLevel") != "none"
 
 

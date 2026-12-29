@@ -23,7 +23,7 @@ if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$INTERN_DIR/daily_fetch.py" ]
   exit 127
 fi
 
-# Same parallelism knob as the board refresh (Settings → Parallel refresh); shellenv
+# Same parallelism knob as the board refresh (Preferences → Parallel refresh); shellenv
 # assigns it, python reads it from the environment.
 export REFRESH_WORKERS
 echo "$(date): refreshing raised-by-me tickets (daily_fetch.py --raised, workers=${REFRESH_WORKERS:-8})…" | tee -a "$LOG"

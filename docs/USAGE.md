@@ -6,7 +6,7 @@ A tour of what's on screen and how to drive it.
 
 - **Header** — your name, last-fetch freshness, the current-sprint pill (name · dates · working
   days left · progress bar), live **search**, light/dark toggle, **Refresh/Reload**, and the
-  **API keys** key button (amber dot until the Jira token is saved; **orange** or **red** when a saved key's latest real call failed — see below).
+  **API keys** key button (amber dot until the Jira token — or the Atlassian Cloud key with a `*.atlassian.net` site — is saved; **orange** or **red** when a saved key's latest real call failed — see below).
 - **Stat chips** — one per column plus scope toggles. Click to filter; click again to clear.
 - **Board** — the kanban columns: To Do · Blocked · In Progress · In Review · QA · Done. Any empty column folds to a slim rail so the columns with cards get the width (it opens to a compact *Drop here* zone while you drag); QA has a separate **QA In Progress** space under it, in the same column, for tickets the QA team has picked up (like On Hold under Blocked, but you cannot drop on it).
 - **QA lane** — QA and QA In Progress are for QA tickets (raised by you or linked to your work — type QA/Test, a `QA` label, or a "QA:" title). A ticket of yours can't be dropped there, and a QA ticket can only go to QA · QA In Progress · Blocked · On Hold · Done. A QA ticket the QA team is working ("In validation", or a dev-style "In Progress" / "In Review") is shown as **QA In Progress** — never among the dev stages; one still To Do stays in To Do until you move it to QA.

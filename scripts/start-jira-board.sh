@@ -41,13 +41,46 @@ if [ -t 0 ] && [ "${KEEP_OPEN:-0}" = "1" ]; then PAUSE_AT_END=1; fi
 trap 'code=$?; if [ "$PAUSE_AT_END" = "1" ]; then echo; read -r -p "Press Enter to close… "; fi; exit $code' EXIT
 
 # ── 1. Docker daemon ──────────────────────────────────────────────────────────
+# Docker is installed but not answering, and this is not macOS (where it is started for you): what to do, per platform.
+docker_down_hint() {
+  local os rel why
+  os="$(uname -s 2>/dev/null || echo unknown)"
+  rel="$(uname -r 2>/dev/null || true)"
+  # Captured, not piped: under pipefail `docker info | grep -q` fails whenever docker does, match or not.
+  why="$(docker info 2>&1 || true)"
+  case "$os" in
+    Linux)
+      if [[ "$rel" == *[Mm]icrosoft* ]]; then
+        echo "Docker is not reachable from WSL. Start Docker Desktop on Windows (and turn on WSL integration for this distro in its Settings → Resources), then run this again."
+      elif [[ "$why" == *[Pp]ermission\ denied* ]]; then
+        echo "Docker is running but this user may not use it. Add yourself to the docker group (sudo usermod -aG docker \$USER), log out and back in, then run this again."
+      elif command -v systemctl >/dev/null 2>&1; then
+        echo "The Docker daemon is not running. Start it with: sudo systemctl start docker (Docker Desktop for Linux: systemctl --user start docker-desktop), then run this again."
+      else
+        echo "The Docker daemon is not running. Start it (e.g. sudo service docker start), then run this again."
+      fi
+      ;;
+    MINGW* | MSYS* | CYGWIN*)
+      echo "Docker Desktop is not running. Start it from the Start menu, wait until it says the engine is running, then run this again."
+      ;;
+    *)
+      echo "The Docker daemon is not running. Start Docker, then run this again."
+      ;;
+  esac
+}
+
 ensure_docker() {
+  command -v docker >/dev/null 2>&1 ||
+    die "Docker is not installed. Install Docker Desktop (macOS, Windows) or Docker Engine (Linux) — https://docs.docker.com/get-docker/ — then run this again."
   if docker info >/dev/null 2>&1; then
     ok "Docker is already running"
     return
   fi
+  # Only macOS can start Docker Desktop from here (open -a); elsewhere say exactly what to run.
+  [ "$(uname -s 2>/dev/null)" = "Darwin" ] || die "$(docker_down_hint)"
   log "Starting Docker Desktop…"
-  open -a Docker 2>/dev/null || die "Docker Desktop is not installed (or 'open -a Docker' failed)."
+  open -a Docker 2>/dev/null ||
+    die "Docker Desktop is not installed (or 'open -a Docker' failed). Using Colima or OrbStack? Start it yourself, then run this again."
   # Wait up to ~2 minutes for the daemon socket.
   for i in $(seq 1 60); do
     if docker info >/dev/null 2>&1; then
