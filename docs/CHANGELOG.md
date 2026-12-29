@@ -11,6 +11,13 @@ code does now, so a reader can check them against the tree.
   hold text — the Shipped and Raised rails (date, env, assignee, status), their key and points columns, the taken pills and
   the Refresh button — widen with it; at Large / Very large (125% / 150%) the px versions spilled over their neighbours or
   cut the label off. The PDF report keeps its print sizes. `src/tests/dynamicType.test.ts` fails on a px text size outside it.
+- **API: honest status codes, machine-readable errors.** Every error body now carries a `code` next to its `error` text
+  (`not_found`, `conflict`, `too_many_requests` … — `server/http.mjs::ERROR_CODES`), so a client branches on the code, not
+  the wording. A refused move answers **409** (`move_blocked`, or `move_in_progress` when the ticket is already moving)
+  and a Jira failure **502** (`upstream_error`) instead of 200 for everything; the board reads the verdict body as before.
+  A known `/api/*` path asked with the wrong method is **405** with an `Allow` header (was 404); **429** and **503**
+  send `Retry-After`. `move-ticket` is now documented in `docs/API.md` and the `serve.mjs` header, with the design
+  decisions this loopback API deliberately keeps (verb action routes, no `/v1/`, no pagination, no auth tiers).
 - **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
   and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
   a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink
