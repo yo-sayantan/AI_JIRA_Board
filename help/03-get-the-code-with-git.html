@@ -30,13 +30,14 @@
     <header class="hero page">
       <div class="logo">🌿</div>
       <span class="step-of">Step 3 of 9</span><h1>Get the code with Git</h1>
-      <p class="sub">Clone the repository, set your Git identity, everyday Git.</p>
+      <p class="sub">Clone the repository, install the build tools, keep it up to date.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
         <a href="#clone">Clone the repository</a>
+        <a href="#update">Update to the latest version</a>
         <a href="#everyday">Everyday Git</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
@@ -55,31 +56,54 @@
       </aside>
 
       <main class="content">
-<h2 id="clone">Clone the repository</h2>
+      <h2 id="clone">Clone the repository</h2>
       <div class="card">
-        <h3>Clone</h3>
-        <pre><button class="copy">Copy</button>git clone https://github.com/yo-sayantan/AI-JIRA-Board.git
+        <p style="margin-top: 0">On Windows, run these in <b>Git Bash</b>. Clone into a folder you will keep: the
+          board's data and your keys live inside it.</p>
+        <ol>
+          <li>Get the code:
+            <pre><button class="copy">Copy</button>git clone https://github.com/yo-sayantan/AI-JIRA-Board.git
 cd AI-JIRA-Board</pre>
-        <p class="small">First time using Git on this machine? Set your identity:</p>
-        <pre><button class="copy">Copy</button>git config --global user.name  "Your Name"
-git config --global user.email "you@example.com"</pre>
-      </div>
-      <h2 id="everyday">Everyday Git</h2>
-      <div class="card">
-        <h3>The commands you will use</h3>
-        <pre><button class="copy">Copy</button>git pull                       <span class="cmt"># get the latest changes</span>
-git status                     <span class="cmt"># what have I changed?</span>
-git switch -c my-change        <span class="cmt"># start a branch</span>
-git add -A                     <span class="cmt"># stage everything</span>
-git commit -m "What I changed" <span class="cmt"># commit</span>
-git push -u origin my-change   <span class="cmt"># push the branch</span></pre>
-        <div class="note warn"><b>Never commit secrets.</b> <code class="inl">.gitignore</code> already blocks
-          <code class="inl">*.env</code> and the fetched ticket data. Before pushing, a quick sanity check:
-          <code class="inl">git status</code> should show no <code class="inl">.env</code> files and no
-          <code class="inl">jira-intern/data.*</code>.</div>
+            You should now be in a folder with <code class="inl">help/</code>, <code class="inl">scripts/</code>,
+            <code class="inl">setup/</code> and <code class="inl">package.json</code> in it.</li>
+          <li>If you installed Node, install the build tools once:
+            <pre><button class="copy">Copy</button>npm ci</pre>
+            This fills <code class="inl">node_modules/</code>, which the deploy script needs to build the board on
+            your machine. Without Node, skip it: the deploy then builds inside Docker.</li>
+          <li>Only if you plan to commit: tell Git who you are (once per machine).
+            <pre><button class="copy">Copy</button>git config --global user.name  "Your Name"
+git config --global user.email "you@example.com"</pre></li>
+        </ol>
       </div>
 
-      
+      <h2 id="update">Update to the latest version</h2>
+      <div class="card">
+        <pre><button class="copy">Copy</button>git pull                            <span class="cmt"># get the latest code</span>
+npm ci                              <span class="cmt"># refresh the build tools (if you use Node)</span>
+bash scripts/start-jira-board.sh    <span class="cmt"># rebuild and redeploy</span></pre>
+        <p class="small">Your tickets, reports and keys are git-ignored, so <code class="inl">git pull</code> never
+          touches them. Deploying from a second clone or a git worktree instead? Read
+          <a href="04-configure-token-and-settings.html#secrets">where your keys live</a> first.</p>
+      </div>
+
+      <h2 id="everyday">Everyday Git</h2>
+      <div class="card">
+        <h3>Make a change</h3>
+        <pre><button class="copy">Copy</button>git switch -c my-change            <span class="cmt"># start a branch</span>
+git status                         <span class="cmt"># see what changed</span>
+git add path/to/file               <span class="cmt"># stage files by name</span>
+git commit -m "Say what changed"
+git push -u origin my-change       <span class="cmt"># needs push access; otherwise push to your fork</span></pre>
+        <div class="note warn"><b>Never commit keys or ticket data.</b> Before you commit, read
+          <code class="inl">git status</code>: it must not list <code class="inl">setup/.env</code>, any other
+          <code class="inl">.env</code> file, or ticket data from <code class="inl">jira-intern/</code>
+          (<code class="inl">data.json</code>, <code class="inl">data.js</code>, <code class="inl">reports/</code>,
+          <code class="inl">cache/</code>). <code class="inl">.gitignore</code> blocks those. Staging files by name, rather
+          than with <code class="inl">git add -A</code>, also keeps stray files — a copied config, a notes file — out
+          of a commit.</div>
+        <p class="small">Changing the code? Run <code class="inl">npm run verify</code> before you commit — see
+          <a href="developer-doc-viewer.html?f=CONTRIBUTING.md">docs/CONTRIBUTING.md</a>.</p>
+      </div>
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="02-install-the-tools.html"><small>← Previous · 02</small><b>Install the tools</b></a>
         <a class="next" href="04-configure-token-and-settings.html"><small>Next · 04 →</small><b>Configure your token and settings</b></a>

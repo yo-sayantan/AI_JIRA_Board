@@ -59,44 +59,65 @@
 <h2 id="without-docker">Without Docker</h2>
       <div class="grid">
         <div class="card" style="margin: 0">
-          <h3>📄 Static file — no server</h3>
-          <p class="small">The build is one self-contained HTML file. If a data dump exists, just open it:</p>
+          <h3>Static file — no server</h3>
+          <p class="small">The build is one self-contained HTML file that shows the last data dump
+            (<code class="inl">jira-intern/data.js</code>). Once <code class="inl">dist/</code> is built
+            (<code class="inl">npm run build</code>, or a deploy with the start script) and a fetch has run, open it:</p>
           <pre><button class="copy">Copy</button><span class="cmt"># macOS</span>
 open dist/index.html
 <span class="cmt"># Linux</span>
 xdg-open dist/index.html
 <span class="cmt"># Windows</span>
 start dist\index.html</pre>
-          <p class="small">Press <kbd>r</kbd> to re-read the latest data.</p>
+          <p class="small">Or double-click <code class="inl">scripts/Open Board.html</code>. <b>Reload</b> in the header
+            (or <kbd>r</kbd>) re-reads the dump. Anything that needs the server — fetching, moving tickets, generating
+            reports, AI — is hidden or says so.</p>
         </div>
         <div class="card" style="margin: 0">
-          <h3>🖥️ Live local server</h3>
-          <p class="small">The header button becomes a real <b>Refresh</b> that runs the fetch on your machine.</p>
+          <h3>Live local server</h3>
+          <p class="small">The header button becomes <b>Refresh board</b> and runs the fetch on your machine.</p>
           <pre><button class="copy">Copy</button>npm install
+npm run build
 npm run serve</pre>
-          <p class="small">Serves on port 4321. Needs Node.js 22+.</p>
+          <p class="small">Open <code class="inl">http://localhost:4321/dist/index.html</code> (this machine only). Needs
+            Node.js 22.12+ and Python 3. If the Docker board already uses port 4321, stop it
+            (<code class="inl">docker compose down</code>) or run <code class="inl">PORT=4330 npm run serve</code>. AI needs
+            the AI-Intern container, so here reports stay without the AI write-up.</p>
         </div>
       </div>
 
       <h2 id="develop">Develop the app</h2>
       <div class="card">
-        <h3>Build &amp; develop</h3>
-        <pre><button class="copy">Copy</button>npm install        <span class="cmt"># install dependencies</span>
-npm run dev        <span class="cmt"># localhost:5173 — sample data, hot reload</span>
-npm run typecheck  <span class="cmt"># tsc --noEmit</span>
-npm run build      <span class="cmt"># → dist/index.html (single file)</span></pre>
+        <h3>Build and test</h3>
+        <pre><button class="copy">Copy</button>npm install        <span class="cmt"># dependencies</span>
+npm run dev        <span class="cmt"># http://localhost:5173 — hot reload, sample data</span>
+npm run typecheck  <span class="cmt"># TypeScript only</span>
+npm test           <span class="cmt"># Python + Vitest; results in test-results/index.html</span>
+npm run build      <span class="cmt"># the test gates, then dist/index.html (one file)</span>
+npm run build:app  <span class="cmt"># dist/index.html only, no tests</span>
+npm run verify     <span class="cmt"># everything before a commit: build, coverage, browser tests</span></pre>
+        <p class="small">More in <a href="developer-doc-viewer.html?f=TESTING.md">TESTING.md</a> and
+          <a href="developer-doc-viewer.html?f=CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
       </div>
 
       <h2 id="refresh-by-hand">Refresh the data by hand</h2>
       <div class="card">
         <h3>The fetch scripts</h3>
-        <pre><button class="copy">Copy</button>bash jira-intern/local-runner/run-intern.sh        <span class="cmt"># active tickets (daily)</span>
-bash jira-intern/local-runner/update-completed.sh  <span class="cmt"># full Completed archive (weekly)</span></pre>
-        <p class="small">Both rewrite <code class="inl">jira-intern/data.json</code> and
-          <code class="inl">data.js</code>; reload the board to see the result.</p>
+        <pre><button class="copy">Copy</button>bash jira-intern/local-runner/run-intern.sh              <span class="cmt"># active tickets</span>
+bash jira-intern/local-runner/refresh-ticket.sh ABC-123  <span class="cmt"># one ticket</span>
+bash jira-intern/local-runner/refresh-raised.sh          <span class="cmt"># Raised by me</span>
+bash jira-intern/local-runner/update-completed.sh        <span class="cmt"># the Shipped archive (slow)</span>
+bash jira-intern/local-runner/pr-report.sh ABC-123       <span class="cmt"># one PR readiness report</span></pre>
+        <p class="small">They need Python 3 and Node, and read your keys from <code class="inl">setup/.env</code>. Each one
+          writes <code class="inl">jira-intern/data.json</code> and <code class="inl">data.js</code> (reports go to
+          <code class="inl">jira-intern/reports/</code>); reload the board to see the result. A Docker board deployed from
+          this folder sees it too — it uses the same <code class="inl">jira-intern/</code> and the same locks.</p>
+        <p class="small">If <code class="inl">run-intern.sh</code> or <code class="inl">update-completed.sh</code> stops
+          with exit code <b>2</b>, the Jira token is missing from <code class="inl">setup/.env</code>; <b>3</b> means another
+          job holds the data lock — wait for it, then run again; <b>127</b> means the fetch failed and no fallback agent is
+          installed — the log in <code class="inl">jira-intern/logs/</code> says why.</p>
       </div>
 
-      
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="07-ai-cloud-models-and-prices.html"><small>← Previous · 07</small><b>AI with cloud models and prices</b></a>
         <a class="next" href="09-troubleshooting-and-faq.html"><small>Next · 09 →</small><b>Troubleshooting and FAQ</b></a>

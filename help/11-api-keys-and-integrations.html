@@ -61,89 +61,105 @@
 
       <main class="content">
       <h2 id="key-dialog">1 · The API keys dialog</h2>
-      <p>Every token the board uses is added in the board itself — no file to edit. Click the <b>key button</b> in the
-        header, beside Preferences (it shows an amber dot while the Jira token is missing, and turns <b>orange</b> or <b>red</b> when a saved key's latest call failed; a new install shows
-        <b>Add API keys first</b> instead). The window works like Preferences: a sidebar groups the services (Atlassian · Code hosting · CI/CD &amp; security · Observability · AI models, A–Z inside each); a service is lit in its colour once its keys are saved, and the selected one fills the panel beside it.</p>
+      <p>You add every token in the board itself; there is no file to edit. Click the <b>key button</b> in the header, beside
+        Preferences. On a new install the empty board also offers <b>Add API keys first</b>.</p>
+      <p>A dot on the key button tells you something needs a look:</p>
+      <table>
+        <tr><th>Dot</th><th>Means</th></tr>
+        <tr><td><b style="color:#e11d48">Red</b></td><td>A saved key was rejected (401) or denied access (403).</td></tr>
+        <tr><td><b style="color:#ff8a1f">Orange</b></td><td>A saved key's latest call failed for another reason: wrong or unreachable URL, network, certificate, server error.</td></tr>
+        <tr><td><b style="color:#f59e0b">Amber</b></td><td>A required key — the Jira token — is not saved yet.</td></tr>
+      </table>
+      <p class="small">Red wins over orange, orange over amber. Hover the button for the details.</p>
+      <p>In the window, the services are grouped — Atlassian · Code hosting · CI/CD &amp; security · Observability · AI models — and
+        sorted A–Z inside each group. Each one says <b>Set</b>, <b>Required</b>, <b>Not set</b> or <b>Not used yet</b>; a set
+        service is lit in its colour. Pick one to see why it is needed, what uses it, where to get the key, and its fields.</p>
       <ul>
-        <li>Pick a service to see <b>why</b> it is needed, what <b>uses</b> it, and <b>where to get</b> the key.</li>
-        <li>Paste the value and <b>Save</b>. A secret comes back masked (first and last few characters only); URLs, e-mail
-          addresses and user names are shown in full.</li>
-        <li>Saving a key never removes another one — a token goes only when you press <b>Remove</b>.</li>
-        <li>Keys marked <b>Not used yet</b> can be saved now for an integration that is coming.</li>
-        <li><b>Test</b> (in an open row, once its keys are saved) checks the saved key against its host with one read-only
-          call and shows the answer inline: <b>✓ Connected</b> with who you are signed in as, <b>Key rejected (401)</b>,
-          <b>Can't reach host</b>, a certificate problem, or what is still missing. It refines the row's dot straight away.</li>
-        <li><b>The dot on each service is permanent</b> and follows the latest <em>real</em> calls the board and its AI make with that key (the refresh, the reports, the AI briefs, Test) — you see a problem without pressing Test:
-          <b style="color:#17c47a">green</b> = working · <b style="color:#ff8a1f">orange</b> = needs attention (wrong or unreachable URL, network, certificate, server error) ·
-          <b style="color:#e11d48">red</b> = key rejected or access denied · <b>no dot</b> = never called yet. It turns orange or red as soon as a real call fails and green again as soon as one works. Hover it for <em>Working · last OK 2h ago</em> or <em>Key rejected (401) since 09:14</em>. A missing ticket or branch (a 404 on one lookup) is not a failure.</li>
-        <li>Behind a corporate proxy: the Test button's cloud checks (Claude, OpenAI, Gemini, Cursor, GitHub) do
-          <b>not</b> go through <code class="inl">HTTPS_PROXY</code> — the board's server calls them directly — so where the
-          internet is reachable only through a proxy they may say <b>Can't reach host</b> even though the key is fine and the
-          AI calls themselves work.</li>
-        <li>A key works from the next fetch or AI call — no restart. <b>Remove</b> (asks twice) clears it.</li>
+        <li><b>Save.</b> Paste the value and press <b>Save</b> (or Enter). A secret comes back masked — its first and last four
+          characters, or only dots when it is short. URLs, e-mail addresses and user names are shown in full. Saving one key
+          never changes another.</li>
+        <li><b>Remove</b> asks once more (<b>Confirm</b>) before it clears a key.</li>
+        <li><b>Not used yet</b> marks a key you can save now for an integration that is still to come (GitHub).</li>
+        <li><b>Test connection</b>, once the service's keys are saved, sends one read-only request to its host with the saved key
+          and shows the answer inline: <b>✓ Connected</b> (with who you are signed in as, or what it found),
+          <b>✗ Key rejected (401)</b>, <b>✗ Access denied (403)</b>, <b>✗ Not found — check the URL</b>, <b>Can't reach host</b>,
+          <b>Certificate not trusted</b>, or <b>Not configured:</b> and what is missing. A redirect is reported, never followed.</li>
+        <li><b>Live status</b> follows the latest real call made with that key — the refresh, the reports, the AI briefs and
+          Test — so you see a problem without pressing Test: <b style="color:#17c47a">green</b> = working,
+          <b style="color:#ff8a1f">orange</b> = needs attention, <b style="color:#e11d48">red</b> = key rejected, no dot = not
+          called yet. Hover the dot for details such as <i>Working · last OK 2h ago</i> or <i>Key rejected (401) since 09:14</i>. A missing
+          ticket, branch or project (a 404 on one lookup) is not a failure.</li>
+        <li><b>Last fetch</b> (Checkmarx One and Dynatrace) says what the latest refresh did with that service. Grey means not
+          configured or nothing to look up — not a fault.</li>
+        <li>A saved key is used from the next fetch or AI call. Nothing needs a restart.</li>
       </ul>
-      <div class="note">Keys are written to <code class="inl">setup/.env</code> in your copy of the repository —
-        git-ignored, kept out of the Docker image and never served to the browser. Running without the board? Create that
-        file yourself with <code class="inl">KEY=value</code> lines (<code class="inl">chmod 600</code>); the names are below.</div>
+      <div class="note">Keys are saved to <code class="inl">setup/.env</code> in the folder you deployed from — git-ignored, kept out of
+        the Docker image and never served to the browser. A new folder (a fresh clone or Git worktree) starts without them
+        (<a href="09-troubleshooting-and-faq.html#faq-new-folder">page 09</a>). Running without the board? Create the file yourself
+        with <code class="inl">KEY=value</code> lines and <code class="inl">chmod 600</code> it; the names are in the table below.</div>
+      <p class="small">Behind a company proxy: <b>Test connection</b> does not use <code class="inl">HTTPS_PROXY</code>. Where the internet
+        is reachable only through a proxy, the cloud checks (Claude, Cursor, Gemini, OpenAI, GitHub) can say <b>Can't reach host</b>
+        even though the key is fine.</p>
 
       <h2 id="what-each-key-unlocks">2 · What each key unlocks</h2>
       <table>
         <tr><th>Service</th><th>Keys</th><th>Unlocks</th></tr>
-        <tr><td><b>Jira</b> (required)</td><td><code class="inl">JIRA_PERSONAL_TOKEN</code>, optional <code class="inl">JIRA_URL</code></td><td>Every ticket on the board, drag-to-move, reports.</td></tr>
-        <tr><td>Atlassian Cloud</td><td><code class="inl">ATLASSIAN_TOKEN</code>; email and site URL not used yet</td><td>Bitbucket access when no Bitbucket token is set; Cloud Jira / Confluence later.</td></tr>
-        <tr><td>Bitbucket</td><td><code class="inl">BITBUCKET_PAT</code>, optional <code class="inl">BITBUCKET_URL</code></td><td>Real branches, pull requests, review state; the move gates' PR checks.</td></tr>
-        <tr><td>Confluence</td><td><code class="inl">CONFLUENCE_PERSONAL_TOKEN</code>, optional URL</td><td>Linked pages for the agent fallback only.</td></tr>
-        <tr><td>Jenkins</td><td><code class="inl">JENKINS_USER</code>, <code class="inl">JENKINS_API_TOKEN</code></td><td>Build chips, Proof → Builds, the report's CI gate.</td></tr>
-        <tr><td>Checkmarx One</td><td><code class="inl">CHECKMARX_API_KEY</code>, <code class="inl">CHECKMARX_BASE_URL</code>, optional <code class="inl">CHECKMARX_AUTH_URL</code></td><td>Shield chip, Proof → Vulnerabilities, the report's security gate.</td></tr>
-        <tr><td>Dynatrace</td><td><code class="inl">DYNATRACE_PAT</code>, <code class="inl">DYNATRACE_TENANTS</code></td><td>What the Dynatrace links in a ticket say: Proof → Linked traces &amp; problems, the AI brief's Evidence section, the report's Issue insight.</td></tr>
-        <tr><td>Claude · Cursor · Gemini</td><td><code class="inl">ANTHROPIC_API_KEY</code> · <code class="inl">CURSOR_API_KEY</code> · <code class="inl">GEMINI_API_KEY</code></td><td>Cloud AI briefs and report enrichment (<a href="07-ai-cloud-models-and-prices.html">page 07</a>).</td></tr>
+        <tr><td><b>Jira</b> (required)</td><td><code class="inl">JIRA_PERSONAL_TOKEN</code>, optional <code class="inl">JIRA_URL</code></td><td>Every ticket on the board, drag to move, Shipped, Raised by me, PR reports.</td></tr>
+        <tr><td>Atlassian Cloud</td><td><code class="inl">ATLASSIAN_TOKEN</code>, <code class="inl">ATLASSIAN_EMAIL</code>, optional <code class="inl">ATLASSIAN_SITE_URL</code></td><td>With the token, the e-mail and your <code class="inl">*.atlassian.net</code> site, the board reads and moves tickets on Jira Cloud (the Jira token is then not used). The token alone also serves Bitbucket when no Bitbucket token is saved.</td></tr>
+        <tr><td>Bitbucket</td><td><code class="inl">BITBUCKET_PAT</code>, optional <code class="inl">BITBUCKET_URL</code></td><td>Real branches, pull requests and review state; the move rules' pull-request checks.</td></tr>
+        <tr><td>Confluence</td><td><code class="inl">CONFLUENCE_PERSONAL_TOKEN</code>, optional <code class="inl">CONFLUENCE_URL</code></td><td>Linked pages, for the agent fallback only.</td></tr>
+        <tr><td>Jenkins</td><td><code class="inl">JENKINS_USER</code>, <code class="inl">JENKINS_API_TOKEN</code>, optional <code class="inl">JENKINS_ROOT_URL</code> (Projects folder) and <code class="inl">JENKINS_URL</code></td><td>Build chips, Proof → Builds, the report's CI gate.</td></tr>
+        <tr><td>Checkmarx One</td><td><code class="inl">CHECKMARX_API_KEY</code>, <code class="inl">CHECKMARX_BASE_URL</code>, optional <code class="inl">CHECKMARX_AUTH_URL</code></td><td>The vulnerability chip, Proof → Vulnerabilities, the report's security gate.</td></tr>
+        <tr><td>Dynatrace</td><td><code class="inl">DYNATRACE_PAT</code>, <code class="inl">DYNATRACE_TENANTS</code> (or <code class="inl">endpoints.dynatraceTenants</code> in your config)</td><td>What the Dynatrace links in a ticket say: Proof → Linked traces &amp; problems, the AI brief's Evidence section, the report's Issue insight.</td></tr>
+        <tr><td>Claude · Cursor · Gemini</td><td><code class="inl">ANTHROPIC_API_KEY</code> · <code class="inl">CURSOR_API_KEY</code> · <code class="inl">GEMINI_API_KEY</code></td><td>Cloud AI briefs and report write-ups (<a href="07-ai-cloud-models-and-prices.html">page 07</a>). Claude and Cursor also serve the agent fallback.</td></tr>
         <tr><td>OpenAI</td><td><code class="inl">OPENAI_API_KEY</code></td><td>The agent fallback's codex connector only.</td></tr>
-        <tr><td>GitHub</td><td><code class="inl">GITHUB_TOKEN</code> (not used yet)</td><td>Branches and PRs from GitHub, later.</td></tr>
+        <tr><td>GitHub</td><td><code class="inl">GITHUB_TOKEN</code> (not used yet)</td><td>Branches and pull requests from GitHub, later.</td></tr>
       </table>
 
       <h2 id="jenkins">3 · Connect Jenkins</h2>
       <div class="step">
         <div class="step-h"><span class="num">1</span><h3>Save your Jenkins user and API token</h3></div>
-        <p>In Jenkins: your name → <b>Configure</b> → <b>API Token</b> → <b>Add new token</b>. In the board's key dialog,
-          open <b>Jenkins</b> and save your user name and the token.</p>
+        <p>In Jenkins: your name → <b>Configure</b> → <b>API Token</b> → <b>Add new token</b>. In the key dialog, open
+          <b>Jenkins</b> and save your user name and the token.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">2</span><h3>Point the board at your projects folder</h3></div>
-        <p>In the same <b>Jenkins</b> row, fill <b>Projects folder</b> with the Jenkins folder that holds your projects
-          (a placeholder: <code class="inl">https://jenkins.example.com/job/portfolios/</code>) and press <b>Test</b> — it should say
-          <i>Root readable · N folders</i>. The board then finds, for each repository of your tickets, its application folder and its
-          build and deploy pipelines in every environment, and reads the latest build of the ticket's branch from each. A deploy job
-          that takes the branch as a build parameter is understood too. Nothing is listed by hand, and the folder stays in
-          <code class="inl">setup/.env</code> on your machine (it is never part of the repository).</p>
+        <p>In the same row, fill <b>Projects folder</b> with the Jenkins folder that holds your projects (for example
+          <code class="inl">https://jenkins.example.com/job/portfolios/</code>) and press <b>Test connection</b>. It should say
+          <i>Root readable · N folders</i>.</p>
+        <p>The board then finds, for each repository of your tickets, its application folder and its build and deploy pipelines in
+          every environment, and reads the latest build of the ticket's branch from each. A deploy job that takes the branch as a
+          build parameter works too. You list nothing by hand, and the folder stays in <code class="inl">setup/.env</code> on your
+          machine, never in the repository.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">3</span><h3>Check what it found</h3></div>
-        <p>In the repository folder run (the repository name as Bitbucket spells it):</p>
+        <p>In the repository folder, run this with the repository name as Bitbucket spells it:</p>
         <pre><button class="copy">Copy</button>python3 jira-intern/jenkins.py discover payments-service</pre>
-        <p class="small">It reads Jenkins (read-only, nothing is changed and no token is printed) and shows the application folders,
-          every pipeline as <i>multibranch</i>, <i>parameterised [BRANCH]</i> or <i>ignored</i>, the environment it chose and which word
-          decided it, and its link. Exit code 2 means the folder, user or token is missing; 1 means Jenkins could not be read.</p>
+        <p class="small">It reads Jenkins (read-only, and it prints no token) and lists the application folders, each pipeline as
+          <i>multibranch</i>, <i>parameterised [BRANCH]</i> or <i>ignored</i>, the environment it chose, the word that decided it, and
+          its link. Exit code 2: the folder, user or token is missing. Exit code 1: Jenkins could not be read.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">4</span><h3>Tune the environment names (only if needed)</h3></div>
-        <p>Environments are recognised from words in the folder and pipeline names — dev, qa, stage (also staging, uat), demo, prod —
-          and anything else is labelled with the pipeline's own name. If the printout shows a wrong or missing label, add the words in your
-          personal config (a label you write replaces its default words; you can also add new labels):</p>
+        <p>Environments are recognised from words in folder and pipeline names — dev, qa, stage (also staging, uat), demo, prod.
+          Anything else is labelled with the pipeline's own name. If the printout shows a wrong or missing label, add words in your
+          personal config. A label you write replaces its default words, and you can add new labels:</p>
         <pre><button class="copy">Copy</button>"jenkins": {
   "discovery": {
     "envPatterns": { "stage": ["stage", "staging", "uat", "qa-eu"] },
     "appFolderRegex": "^{slug}(-.*)?$"
   }
 }</pre>
-        <p class="small">Found pipelines are remembered for an hour (<code class="inl">cacheMinutes</code>), and changing these settings
-          takes effect at once. With several pipelines in one environment the card shows one chip — the failed one if any failed,
-          otherwise the deploy; the ticket's Proof section lists them all.</p>
+        <p class="small">What discovery finds is remembered for an hour (<code class="inl">cacheMinutes</code>); changing these settings
+          takes effect at once. With several pipelines in one environment the card shows one chip — a failed one if any failed,
+          otherwise the deploy. The ticket's Proof section lists them all.</p>
       </div>
       <div class="step">
-        <div class="step-h"><span class="num">5</span><h3>Or list your multibranch jobs by hand (optional)</h3></div>
-        <p>An explicit job always wins over discovery for that repository and environment. Add a <code class="inl">jenkins</code> block to
-          <code class="inl">~/.ai/config.json</code> — one job URL per
-          repository and environment. Keys are the repository slugs; the URLs below are placeholders.</p>
+        <div class="step-h"><span class="num">5</span><h3>Or list your jobs by hand (optional)</h3></div>
+        <p>A job you list always wins over discovery for that repository and environment. Add a <code class="inl">jenkins</code> block to
+          <code class="inl">~/.ai/config.json</code> with one job URL per repository and environment. The keys are repository names; the
+          URLs below are placeholders.</p>
         <pre><button class="copy">Copy</button>"jenkins": {
   "jobs": {
     "payments-service": {
@@ -152,63 +168,59 @@
     }
   }
 }</pre>
-        <p class="small">Job URLs must start with <code class="inl">https://</code> — an <code class="inl">http://</code>
-          one is skipped (your token is sent with every call), and the fetch log says so. The certificate is always checked;
-          a company certificate goes in <code class="inl">~/.ai/ca-bundle.pem</code> (<a href="09-troubleshooting-and-faq.html">page 09</a>).
-          Only as a last resort, <code class="inl">JENKINS_INSECURE_TLS=1</code> in your shell before deploying (or in
-          <code class="inl">setup/.env</code>) turns checking off for Jenkins alone — <code class="inl">JIRA_INSECURE_TLS</code>
-          does not apply to Jenkins.</p>
-        <p class="small">Repositories not listed are never asked. The board reads the latest build of each of a ticket's own
-          branches per environment: result, number, tests, failing test names, the failed stage and the deploy target.
+        <p class="small">Job URLs must start with <code class="inl">https://</code>: an <code class="inl">http://</code> job is skipped,
+          because your token travels with every call, and the fetch log says so. Without a Projects folder, repositories you do not list
+          are never asked. The board reads the latest build of each of the ticket's own branches per environment: result, number, tests,
+          failing test names, the failed stage and the deploy target.</p>
+        <p class="small">The certificate is always checked; a company CA goes in <code class="inl">~/.ai/ca-bundle.pem</code>
+          (<a href="09-troubleshooting-and-faq.html#certificates">page 09</a>). <code class="inl">JENKINS_INSECURE_TLS=1</code> switches
+          checking off for Jenkins alone, as a last resort; <code class="inl">JIRA_INSECURE_TLS</code> does not apply to Jenkins.
           Full reference: <a href="developer-doc-viewer.html?f=CONFIG.md">CONFIG.md</a> and
           <a href="developer-doc-viewer.html?f=INTEGRATIONS.md">INTEGRATIONS.md</a>.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">6</span><h3>Refresh</h3></div>
-        <p>Click <b>Refresh</b>. Builds are re-read on every refresh, even for tickets that did not change in Jira.</p>
+        <p>Press <b>Refresh board</b>. Builds are read again on every refresh, even for tickets that did not change in Jira.</p>
       </div>
 
       <h2 id="checkmarx">4 · Connect Checkmarx One</h2>
       <div class="step">
         <div class="step-h"><span class="num">1</span><h3>Save the API key and tenant URL</h3></div>
-        <p>In Checkmarx One: <b>Identity and Access Management</b> → <b>API Keys</b>. In the key dialog, open
-          <b>Checkmarx One</b> and save the key and your tenant API URL (https, for example
-          <code class="inl">https://your-tenant.cxone.cloud</code>). Add the token URL only when your sign-in host differs
-          from the API host.</p>
+        <p>In Checkmarx One: <b>Identity and Access Management</b> → <b>API Keys</b>. In the key dialog, open <b>Checkmarx One</b> and
+          save the key and your tenant API URL (https, for example <code class="inl">https://your-tenant.cxone.cloud</code>). Add the
+          token URL only when your sign-in host differs from the API host.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">2</span><h3>Which tickets are checked</h3></div>
-        <p>Only <b>vulnerability-fix tickets with a pull request</b> — ones whose title, type, labels, description or
-          acceptance criteria mention a CVE, Checkmarx, SAST / SCA, a CWE or a dependency upgrade. For each CVE, query,
-          CWE, result link or package the ticket names, the board compares the latest scan of the PR's branch with the
-          base branch's scan and says <b>Fixed</b>, <b>Open</b>, <b>Not found</b> (in neither scan — check the id) or
-          <b>Unknown</b> (no scan to compare yet). Every <b>Not found</b> says what was read, for example
-          “Read 412 results on the branch (SCA 380 · SAST 18); 398 on the base …”, so you can tell a wrong id from a
-          scan that returned nothing.</p>
+        <p>Only <b>vulnerability-fix tickets with a pull request</b>: tickets whose title, type, labels, description or acceptance
+          criteria mention a CVE, Checkmarx, SAST / SCA, a CWE or a dependency upgrade.</p>
+        <p>For each CVE, query, CWE, result link or package the ticket names, the board compares the latest scan of the pull request's
+          branch with the base branch's scan and says <b>Fixed</b>, <b>Open</b>, <b>Not found</b> (in neither scan — check the id) or
+          <b>Unknown</b> (no scan to compare yet). Every <b>Not found</b> says what was read, for example “Read 412 results on the
+          branch (SCA 380 · SAST 18); 398 on the base …”, so you can tell a wrong id from a scan that returned nothing.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">3</span><h3>See what each refresh did</h3></div>
-        <p>A refresh never skips Checkmarx silently. The run notice says what happened (“Checkmarx: 3
-          vulnerability-fix tickets looked up … — 2 with open findings”, “not configured — missing …”, “carried
-          forward — the API key was rejected”), the Checkmarx panel in the key dialog has a <b>Last fetch</b> line
-          (grey means not configured or nothing to look up — not a fault), and a vulnerability-fix ticket Checkmarx
-          could not look up shows the reason at the top of its <b>Vulnerabilities</b> group.</p>
-        <p>If the targets do not match what you expect, run this in a terminal (read-only; it prints no key or token):</p>
+        <p>A refresh never skips Checkmarx silently. The run note says what happened (“Checkmarx: 3 vulnerability-fix tickets looked
+          up … — 2 with open findings”, “Checkmarx not configured — missing …”, “… carried forward — the API key was rejected”), the
+          Checkmarx row has a <b>Last fetch</b> line, and a ticket Checkmarx could not look up shows the reason at the top of its
+          <b>Vulnerabilities</b> group.</p>
+        <p>If the targets are not what you expect, run this in a terminal (read-only; it prints no key or token):</p>
         <pre><button class="copy">Copy</button>python3 jira-intern/checkmarx.py diagnose PROJ-123
 python3 jira-intern/checkmarx.py diagnose my-repo --branch bugfix/PROJ-123_fix --base release/2.1 --target CVE-2024-12345</pre>
-        <p>It lists the project and scans considered, how many results each scan returned (by SCA / SAST, severity and
-          status), the field names of the rows, a cross-check against Checkmarx's own scan summary, and for every target
-          what matched or why not.</p>
+        <p class="small">It lists the project and scans considered, how many results each scan returned (by SCA / SAST, severity and
+          status), the field names of the rows, a cross-check against Checkmarx's own scan summary, and for every target what matched
+          or why not.</p>
       </div>
 
       <h2 id="dynatrace">5 · Connect Dynatrace</h2>
-      <p>Optional. QA and support tickets are full of Dynatrace links — the trace of the failing request, the Davis problem,
-        the service, a log search. With Dynatrace connected, the refresh reads <b>those links and nothing else</b> (it never
-        searches your tenant on its own and never writes to it) and keeps a few short facts per link.</p>
+      <p>Optional. QA and support tickets often link to Dynatrace — the trace of a failing request, a Davis problem, a service, a log
+        search. With Dynatrace connected, a refresh reads <b>those links and nothing else</b>. It never searches your tenant on its own,
+        never writes to it, and keeps a few short facts per link.</p>
       <div class="step">
         <div class="step-h"><span class="num">1</span><h3>Create a platform token</h3></div>
-        <p>In Dynatrace: <b>Account Management</b> → <b>Identity &amp; access</b> → <b>Platform tokens</b> → create a token with
-          exactly these read scopes — and nothing else:</p>
+        <p>In Dynatrace: <b>Account Management</b> → <b>Identity &amp; access</b> → <b>Platform tokens</b>. Create a token with exactly
+          these read scopes and nothing else:</p>
         <ul>
           <li><code class="inl">storage:spans:read</code> — the spans of a trace, and request counts of a service</li>
           <li><code class="inl">storage:events:read</code> — Davis problems</li>
@@ -220,91 +232,93 @@ python3 jira-intern/checkmarx.py diagnose my-repo --branch bugfix/PROJ-123_fix -
       </div>
       <div class="step">
         <div class="step-h"><span class="num">2</span><h3>List the tenants the board may read</h3></div>
-        <p>In the same row fill <b>Tenants</b> with <code class="inl">name=tenant id</code> pairs, comma separated, <b>no spaces</b>
-          (placeholders): <code class="inl">prod=abc12345,uat=def67890</code>. The tenant id is the first part of your Dynatrace address —
-          <code class="inl">https://abc12345.live.dynatrace.com/…</code> or <code class="inl">https://abc12345.apps.dynatrace.com/…</code> →
-          <code class="inl">abc12345</code> — letters, digits and <code class="inl">-</code> only, no dots or slashes. <b>Only links to these tenants
-          are ever read.</b> A link to any other tenant is listed in the drawer as <i>Tenant not listed</i> and never fetched; a Dynatrace
-          Managed link (a host that is not <code class="inl">*.dynatrace.com</code>) is not recognised at all. (You can instead set <code class="inl">endpoints.dynatraceTenants</code> in your personal
-          config; the dialog's value wins. Real tenant ids never go in the repository.)</p>
+        <p>In the same row, fill <b>Tenants</b> with <code class="inl">name=tenant id</code> pairs, comma separated, <b>no spaces</b>:
+          <code class="inl">prod=abc12345,uat=def67890</code> (placeholders). The tenant id is the first part of your Dynatrace address —
+          <code class="inl">https://abc12345.live.dynatrace.com/…</code> or <code class="inl">https://abc12345.apps.dynatrace.com/…</code>
+          → <code class="inl">abc12345</code>: letters, digits and <code class="inl">-</code> only.</p>
+        <p><b>Only links to these tenants are ever read.</b> A link to any other tenant shows in the drawer as <i>Tenant not listed</i>
+          and is never fetched. A Dynatrace Managed link (a host that is not <code class="inl">*.dynatrace.com</code>) is not
+          recognised at all. You can set <code class="inl">endpoints.dynatraceTenants</code> in your personal config instead; the
+          dialog's value wins. Real tenant ids never go in the repository.</p>
       </div>
       <div class="step">
-        <div class="step-h"><span class="num">3</span><h3>Press Test</h3></div>
-        <p><b>Test</b> sends one tiny read-only question to every listed tenant and answers <b>✓ Connected · 2 tenants</b>, or says which
-          tenant failed: <i>token rejected</i>, <i>token accepted but lacks a scope (storage:events:read)</i>, or <i>not found — check the
-          tenant id</i>. The tenants may also come from the config, in which case the token alone is enough to test.</p>
+        <div class="step-h"><span class="num">3</span><h3>Press Test connection</h3></div>
+        <p>It sends one small read-only query to every listed tenant and answers <b>✓ Connected · 2 tenants</b>, or names the tenant
+          that failed: <i>token rejected</i>, <i>token accepted but lacks a scope (storage:events:read)</i>, or <i>not found — check the
+          tenant id</i>. When the tenants come from your config, the token alone is enough to test.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">4</span><h3>What it reads</h3></div>
-        <p>For each Dynatrace link in a ticket's description, comments and links (at most five per ticket), within the link's own
-          time window (padded by five minutes, at most two hours) and with size limits on every query:</p>
+        <p>Each Dynatrace link in a ticket's description, comments and links (at most five per ticket), within the link's own time
+          window (padded by five minutes, at most two hours):</p>
         <ul>
-          <li>a <b>trace</b> link — that trace's spans: how many, which services, where the failure originates, the error messages, the
+          <li>a <b>trace</b> link — that trace's spans: how many, which services, where the failure starts, the error messages, the
             slowest span, and the Davis problem that overlaps it;</li>
           <li>a <b>problem</b> link — that Davis problem: status, category, duration, root cause;</li>
-          <li>a <b>service</b> link — problems that name the service and how many of its root requests failed;</li>
+          <li>a <b>service</b> link — problems that name the service, and how many of its root requests failed;</li>
           <li>a <b>logs</b> link — the most frequent ERROR lines of the trace or service in that window.</li>
         </ul>
-        <p class="small">A trace or logs link that carries no absolute time window is not read (it would scan too much); the drawer says so.
-          Everything kept from Dynatrace is scrubbed of tokens, passwords, e-mail addresses and IP addresses first. Answers are reused for a
-          day (an hour while a problem is still active, or when nothing was found), so most refreshes do not ask again. At most 200 calls are
-          made per refresh.</p>
+        <p class="small">A trace or logs link with no absolute time window is not read (it would scan too much); the drawer says so.
+          Everything kept is first scrubbed of tokens, passwords, e-mail addresses and IP addresses. An answer is reused for a day
+          (an hour while a problem is still open, six hours when nothing was found), so most refreshes do not ask again. A refresh
+          makes at most 200 calls.</p>
       </div>
       <div class="step">
-        <div class="step-h"><span class="num">5</span><h3>See exactly what the board makes of a link</h3></div>
-        <p>In the repository folder run (read-only; it prints no token; quote the link):</p>
+        <div class="step-h"><span class="num">5</span><h3>See what the board makes of a link</h3></div>
+        <p>In the repository folder (read-only; it prints no token; quote the link):</p>
         <pre><button class="copy">Copy</button>python3 jira-intern/dynatrace.py inspect "https://abc12345.live.dynatrace.com/#trace;gtf=2026-02-26T13:45:00+05:30 to 2026-02-26T14:00:00+05:30;traceId=0123456789abcdef0123456789abcdef"
 python3 jira-intern/dynatrace.py inspect QA-7 --no-read</pre>
-        <p class="small">It prints the tenant the link maps to, the ids and time window it understood, the exact queries it would send and — unless
-          you add <code class="inl">--no-read</code> — what they return, as findings. A ticket key reads every link of that ticket as stored on
-          the board. Exit code 2 means Dynatrace is not configured, the link is not a Dynatrace link or the ticket is unknown; 1 means Dynatrace
-          could not be read. Behind a company certificate put it in <code class="inl">~/.ai/ca-bundle.pem</code>
-          (<a href="09-troubleshooting-and-faq.html">page 09</a>); <code class="inl">DYNATRACE_INSECURE_TLS=1</code> is the separate last resort
-          (<code class="inl">JIRA_INSECURE_TLS</code> does not apply to Dynatrace). Full reference:
+        <p class="small">It prints the tenant the link maps to, the ids and time window it understood, the exact queries it would send
+          and — unless you add <code class="inl">--no-read</code> — what they return. Given a ticket key, it reads every link of that
+          ticket as stored on the board. Exit code 2: Dynatrace is not configured, the link is not a Dynatrace link, or the ticket is
+          unknown. Exit code 1: Dynatrace could not be read.</p>
+        <p class="small">A company CA goes in <code class="inl">~/.ai/ca-bundle.pem</code>
+          (<a href="09-troubleshooting-and-faq.html#certificates">page 09</a>); <code class="inl">DYNATRACE_INSECURE_TLS=1</code> is the
+          separate last resort (<code class="inl">JIRA_INSECURE_TLS</code> does not apply to Dynatrace). Full reference:
           <a href="developer-doc-viewer.html?f=INTEGRATIONS.md">INTEGRATIONS.md</a> and
           <a href="developer-doc-viewer.html?f=SECURITY.md">SECURITY.md</a>.</p>
       </div>
       <div class="step">
         <div class="step-h"><span class="num">6</span><h3>See what each refresh did</h3></div>
-        <p>Like Checkmarx, Dynatrace is never skipped silently: the run notice says what happened (“Dynatrace: 3 tickets with Dynatrace links
-          looked up (5 links: 4 read · 1 empty) — 2 with failed requests or problems”, “not configured — missing …”, “carried forward — the
-          token was rejected”), the Dynatrace panel has a <b>Last fetch</b> line (grey means not configured or nothing to look up), and a ticket
-          whose links could not be answered shows the reason at the top of its <b>Linked traces &amp; problems</b> group. A link that could not be
-          re-read keeps its earlier answer, marked <i>stale</i> with when it was last read.</p>
+        <p>Like Checkmarx, Dynatrace is never skipped silently. The run note says what happened (“Dynatrace: 3 tickets with Dynatrace
+          links looked up (5 links: 4 read · 1 empty) — 2 with failed requests or problems”, “Dynatrace not configured — missing …”,
+          “… carried forward — …”), the Dynatrace row has a <b>Last fetch</b> line, and a ticket whose links could not be answered shows
+          the reason at the top of its <b>Linked traces &amp; problems</b> group. A link that could not be read again keeps its earlier
+          answer, marked <i>stale</i> with the time it was last read.</p>
       </div>
 
       <h2 id="what-shows-where">6 · What shows where</h2>
       <table>
         <tr><th>Place</th><th>Jenkins</th><th>Checkmarx One</th><th>Dynatrace</th></tr>
         <tr><td>Card</td><td>One chip per environment, coloured by result</td><td>A shield chip: how many named targets are fixed</td><td>—</td></tr>
-        <tr><td>Ticket drawer → Proof</td><td><b>Builds</b>: result, environment, pipeline (build / deploy), build link, tests, failed stage — and, for a failed build of a ticket about a failing build or pipeline, a collapsed <b>Console (last lines)</b> box with secrets scrubbed</td><td><b>Vulnerabilities</b>: both scans, then each target with status, severity, location</td><td><b>Linked traces &amp; problems</b>: one row per link — status (Read · Nothing found · Unreachable · Token rejected · Tenant not listed), kind, tenant, time window, findings, <i>Open in Dynatrace</i></td></tr>
-        <tr><td>AI brief (top of the drawer)</td><td colspan="3">A final <b>Evidence from linked systems</b> section — a bullet per source that has evidence (Dynatrace, Checkmarx, Jenkins) with its numbers and names, then <i>What this means</i>. Only what those systems said; the brief is rewritten when the evidence changes.</td></tr>
-        <tr><td>PR readiness report</td><td>Gate "CI green"; the deciding console lines in the evidence chain</td><td>Gate "Security scan (Checkmarx) clean" and evidence rows</td><td>An <b>Issue insight</b> callout after the decision (plain words on what the issue was, also with AI off), evidence rows and Sources links</td></tr>
+        <tr><td>Ticket drawer → Proof</td><td><b>Builds</b>: result, environment, pipeline (build / deploy), build link, tests, failed stage. For a failed build of a ticket about a failing build or pipeline, a collapsed <b>Console (last lines)</b> box with secrets scrubbed.</td><td><b>Vulnerabilities</b>: both scans, then each target with status, severity and location</td><td><b>Linked traces &amp; problems</b>: one row per link — status (Read · Nothing found · Unreachable · Token rejected · Tenant not listed), kind, tenant, time window, findings, <i>Open in Dynatrace</i></td></tr>
+        <tr><td>AI brief (top of the drawer)</td><td colspan="3">A final <b>Evidence from linked systems</b> section: one bullet per source that has evidence (Dynatrace, Checkmarx, Jenkins) with its numbers and names, then <i>What this means</i>. It holds only what those systems said, and the brief is rewritten when the evidence changes.</td></tr>
+        <tr><td>PR readiness report</td><td>The “CI green” gate; the deciding console lines in the evidence chain</td><td>The “Security scan (Checkmarx) clean” gate and evidence rows</td><td>An <b>Issue insight</b> callout after the decision (plain words on what the issue was, also with AI off), evidence rows and Sources links</td></tr>
       </table>
-      <p class="small">Nothing appears for a ticket with no data — the board hides an empty group rather than showing a blank one.
-        The report gates work at every AI level, None included.</p>
+      <p class="small">A ticket with no data shows nothing — an empty group is hidden, not shown blank. The report gates work with AI on or
+        off.</p>
 
       <h2 id="keys-troubleshooting">7 · Troubleshooting</h2>
-      <p>Start with the <b>Test</b> button in the service's row: it tells you straight away whether the saved key and URL work.</p>
+      <p>Start with <b>Test connection</b> in the service's row: it tells you at once whether the saved key and URL work.</p>
       <table>
         <tr><th>Symptom</th><th>Fix</th></tr>
-        <tr><td>Test says <b>Key rejected (401)</b></td><td>The host answered but refused the key: it was mistyped, has expired or was revoked. Create a new one and Save it. Atlassian Cloud also needs the account e-mail.</td></tr>
-        <tr><td>Test says <b>Access denied (403)</b></td><td>The key is valid but lacks permission for that read — give the token read access (Bitbucket: project read; Jenkins: Overall/Read and Job/Read).</td></tr>
-        <tr><td>Test says <b>Can't reach host</b></td><td>The board's server cannot reach that address: VPN off, a typo in the base URL, or (in Docker) no route from the container. Hover the result to see the host and the error.</td></tr>
-        <tr><td>Test says <b>Certificate not trusted</b></td><td>The host uses a company certificate. Put the company root CA in <code class="inl">~/.ai/ca-bundle.pem</code> (or point <code class="inl">JIRA_CA_BUNDLE</code> at it) — see <a href="09-troubleshooting-and-faq.html">page 09</a>.</td></tr>
-        <tr><td>Test says <b>Not found (404)</b> or <b>Redirected to …</b></td><td>The base URL points at the wrong place, or at a sign-in page. Use the API host itself (for Jira, the address you see before <code class="inl">/browse/</code>).</td></tr>
-        <tr><td>Test says <b>Not configured</b></td><td>It names what is missing — a key, the base URL (the dialog or <code class="inl">endpoints.*</code> in your config), a Jenkins projects folder, or a job URL in <code class="inl">jenkins.jobs</code>.</td></tr>
-        <tr><td>No build chips</td><td>Are both Jenkins keys saved and the Projects folder set (run <code class="inl">python3 jira-intern/jenkins.py discover &lt;repo&gt;</code> to see what is found) or the repository listed in <code class="inl">jenkins.jobs</code> with an <b>https</b> job URL (http ones are skipped)? Is the branch name in the ticket's PR or branch list? A branch with no build simply shows nothing.</td></tr>
-        <tr><td>"Jenkins unreachable — builds carried forward"</td><td>The container can't reach Jenkins or the token was refused (401/403). Check VPN / DNS, the token, and a company certificate in <code class="inl">~/.ai/ca-bundle.pem</code> (<a href="09-troubleshooting-and-faq.html">page 09</a>). The last known builds stay on the cards, marked <b>stale</b> in their tooltip, and the report's CI gate says <b>Not verified</b> until Jenkins is read again.</td></tr>
-        <tr><td>"Checkmarx: … carried forward — …" (unreachable, key rejected or call budget used up)</td><td>Check the API key, that the base URL is https, and the token URL if your sign-in host is separate. Previous results stay, and each affected ticket says why at the top of its Vulnerabilities group.</td></tr>
-        <tr><td>"Checkmarx not configured — add the URL and key in API keys"</td><td>Save <code class="inl">CHECKMARX_BASE_URL</code> and <code class="inl">CHECKMARX_API_KEY</code> in the key dialog (the run notice names whichever is missing), then Refresh. It stays grey, not red, until you do.</td></tr>
-        <tr><td>Every target says Not found</td><td>Run <code class="inl">python3 jira-intern/checkmarx.py diagnose &lt;KEY&gt;</code>. The usual causes: the scans returned no results of that kind (the “Read N results” line says how many), the ticket names ids that are not in this repository, a package already at the target version in the base scan (the detail says “already at …”), or — for a merged pull request — the base scan was taken after the merge (the board then uses the last base scan from before it).</td></tr>
-        <tr><td>Every target says Unknown</td><td>The PR's branch has no completed scan yet (or none that ran SCA for CVEs / packages, SAST for queries), the base branch has none, the branch was last scanned before the base (rescan it), the ticket names a per-scan result id instead of a similarity id, or no Checkmarx project is named exactly like the repository.</td></tr>
-        <tr><td>"Dynatrace: … carried forward — …" (unreachable, token rejected or call budget used up)</td><td>Check the platform token and that the container can reach <code class="inl">&lt;tenant id&gt;.apps.dynatrace.com</code> (VPN, DNS, a company certificate in <code class="inl">~/.ai/ca-bundle.pem</code>). Previous answers stay, marked <i>stale</i>, and each affected ticket says why at the top of its Linked traces &amp; problems group. A rejected token is the one red state: create a new platform token and Save it.</td></tr>
-        <tr><td>"Dynatrace not configured — add DYNATRACE_PAT and DYNATRACE_TENANTS in API keys"</td><td>Save the platform token and at least one tenant (the run notice names whichever is missing). It stays grey, not red, until you do.</td></tr>
-        <tr><td>A link says <b>Tenant not listed</b></td><td>The link's tenant id is not in <b>Tenants</b>, so it was never contacted. Add it (<code class="inl">name=tenant id</code>) if you want it read. (Dynatrace Managed links, <code class="inl">/e/…/</code>, are not supported.)</td></tr>
-        <tr><td>A link says <b>Nothing found</b>, or is not read</td><td>Run <code class="inl">python3 jira-intern/dynatrace.py inspect "&lt;link&gt;"</code>. Usual causes: the trace is older than the tenant keeps it or belongs to another tenant, the link has no absolute time window (a trace or logs link without one is not read), the tenant refused a query (a missing scope shows as <i>Access denied</i> in Test), or logs are not ingested.</td></tr>
-        <tr><td>A key row stays grey after Save</td><td>A required key of that service is still empty, or saving failed — see "could not write setup/.env" on <a href="09-troubleshooting-and-faq.html">page 09</a>.</td></tr>
+        <tr><td>Test says <b>Key rejected (401)</b></td><td>The host refused the key: mistyped, expired or revoked. Create a new one and save it. Atlassian Cloud also needs the account e-mail of the token's owner.</td></tr>
+        <tr><td>Test says <b>Access denied (403)</b></td><td>The key is valid but may not read this. Give it read access (Bitbucket: project read; Jenkins: Overall/Read and Job/Read).</td></tr>
+        <tr><td>Test says <b>Can't reach host</b></td><td>The board's server cannot reach that address: VPN off, a typo in the URL, or no route from the container. Hover the result for the host and the error.</td></tr>
+        <tr><td>Test says <b>Certificate not trusted</b></td><td>The host uses a company certificate. Put the company root CA in <code class="inl">~/.ai/ca-bundle.pem</code> (<a href="09-troubleshooting-and-faq.html#certificates">page 09</a>).</td></tr>
+        <tr><td>Test says <b>Not found — check the URL</b> or <b>Redirected to …</b></td><td>The URL points at the wrong place, or at a sign-in page. Use the API host itself — for Jira, the address before <code class="inl">/browse/</code>.</td></tr>
+        <tr><td>Test says <b>Not configured:</b> …</td><td>It names what is missing: a key, a URL (the dialog, or <code class="inl">endpoints.*</code> in your config), a Jenkins Projects folder, or a job in <code class="inl">jenkins.jobs</code>.</td></tr>
+        <tr><td>A service stays <b>Not set</b> after Save</td><td>A required field of that service is still empty, or the save failed — the row shows the error. “could not write setup/.env”: see <a href="09-troubleshooting-and-faq.html#trouble">page 09</a>.</td></tr>
+        <tr><td>No build chips</td><td>Are both Jenkins keys saved, and either the Projects folder set (<code class="inl">python3 jira-intern/jenkins.py discover &lt;repo&gt;</code> shows what is found) or the repository listed in <code class="inl">jenkins.jobs</code> with an <b>https</b> URL? Is the branch in the ticket's pull request or branch list? A branch with no build shows nothing.</td></tr>
+        <tr><td>“Jenkins unreachable — builds carried forward”</td><td>The container cannot reach Jenkins, or the token was refused. Check the VPN, DNS, the token and a company certificate. The last known builds stay on the cards, marked <b>stale</b> in their tooltip, and the report's CI gate says <b>Not verified</b> until Jenkins is read again.</td></tr>
+        <tr><td>“Checkmarx: … carried forward — …” (unreachable, key rejected, or the call budget used up)</td><td>Check the API key, that the base URL is https, and the token URL if your sign-in host is separate. Earlier results stay, and each affected ticket says why at the top of its Vulnerabilities group.</td></tr>
+        <tr><td>“Checkmarx not configured — …”</td><td>Save <code class="inl">CHECKMARX_BASE_URL</code> and <code class="inl">CHECKMARX_API_KEY</code> (the note names whichever is missing), then refresh. It stays grey, not red, until you do.</td></tr>
+        <tr><td>Every target says <b>Not found</b></td><td>Run <code class="inl">python3 jira-intern/checkmarx.py diagnose &lt;KEY&gt;</code>. Usual causes: the scans returned no results of that kind (the “Read N results” line says how many), the ticket names ids that are not in this repository, or the fix is already in the base scan (for a package, the detail says “already at …”).</td></tr>
+        <tr><td>Every target says <b>Unknown</b></td><td>The branch has no completed scan yet (or none that ran SCA for CVEs and packages, or SAST for queries), the base branch has none, the branch was last scanned before the base (scan it again), the ticket names a per-scan result id instead of a similarity id, no Checkmarx project is named exactly like the repository, or — for a merged pull request — there is no base scan from before the merge.</td></tr>
+        <tr><td>“Dynatrace: … carried forward — …” (unreachable, token rejected, or the call budget used up)</td><td>Check the platform token and that the container can reach <code class="inl">&lt;tenant id&gt;.apps.dynatrace.com</code> (VPN, DNS, a company certificate). Earlier answers stay, marked <i>stale</i>, and each affected ticket says why at the top of its Linked traces &amp; problems group. A rejected token is the one red state: create a new platform token and save it.</td></tr>
+        <tr><td>“Dynatrace not configured — …”</td><td>Save the platform token and at least one tenant (the note names whichever is missing). It stays grey, not red, until you do.</td></tr>
+        <tr><td>A link says <b>Tenant not listed</b></td><td>Its tenant id is not in <b>Tenants</b>, so it was never contacted. Add it (<code class="inl">name=tenant id</code>) if you want it read. Dynatrace Managed links (<code class="inl">/e/…/</code>) are not supported.</td></tr>
+        <tr><td>A link says <b>Nothing found</b>, or is not read</td><td>Run <code class="inl">python3 jira-intern/dynatrace.py inspect "&lt;link&gt;"</code>. Usual causes: the trace is older than the tenant keeps data or belongs to another tenant, the link has no absolute time window (a trace or logs link without one is not read), the tenant refused a query (a missing scope shows as <b>Access denied</b> in Test), or logs are not collected.</td></tr>
       </table>
 
       <nav class="pager" aria-label="Previous and next page">
