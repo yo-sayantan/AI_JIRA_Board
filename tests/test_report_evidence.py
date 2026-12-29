@@ -322,6 +322,25 @@ class WorkerUsesTheSameEvidence(unittest.TestCase):
         self.assertEqual(written["QA-5"]["aiSummaryEvidence"], "")
         self.assertNotIn("Evidence from linked systems", written["QA-5"]["aiSummary"])
 
+    def test_the_briefs_next_step_is_stored_for_the_card(self):
+        raw = "<p>Plain.</p><ul><li><b>Pull request:</b> #41, 1/2 approvals.</li><li><b>Next step:</b> Ask a second reviewer on #41.</li></ul>"
+        written, infer = self._run_summarize(raw, ticket(lastUpdate="2026-10-01T00:00:00Z"))
+        self.assertEqual(written["QA-5"]["aiNextStep"], "Ask a second reviewer on #41")
+        self.assertIn("<li><b>Next step:</b>", infer.call_args[0][1])  # asked for in the system prompt
+        written, _ = self._run_summarize("<p>No step.</p>", ticket(lastUpdate="2026-10-01T00:00:00Z"))
+        self.assertEqual(written["QA-5"]["aiNextStep"], "")
+
+    def test_write_briefs_stamps_the_next_step_and_drops_a_stale_one(self):
+        data = {"tickets": [{"key": "QA-5", "lastUpdate": "u1", "aiNextStep": "old step"}, {"key": "QA-6", "lastUpdate": "u2", "aiNextStep": "keep"}], "raised": []}
+        out = {}
+        with mock.patch.object(worker, "data_writers_busy", return_value=False), \
+                mock.patch.object(worker.Path, "read_text", return_value=__import__("json").dumps(data)), \
+                mock.patch("datafile.write_outputs", side_effect=lambda d: out.update(d)):
+            worker.write_briefs({"QA-5": {"aiSummary": "<p>x</p>", "aiSummaryAt": "t", "lastUpdate": "u1", "aiSummaryEvidence": "", "aiNextStep": ""}})
+        rows = {t["key"]: t for t in out["tickets"]}
+        self.assertNotIn("aiNextStep", rows["QA-5"])  # a fresh brief without a step: the card reads the brief
+        self.assertEqual(rows["QA-6"]["aiNextStep"], "keep")  # untouched tickets keep theirs
+
     def test_a_current_brief_is_kept_until_the_evidence_changes(self):
         t = ticket(dynatrace=DT, lastUpdate="2026-10-01T00:00:00Z")
         fp = evidence.fingerprint(evidence.build(t))

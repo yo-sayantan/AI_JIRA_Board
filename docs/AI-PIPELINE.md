@@ -84,8 +84,10 @@ Lifecycle:
    (title, state, reviewers, newest commits, last review comments) plus changed files.
    The system prompt is **stage-aware** (`brief.STAGE`): To Do → the ask, acceptance, dependencies;
    In Progress → built so far, remaining, blockers; In Review → PR state, approvals vs required, where
-   to look; QA → what to verify, merge state; Blocked/On hold → why and what unblocks. A new ticket
-   with little data stays 60–110 words; a WIP / review / QA ticket with code runs 150–300.
+   to look; Ready for QA / QA In Progress → what to verify, merge state, the build it is on; Next Sprint → is it ready to
+   start; Blocked/On hold → why and what unblocks. A new ticket with little data stays 60–110 words; a WIP / review / QA
+   ticket with code runs 150–300. The **last bullet is always `Next step:`** — one concrete action (≤ 20 words, naming the
+   PR #, ticket key or build: "Ask a second reviewer on #412"), never "monitor" or "follow up".
 5. Output is cleaned by `_clean_brief` (fences, `{"html": …}` wrappers, plain text → `<p>`) and then
    checked by `brief.scrub`: a ticket key in none of the packs is removed with its link, and "epic" is
    dropped in front of any key that is not the ticket's Epic Link — a parent ticket is never an epic. A link in the
@@ -94,12 +96,16 @@ Lifecycle:
    `brief.enforce_evidence` then makes the Evidence section trustworthy (below).
 6. **Cap: 8 briefs per pass** — a full board fills in over a few scheduled passes.
 7. `write_briefs` merges into the CURRENT data.json (not the stale start-of-job copy), only where
-   `lastUpdate` still matches, stamping both the `tickets[]` and `raised[]` copies of a key.
+   `lastUpdate` still matches, stamping both the `tickets[]` and `raised[]` copies of a key — with **`aiNextStep`**, the
+   brief's `Next step` bullet as one plain line (`brief.next_step`, ≤ 180 characters; removed when the new brief has none).
 
 Frontend: rendered via `SafeHtml` (sanitising), with `unwrapBrief` (`src/lib/format.ts`) as a
 second healing layer so even a bad stored brief never displays as raw JSON. Hidden entirely when
 Preferences → AI briefs is off. The daily fetch and the raised fetch both **carry briefs forward**
-so a refresh never wipes them (`carry_ai_fields`, `fetch_raised`'s prior-map).
+so a refresh never wipes them (`carry_ai_fields`, `fetch_raised`'s prior-map) — `aiNextStep` included. The board shows the
+next step under each card's title (`TicketCard.tsx::NextStepLine`, Preferences → **Next step on cards**, needs AI on):
+`format.ts::nextStepOf` reads `aiNextStep`, else the `Next step` bullet of an older brief, so existing briefs show it
+without being regenerated.
 
 ### Evidence from linked systems (briefs) and the Issue insight (reports)
 
@@ -229,10 +235,22 @@ polls that fast). Host-vs-container choice decides where the weights land (`~/.o
 the `jira-ai-models` volume). GGUF files you downloaded by hand become visible only after
 `ollama create <tag>` with the catalog's exact tag — the guide documents both paths.
 
+## The house guide (`ai-intern/prompts/house-guide.md`)
+
+Every AI task — briefs, PR-report enrichment and the Daily kit — gets the house guide **before** its own instructions
+(`worker.py::with_guide`): who reads the output; the lanes and what each means; the gates the board enforces (In Review
+needs a PR, Done needs no open PR + a PR + a QA ticket, the QA lane, ready-to-merge at the required approvals); the code
+facts (per-repo PR numbers, sub-tasks never get the parent's code, a parent is never an epic); what Jenkins, Checkmarx and
+Dynatrace evidence means; how to write (exact numbers, nothing invented, a real next step); and the untrusted-data rule.
+`{requiredApprovals}` and `{prOptionalTypes}` are filled from `app.requiredApprovals` and `jira-intern/move_rules.json`,
+so the guide always states the board's own settings. It is re-read when the file changes — edit it and the next job
+follows. A test checks that every lane in `move_targets.json` is in it.
+
 ## Prompts
 
 | Prompt file | Consumed by | Purpose |
 |---|---|---|
+| `ai-intern/prompts/house-guide.md` | every AI task, before its own prompt (`with_guide`) | How this board works — lanes, gates, approvals, evidence, writing rules, safety. |
 | `jira-intern/prompts/intern-prompt.md` | LLM-agent **fallback** for the daily fetch (`run-intern.sh` when the Python fast path fails) | Restates the whole data contract in prose; preservation rules for `completed[]`/`raised[]`. |
 | `jira-intern/prompts/intern-completed-prompt.md` | agent fallback for the archive | Same, for history. |
 | `jira-intern/prompts/pr-readiness-prompt.md` | `enrich-report` jobs | Evidence-chain rules, block vocabulary, release-gate logic — mirrors `src/lib/reportTypes.ts`. |

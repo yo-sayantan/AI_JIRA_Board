@@ -326,6 +326,7 @@ export default function App() {
           bottomOrder={moves.bottomOrder}
           lookup={byKey}
           readiness={features.dragMove && features.moveReadiness}
+          nextSteps={features.aiNextStep && settings.aiEnabled}
           held={features.onHold ? view.hold : undefined}
           nextSprint={features.nextSprint ? view.nextSprint : undefined}
           sections={sections}

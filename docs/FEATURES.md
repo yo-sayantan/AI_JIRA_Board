@@ -350,6 +350,12 @@ specific numbers, names and messages, then *What this means: …*. The evidence 
 section that adds a number or an id the evidence does not hold is replaced by the deterministic one, and the brief is
 rewritten when the evidence changes even though Jira's `updated` did not (`aiSummaryEvidence`). `evidence.py`,
 `ai-intern/brief.py`; [AI-PIPELINE.md](AI-PIPELINE.md).
+**Next step on cards.** Every brief ends with one concrete action (`Next step:` — "Ask a second reviewer on #412", "Raise the
+QA ticket"), stored as `aiNextStep` and shown as a quiet line with a violet arrow under the card's title (full text in its
+tooltip). Older briefs that already had a Next step bullet show it too. Preferences → **Next step on cards** turns it off;
+it needs AI on and never shows on Done cards. `brief.next_step`, `format.ts::nextStepOf`, `TicketCard.tsx::NextStepLine`.
+**The house guide.** Every AI prompt starts from `ai-intern/prompts/house-guide.md` — this board's lanes, move gates,
+approvals, evidence and writing rules, with the board's own settings filled in — so the AI writes about *this* board.
 
 ## Header
 

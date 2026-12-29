@@ -102,6 +102,10 @@ or **not verified** (a gap — shown, never hidden). A gate that does not apply 
 on a ticket that is not a vulnerability fix) reads **Not required**: grey, and left out of "gates passed X of Y".
 A ring shows the 0–100 readiness score.
 
+**Next step on every card.** Once a ticket has an AI brief, its card shows the brief's next step under the title — one
+concrete action like *Ask a second reviewer on #412* or *Raise the QA ticket* (hover for the full line). Switch it off in
+Preferences → Features → **Next step on cards**.
+
 **How reports are produced.** Two passes, so a report always exists once a PR appears:
 1. *Deterministic base* — `jira-intern/pr_report.py`, from the fetched ticket data. No AI, no network.
 2. *AI enrichment* — **JIRA-AI-Intern** (Ollama locally, or Cloud AI) merges structured JSON

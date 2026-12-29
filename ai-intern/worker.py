@@ -49,6 +49,37 @@ OLLAMA_URL = os.environ.get("OLLAMA_HOST") or "http://ollama:11434"
 HOST_OLLAMA_URL = os.environ.get("HOST_OLLAMA_URL") or "http://host.docker.internal:11434"
 CATALOG_PATH = HERE / "models.json"
 ENRICH_PROMPT = (HERE / "prompts" / "enrich.txt").read_text(encoding="utf-8")
+HOUSE_GUIDE_PATH = HERE / "prompts" / "house-guide.md"
+_GUIDE = {"key": None, "val": ""}
+
+
+def house_guide():
+    """prompts/house-guide.md — how this board works (lanes, gates, approvals, evidence, how to write) — with the board's own
+    settings filled in. Every AI task reads it before its own instructions; an edit takes effect on the next job."""
+    try:
+        stamp = HOUSE_GUIDE_PATH.stat().st_mtime
+    except OSError:
+        return ""
+    try:
+        required = int((load_config(str(INTERN)).get("app") or {}).get("requiredApprovals") or 2)
+    except Exception:
+        required = 2
+    try:
+        optional = json.loads((INTERN / "move_rules.json").read_text(encoding="utf-8")).get("prOptionalTypes") or []
+    except (OSError, ValueError):
+        optional = []
+    key = (stamp, required, tuple(optional))
+    if _GUIDE["key"] != key:
+        text = HOUSE_GUIDE_PATH.read_text(encoding="utf-8")
+        text = text.replace("{requiredApprovals}", str(required)).replace("{prOptionalTypes}", ", ".join(map(str, optional)) or "none")
+        _GUIDE.update(key=key, val=text.strip())
+    return _GUIDE["val"]
+
+
+def with_guide(system):
+    """The house guide, then the task's own instructions (which win where they are more specific)."""
+    guide = house_guide()
+    return f"{guide}\n\n---\n\n# Your task\n\n{system}" if guide else system
 STOP = threading.Event()
 # Jira keys look like ABC-123. Anything else never reaches the file system or a REST path.
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
@@ -1823,7 +1854,7 @@ def _enrich_report_locked(job, key):
         if stop_requested():
             raise Stopped()
         user, live = build_enrich_user(key, ticket, data, base, ev)
-        raw, generator = infer(job, ENRICH_PROMPT, user)
+        raw, generator = infer(job, with_guide(ENRICH_PROMPT), user)
         extra = extract_json(raw) or {}
         if not extra:
             raise RuntimeError(f"{key} model returned no enrichment JSON")
@@ -1945,7 +1976,7 @@ def summarize_active(job):
         packs = untrusted_packs(key, local, live, 14000, 12000, ev_block)
         user = f"FACTS (verified — prefer these):\n{bounded_json(trusted, 4000)}\n\n" + packs
         try:
-            raw, _gen = infer(job, brief.system_prompt(t, has_evidence=bool(ev_block)), user)
+            raw, _gen = infer(job, with_guide(brief.system_prompt(t, has_evidence=bool(ev_block))), user)
         except Exception as e:
             log(f"summary skip {t.get('key')}: {e}")
             continue
@@ -1959,7 +1990,14 @@ def summarize_active(job):
         if not re.sub(r"<[^>]*>|&nbsp;|\s", "", html):
             log(f"summary skip {key}: the model wrote nothing usable")
             continue
-        briefs[key] = {"aiSummary": brief.stamp(html), "aiSummaryAt": now_iso(), "lastUpdate": last, "aiSummaryEvidence": fp}
+        briefs[key] = {
+            "aiSummary": brief.stamp(html),
+            "aiSummaryAt": now_iso(),
+            "lastUpdate": last,
+            "aiSummaryEvidence": fp,
+            # The brief's last bullet, as one line for the card (brief.next_step) — "" when the model left it out.
+            "aiNextStep": brief.next_step(html),
+        }
         if len(briefs) >= 8:
             break
     log(f"summarize-active wrote {write_briefs(briefs)} brief(s)")
@@ -1992,6 +2030,10 @@ def write_briefs(briefs):
                     t["aiSummaryEvidence"] = b["aiSummaryEvidence"]
                 else:
                     t.pop("aiSummaryEvidence", None)
+                if b.get("aiNextStep"):
+                    t["aiNextStep"] = b["aiNextStep"]
+                else:
+                    t.pop("aiNextStep", None)  # a fresh brief without one: the card falls back to the brief itself
                 applied += 1
     if not applied:
         return 0

@@ -5,6 +5,13 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **A house guide for the AI, and a next step on every card.** `ai-intern/prompts/house-guide.md` tells every AI task how this
+  board works — lanes, move gates, required approvals, QA tickets, sub-task and epic rules, what Jenkins / Checkmarx / Dynatrace
+  evidence means, how to write and the untrusted-data rule — with the board's own settings filled in; the worker puts it
+  before every prompt and re-reads it on change. Briefs gain stage guidance for QA In Progress and Next Sprint and must end
+  with one concrete `Next step:` (≤ 20 words, naming the PR / ticket / build). The worker stores it as `aiNextStep`, every
+  writer carries it forward, and the board shows it under each card's title (Preferences → **Next step on cards**); older
+  briefs' Next step bullets show too, with no regeneration.
 - **28 cloud models, each saying what it is good for.** Every current model on Cursor's page with US data residency is offered
   (17 through Cursor), plus 6 with an Anthropic key and 5 with a Gemini key — from $0.40 to $40 per 1M output. Each entry carries
   `goodFor` / `watchOut`: one line on what it does well on this board's jobs (briefs, PR reports, test plans, stand-ups, release

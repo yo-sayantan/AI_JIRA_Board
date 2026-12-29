@@ -38,6 +38,7 @@ export const Board = memo(function Board({
   sections = ALL_SECTIONS,
   lookup,
   readiness = false,
+  nextSteps = false,
 }: {
   tickets: Ticket[]
   now: number
@@ -61,6 +62,8 @@ export const Board = memo(function Board({
   lookup?: TicketLookup
   /** Show the In Review / Done readiness dots on cards. */
   readiness?: boolean
+  /** Show each card's AI next step under its title (Preferences → Next step on cards). */
+  nextSteps?: boolean
 }) {
   const byColumn = useMemo(() => {
     const groups = new Map<ColumnKey, Ticket[]>(BOARD_COLUMNS.map((c) => [c.key, []]))
@@ -166,6 +169,7 @@ export const Board = memo(function Board({
           showQaInProgress={sections.qaInProgress}
           lookup={lookup}
           readiness={readiness}
+          nextSteps={nextSteps}
         />
       ))}
     </div>

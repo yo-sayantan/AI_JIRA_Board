@@ -91,7 +91,8 @@
           "when": "2026-09-29",
           "text": "Opened"
         }
-      ]
+      ],
+      "aiNextStep": "Confirm the cadence and channel options against Reporting RFC §4 before building"
     },
     {
       "key": "DEMO-202",
@@ -428,7 +429,8 @@
       },
       "aiSummary": "<div data-brief=\"2\"><p>The nightly export for the <b>largest tenant</b> overruns its 30-minute budget about one night in three. The ticket is <b>Blocked</b> on per-node capacity numbers from the platform team, and the fix (<code>#412</code>) has changes requested: the third retry can outlast the budget.</p><b>Code / PRs</b><ul><li><code>#412</code> — serialiser change and retry backoff. 0 approvals, 5 unresolved comments.</li></ul><p><b>Evidence from linked systems</b></p><ul><li><b>Dynatrace:</b> the linked trace has 6 failed spans out of 38, and the failure originates in <code>object-storage-gateway: PUT /exports/{id}</code> (HTTP 504 ×4 · 500 ×2, <i>SocketTimeoutException: Read timed out</i> ×4, slowest span 30.0 s). The linked Davis problem P-24100731 (response time degradation) is CLOSED.</li></ul><p><i>What this means: the timeouts sit in the storage call, not in the serialiser the PR changes — worth settling together with the capacity numbers before choosing between sharding and a longer budget.</i></p></div>",
       "aiSummaryAt": "2026-10-08T06:30:00Z",
-      "aiSummaryEvidence": "3f9a1c07b2d84e56"
+      "aiSummaryEvidence": "3f9a1c07b2d84e56",
+      "aiNextStep": "Ask the platform team for the per-node capacity numbers, then answer the changes requested on #412"
     },
     {
       "key": "DEMO-211",
@@ -870,7 +872,8 @@
           "durationMs": null,
           "deployTarget": "uat"
         }
-      ]
+      ],
+      "aiNextStep": "Resolve the three backoff comments on #430"
     },
     {
       "key": "DEMO-221",
@@ -1252,7 +1255,8 @@
           }
         ]
       },
-      "aiSummaryEvidence": "a41d7e20c9b3f658"
+      "aiSummaryEvidence": "a41d7e20c9b3f658",
+      "aiNextStep": "Merge #425 — two approvals, no open comments"
     },
     {
       "key": "DEMO-231",
@@ -1374,7 +1378,8 @@
       ],
       "aiSummary": "<div data-brief=\"2\"><p>Switches the saved-reports list to <b>keyset pagination</b> so it stops loading every report at once. The first attempt (offset paging, <code>#418</code>) was declined for skew problems; this one is in review.</p><b>Code / PRs</b><ul><li><code>#426</code> — keyset paging for the list endpoint. 1 approval, 4 of 11 comments still open.</li></ul><p><b>Evidence from linked systems</b></p><ul><li><b>Jenkins:</b> the QA build <code>#88</code> failed at <i>Integration tests</i> — 3 of 296 tests fail: <code>SavedReportPagingTest.lastPageIsPartial</code> (expected 7 rows on the last page, got 0), <code>SavedReportPagingTest.cursorSurvivesRefresh</code> (the cursor no longer matches the sort key) and <code>ApiContractTest.pageSizeCapped</code> (page size 250, cap 100).</li></ul><p><i>What this means: all three failures are in the paging code this PR adds, not in the environment — fix them before asking for another review.</i></p></div>",
       "aiSummaryAt": "2026-10-08T06:30:00Z",
-      "aiSummaryEvidence": "7c2e95b0d18a43f6"
+      "aiSummaryEvidence": "7c2e95b0d18a43f6",
+      "aiNextStep": "Close the 4 open comments on #426 and get a second approval"
     },
     {
       "key": "DEMO-232",
@@ -2067,7 +2072,8 @@
             "detail": "Fixed — Insecure_Direct_Object_References gone on feature/DEMO-243_report_permissions (scan 2026-10-05) · was MEDIUM on main (scan 2026-10-04)."
           }
         ]
-      }
+      },
+      "aiNextStep": "Test the cross-tenant 404 case with QA"
     },
     {
       "key": "DEMO-244",
@@ -3611,7 +3617,8 @@
           "when": "2026-09-26",
           "text": "Opened"
         }
-      ]
+      ],
+      "aiNextStep": "Resolve the two comments on #428 and raise the parent DEMO-223's QA ticket"
     }
   ],
   "completed": [

@@ -253,7 +253,7 @@ function internTone(ai: AiInternStatus | null | undefined): string {
  */
 const SECTION_KEYS: FeatureKey[] = ['blocked', 'onHold', 'qaInProgress', 'nextSprint', 'completedArchive', 'raisedTickets']
 /** Everything else is behaviour — a real on/off switch, in this order. */
-const FEATURE_ORDER: FeatureKey[] = ['dragMove', 'moveReadiness', 'demoMode', 'prReports', 'aiBriefs', 'shortcuts', 'reloadActive', 'autoRefresh', 'animations']
+const FEATURE_ORDER: FeatureKey[] = ['dragMove', 'moveReadiness', 'demoMode', 'prReports', 'aiBriefs', 'aiNextStep', 'shortcuts', 'reloadActive', 'autoRefresh', 'animations']
 /**
  * The AI-Ollama container is a Feature like the others, but it is a SERVER setting
  * (`ollamaEnabled`) rather than a `features` flag, because the server starts and stops the
@@ -740,6 +740,7 @@ const FEATURE_STYLE: Record<FeatureKey, { color: string; icon: (c: string) => Re
   shortcuts: { color: '#14b8a6', icon: (c) => <SearchIcon size={13} color={lift(c)} /> },
   autoRefresh: { color: '#10b981', icon: (c) => <RefreshIcon size={13} color={lift(c)} /> },
   aiBriefs: { color: '#a855f7', icon: (c) => <SparkleIcon size={13} color={lift(c)} /> },
+  aiNextStep: { color: '#7c3aed', icon: (c) => <MoveIcon size={13} color={lift(c)} /> },
   onHold: { color: '#ff8a1f', icon: (c) => <PauseIcon size={13} color={lift(c)} /> },
   blocked: { color: '#fb3f5f', icon: (c) => <ColumnIcon col="blocked" color={lift(c)} size={13} /> },
   qaInProgress: { color: '#5f9a93', icon: (c) => <ColumnIcon col="qa" color={lift(c)} size={13} /> },
