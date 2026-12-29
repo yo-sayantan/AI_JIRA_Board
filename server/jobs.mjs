@@ -40,7 +40,7 @@ const moving = new Set()
  * single-ticket refresh is queued so the board's own copy catches up.
  */
 export async function moveTicket(key, target, mode = 'normal') {
-  if (moving.has(key)) return { ok: false, error: `${key} is already being moved` }
+  if (moving.has(key)) return { ok: false, busy: true, error: `${key} is already being moved` }
   moving.add(key)
   try {
     const args = [PATHS.transitionPy, key, target, ...(mode === 'normal' ? [] : [`--${mode}`])]
