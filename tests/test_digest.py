@@ -100,6 +100,21 @@ class Worker(unittest.TestCase):
         self.assertEqual(done["generator"], "cloud · cursor · composer-2.5")
         self.assertEqual(done["factsDate"], "2026-10-08")
 
+    def test_the_notes_give_detail_but_never_links(self):
+        # A ticket's notes quote other people's comments: the model may use what they say, but a link someone pasted into
+        # a comment is not a link the board vouches for — it is unwrapped, its text kept.
+        (self.dir).mkdir(parents=True)
+        facts = {**FACTS, "notes": {"ABC-1": {"points": ["In Review for 2 working days."], "comments": [
+            {"author": "Sam", "when": "2026-10-07", "text": "Logs are at https://paste.example/abc for the failing call."}]}}}
+        (self.dir / "standup.facts.json").write_text(json.dumps(facts))
+        raw = '<p><b>Today:</b> I\'ll read the logs Sam shared for ABC-1 (<a href="https://paste.example/abc">logs</a>).</p>'
+        with mock.patch.object(worker, "infer", return_value=(raw, "cloud · cursor · composer-2.5")) as infer:
+            worker.run_digest({"type": "digest", "kind": "standup"})
+        self.assertIn("Logs are at https://paste.example/abc", infer.call_args[0][2])  # the note reached the model
+        html = worker.digest_state("standup")["html"]
+        self.assertIn("I'll read the logs Sam shared for ABC-1", html)
+        self.assertNotIn("href", html)
+
     def test_a_failure_is_recorded_and_the_last_write_up_kept(self):
         self.dir.mkdir(parents=True)
         (self.dir / "review.facts.json").write_text(json.dumps({**FACTS, "kind": "review"}))
@@ -122,6 +137,21 @@ class Worker(unittest.TestCase):
         for kind in worker.DIGEST_KINDS:
             self.assertIn("FORMAT", worker.digest_prompt(kind), kind)
             self.assertIn("RULES", worker.digest_prompt(kind), kind)
+            # the detail behind each line comes from the ticket notes the board sends (digest.ts notesFor)
+            self.assertIn("`notes`", worker.digest_prompt(kind), kind)
+
+    def test_the_facts_budget_fits_the_server_and_the_prompt(self):
+        # The board trims its facts to AI_FACTS_BUDGET bytes (src/lib/digest.ts); the server proxy refuses a body over
+        # PROXY_BODY_LIMIT, and the worker puts DIGEST_PROMPT_FACTS characters of INDENTED JSON in the prompt. Raise one
+        # and the others must follow, or a busy board's write-up fails at the server or loses its notes in the prompt.
+        src = Path(ROOT, "src", "lib", "digest.ts").read_text(encoding="utf-8")
+        budget = int(re.search(r"export const AI_FACTS_BUDGET = ([\d_]+)", src).group(1).replace("_", ""))
+        proxy = Path(ROOT, "server", "ai.mjs").read_text(encoding="utf-8")
+        m = re.search(r"const PROXY_BODY_LIMIT = (\d+) \* (\d+)", proxy)
+        limit = int(m.group(1)) * int(m.group(2))
+        self.assertLessEqual(budget + 8 * 1024, limit, "room for the request around the facts")
+        self.assertGreaterEqual(worker.DIGEST_PROMPT_FACTS, budget * 1.5, "indenting the JSON must not make bounded_json clip it")
+        self.assertLessEqual(budget, worker.DIGEST_FACTS_MAX)
 
     def test_the_job_runs_only_while_ai_is_on(self):
         with mock.patch.object(ai_queue, "load_settings", return_value={"aiEnabled": False}), mock.patch.object(worker, "run_digest") as run:

@@ -375,8 +375,9 @@ reviewers; failing builds and open scan findings; Done-gate gaps such as a missi
 active sprint finished, with its acceptance criteria as what to show, plus QA and review) and **Release notes** (completed
 work in this sprint / 14 / 30 days, grouped new · fixed · operations). Each kit's sections are cards (a long one spans the
 width; details as small chips), and the empty ones fold into one **All clear** note. The kit from the board shows at once — demo mode and
-`file://` included; **Write with AI** has the AI intern write it up (house guide + `ai-intern/prompts/digest-<kind>.md`, only
-the facts shown, scrubbed like a brief; shown as a card the panel's width, in two columns when wide) and **Copy** puts it on the clipboard for Teams, email or Confluence. Ticket keys
+`file://` included; **Write with AI** has the AI intern write it up in detail — every ticket in a few spoken sentences, ready to say on a
+call (house guide + `ai-intern/prompts/digest-<kind>.md`; the facts shown plus each ticket's notes — its talking points,
+latest comments and acceptance criteria — scrubbed like a brief; shown as a card the panel's width, in two columns when wide) and **Copy** puts it on the clipboard for Teams, email or Confluence. Ticket keys
 open the ticket. `src/lib/digest.ts`, `src/lib/pulse.ts`, `components/kit/` (`DailyKit`, `Tracker`, `KitSections`),
 `worker.py::run_digest`; [AI-PIPELINE.md](AI-PIPELINE.md).
 

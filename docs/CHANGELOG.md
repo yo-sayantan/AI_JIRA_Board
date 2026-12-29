@@ -16,7 +16,9 @@ code does now, so a reader can check them against the tree.
   count; one full-width card per row with nothing cut, opening and closing (Expand / Collapse all), each with **Talking
   points** — what to cover, point by point, copied as a list. The panel takes most of the screen (88% of its width, at most
   92rem), and a very wide card gives its comments a column of their own. The AI write-up is a card the panel's width, like the
-  board's sections, its text in two columns when wide — not a narrow column floating in the middle. Jira mentions and wiki markup (images, links, `{{code}}`) read
+  board's sections, its text in two columns when wide — not a narrow column floating in the middle. The AI write-ups go into
+  detail: the board sends each ticket's notes (its talking points, latest comments and acceptance criteria, trimmed to fit
+  the 64 KB request) and every kind's prompt asks for each ticket in a few spoken sentences instead of a one-line summary. Jira mentions and wiki markup (images, links, `{{code}}`) read
   as text.
   The header chip is new and icon-only: a three-ticket glyph in the lane colours, a lane-gradient rim, and a badge counting
   your own blocked or failing tickets.
