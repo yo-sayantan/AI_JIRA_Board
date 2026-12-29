@@ -36,12 +36,67 @@ const button = (text: string | RegExp) =>
   [...document.querySelectorAll('button')].find((b) => (typeof text === 'string' ? b.textContent?.trim() === text : text.test(b.textContent ?? ''))) as HTMLButtonElement
 
 describe('Daily kit', () => {
-  it('opens on the stand-up, built from the board at once — no AI needed', async () => {
+  it('opens on the tracker: every ticket, most in need first, built from the board at once — no AI needed', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
     const body = await render()
     expect(body.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Daily kit')
+    expect(body.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Tracker')
+    const cards = [...body.querySelectorAll('[data-kit-tracker] [data-pulse]')]
+    expect(cards.length).toBe(data.tickets.length)
+    expect(body.querySelector('[data-kit-tracker] section')?.getAttribute('aria-label')).toMatch(/^Blocked: \d+$/)
+    // DEMO-244 bounced back from QA: its card says so, and ends in a line to say
+    const bounced = body.querySelector('[data-pulse="DEMO-244"]')!
+    expect(bounced.textContent).toContain('went back once')
+    expect(bounced.textContent).toMatch(/Say DEMO-244 /)
+  })
+
+  it('a pulse tile is a shortcut: the tracker, filtered to what it counts — and a second press clears it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
+    const body = await render()
+    const tile = [...body.querySelectorAll('[data-kit-pulse] button')].find((b) => b.textContent?.includes('Errors')) as HTMLButtonElement
+    const n = Number(tile.textContent!.match(/\d+/)![0])
+    expect(n).toBeGreaterThan(0)
+    await act(async () => tile.click())
+    expect(tile.getAttribute('aria-pressed')).toBe('true')
+    expect(body.querySelectorAll('[data-kit-tracker] [data-pulse]').length).toBe(n)
+    await act(async () => tile.click())
+    expect(body.querySelectorAll('[data-kit-tracker] [data-pulse]').length).toBe(data.tickets.length)
+  })
+
+  it('copies one ticket’s update line', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    await render()
+    await act(async () => (document.querySelector('[aria-label="Copy the update for DEMO-210"]') as HTMLButtonElement).click())
+    expect((writeText.mock.calls[0] as unknown as [string])[0]).toMatch(/^DEMO-210 .* — Blocked/)
+  })
+
+  it('the stand-up is one tab away, with its empty sections folded into "All clear"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
+    const body = await render()
+    await act(async () => button(/Stand-up/).click())
     expect(body.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Stand-up')
     expect(body.querySelector('[data-kit-facts]')?.textContent).toContain('Today’s focus')
+  })
+
+  it('sends the tracker to the AI as its own kind', async () => {
+    const posts: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          posts.push(init.body as string)
+          return json(202, { ok: true, job: { id: 'j1' } })
+        }
+        return json(200, { ok: true, digests: {} })
+      }),
+    )
+    await render()
+    await act(async () => button(/Write with AI/).click())
+    const sent = JSON.parse(posts[0])
+    expect(sent.kind).toBe('tracker')
+    expect(sent.facts.sections.map((s: { title: string }) => s.title)).toContain('Blocked')
   })
 
   it('switches kits; release notes offer a period', async () => {
@@ -58,6 +113,7 @@ describe('Daily kit', () => {
     const writeText = vi.fn(async () => {})
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await render()
+    await act(async () => button(/Stand-up/).click())
     await act(async () => button('Copy').click())
     expect(writeText).toHaveBeenCalledTimes(1)
     expect((writeText.mock.calls[0] as unknown as [string])[0]).toMatch(/^Stand-up — Since /)
@@ -82,6 +138,7 @@ describe('Daily kit', () => {
       }),
     )
     await render()
+    await act(async () => button(/Stand-up/).click())
     await act(async () => button(/Write with AI/).click())
     const post = calls.find((c) => c.body)
     expect(post?.url).toBe('/api/digests')
@@ -102,6 +159,7 @@ describe('Daily kit', () => {
       ),
     )
     await render()
+    await act(async () => button(/Stand-up/).click())
     expect(document.querySelector('[data-kit-ai]')?.textContent).toContain('I moved DEMO-230 to review.')
     await act(async () => button('From the board').click())
     expect(document.querySelector('[data-kit-facts]')).toBeTruthy()
@@ -111,6 +169,7 @@ describe('Daily kit', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
     const onOpen = vi.fn()
     await render({ onOpen })
+    await act(async () => button(/Stand-up/).click())
     const key = document.querySelector('[data-kit-facts] li button') as HTMLButtonElement
     expect(key, 'a ticket key in the stand-up').toBeTruthy()
     await act(async () => key.click())

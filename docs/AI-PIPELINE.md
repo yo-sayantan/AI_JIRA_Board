@@ -236,12 +236,16 @@ the ticket, then try again" — and groups a bulk run's failures into one toast.
 
 ## Feature 4 — the Daily kit (`digest`)
 
-Purpose: the meetings around the work — a **stand-up**, **review prep**, a **sprint demo** script and **release notes** —
-from the board's own data, in the header's **Daily kit**.
+Purpose: where every ticket stands and the meetings around the work — a **ticket tracker**, a **stand-up**, **review prep**,
+a **sprint demo** script and **release notes** — from the board's own data, in the header's **Daily kit**.
 
-1. The board builds each kit's facts in the browser (`src/lib/digest.ts::buildDigest`, pure): stand-up = what moved since the
+1. The board builds each kit's facts in the browser (`src/lib/digest.ts::buildDigest`, pure): tracker = every ticket grouped
+   blocked / at risk / on track / not started / done, each with its lane and working days there, the two or three most
+   serious things in its way and its next step (`src/lib/pulse.ts::pulseOf` — status history, comments classified by bounded
+   word lists, PRs, builds, Checkmarx, Dynatrace, "is blocked by" links); stand-up = what moved since the
    last working day (status changes, PR activity, builds, new comments), today's focus (review first, each with its brief's
-   next step), blockers with their latest comment, watch-outs (failing builds, changes requested, open Checkmarx findings);
+   next step), blockers with their latest comment (plus tickets blocked by a link or a comment), watch-outs (failing builds,
+   changes requested, open Checkmarx findings, Dynatrace failures, bounce-backs, a lane held too long, error comments);
    review prep = open PRs as ready to merge / needs your changes / waiting on reviewers, build and scan problems, Done-gate
    gaps (`moveRules.readinessOf`); demo = what the active sprint (else 14 days) finished, with acceptance criteria as "Show:"
    points, plus what is in QA and review; release notes = my completed tickets (never taken / context rows) in a period
@@ -252,7 +256,8 @@ from the board's own data, in the header's **Daily kit**.
    kind — the queue de-duplicates on `kind`) and records `state: queued`.
 3. `run_digest`: system = the house guide + `ai-intern/prompts/digest-<kind>.md` (format, length, voice — first-person spoken
    stand-up; review groups Merge now / Your move / Chase reviewers / Before Done; a demo script for a non-technical audience;
-   paste-ready release notes); user = the facts inside `<untrusted_data>` (titles and comments are other people's text).
+   paste-ready release notes; the tracker as a forwardable status update — Blocked / At risk / On track / Not started / Done,
+   every blocked and at-risk ticket listed, then **Asks**); user = the facts inside `<untrusted_data>` (titles and comments are other people's text).
    The answer is cleaned like a brief (`_clean_brief`, `brief.scrub`: only keys and links present in the facts survive, only
    the safe tags) and written to `digests/<kind>.json` (`done`, or `failed` with the error — the last good write-up is kept).
 4. The panel polls `GET /api/digests` every 3 s while a kind is queued or running (4 minutes at most), cross-fades the write-up

@@ -545,6 +545,23 @@ export function SparkleIcon({ size = 14, color = 'currentColor' }: IP) {
     </svg>
   )
 }
+/**
+ * The Daily kit — three tickets on their way through the lanes: two in flight (a dot each) and one done (a tick), each with
+ * its line. Pass the three lane colours (already lifted for dark mode) as `colors`; without them it is one colour.
+ */
+export function KitIcon({ size = 14, color = 'currentColor', colors }: IP & { colors?: readonly [string, string, string] }) {
+  const [a, b, c] = colors ?? [color, color, color]
+  return (
+    <svg {...svg(size, '')}>
+      <circle cx="5.5" cy="6" r="2.4" fill={a} />
+      <path d="M11 6h9" {...line(a, 2.4)} />
+      <circle cx="5.5" cy="12" r="2.4" fill={b} />
+      <path d="M11 12h6.5" {...line(b, 2.4)} />
+      <path d="M3.4 18.1l1.6 1.6 3-3.3" {...line(c, 2.2)} />
+      <path d="M11 18h4" {...line(c, 2.4)} />
+    </svg>
+  )
+}
 export function LinkIcon({ size = 14, color = 'currentColor' }: IP) {
   return (
     <svg {...svg(size, '')}>

@@ -1,30 +1,42 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { JiraData } from '../../types'
-import { DIGEST_KINDS, buildDigest, digestText, factsForAi, ymd, type Digest, type DigestKind, type DigestTone, type ReleasePeriod } from '../../lib/digest'
+import { DIGEST_KINDS, buildDigest, digestText, factsForAi, ymd, type Digest, type DigestKind, type ReleasePeriod } from '../../lib/digest'
+import { KIT_LANES, buildPulse, type PulseCounts, type PulseFilter } from '../../lib/pulse'
 import type { TicketLookup } from '../../lib/moveRules'
 import { getDigests, requestDigest, type DigestResult } from '../../lib/runner'
-import { relTime } from '../../lib/format'
+import { currentSprint, relTime, sprintStatus } from '../../lib/format'
 import { lift, readable, selectedStyle, tint } from '../../lib/tone'
 import { COLLAPSE, DIALOG, PRESSABLE, SCRIM } from '../../lib/motion'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { SafeHtml } from '../common/ui'
-import { CheckIcon, CopyIcon, SparkleIcon } from '../common/Icons'
+import { CheckIcon, CopyIcon, KitIcon, SparkleIcon } from '../common/Icons'
+import { Tracker } from './Tracker'
+import { KitSections } from './KitSections'
 
 const AI = '#a855f7'
-const TONE: Record<DigestTone, string> = { ok: '#16a34a', warn: '#d97706', bad: '#e11d48', info: '#2f86ff' }
 const PERIODS: ReadonlyArray<{ key: ReleasePeriod; label: string }> = [
   { key: 'sprint', label: 'This sprint' },
   { key: '14d', label: '14 days' },
   { key: '30d', label: '30 days' },
 ]
+/** The pulse strip: the board's state in six numbers, each a shortcut to the tracker filtered to it. */
+const TILES: ReadonlyArray<{ key: keyof PulseCounts; label: string; color: string; filter: PulseFilter; hint: string }> = [
+  { key: 'inFlight', label: 'In flight', color: '#2f86ff', filter: 'flight', hint: 'In Progress, In Review or QA' },
+  { key: 'blocked', label: 'Blocked', color: '#fb3f5f', filter: 'blocked', hint: 'Blocked or on hold, waiting on an open blocker link, or the newest comment says it is stuck' },
+  { key: 'errors', label: 'Errors', color: '#dc2626', filter: 'errors', hint: 'A failing build, a Dynatrace failure, an open Checkmarx finding, or a comment reporting an error' },
+  { key: 'struggling', label: 'Struggling', color: '#d97706', filter: 'struggling', hint: 'Went back a lane, sat in one too long, carried over a sprint, or went quiet' },
+  { key: 'review', label: 'Reviews', color: '#b05cff', filter: 'review', hint: 'Pull requests waiting on approvals, open comments or requested changes' },
+  { key: 'done', label: 'Done', color: '#2fcf6f', filter: 'done', hint: 'In the Done lane on the board' },
+]
 const POLL_MS = 3000
 const POLL_LIMIT_MS = 4 * 60_000
 
 /**
- * The Daily kit — the meetings around the work (stand-up, review prep, sprint demo, release notes), built from the board's
- * own data. The plain kit (lib/digest.ts) shows at once and works everywhere; "Write with AI" sends the same facts to the AI
- * intern, whose write-up replaces it (a cross-fade) and can be copied straight into Teams, email or Confluence.
+ * The Daily kit — where every ticket stands and the meetings around the work (tracker, stand-up, review prep, sprint demo,
+ * release notes), built from the board's own data. The plain kit (lib/digest.ts, lib/pulse.ts) shows at once and works
+ * everywhere; "Write with AI" sends the same facts to the AI intern, whose write-up replaces it (a cross-fade) and can be
+ * copied straight into Teams, email or Confluence.
  */
 export function DailyKit({
   open,
@@ -47,7 +59,8 @@ export function DailyKit({
   /** Whether "Write with AI" can run — and, when it cannot, why (shown instead of the button's action). */
   ai: { available: boolean; reason?: string }
 }) {
-  const [kind, setKind] = useState<DigestKind>('standup')
+  const [kind, setKind] = useState<DigestKind>('tracker')
+  const [filter, setFilter] = useState<PulseFilter>('all')
   const [period, setPeriod] = useState<ReleasePeriod>('sprint')
   const [view, setView] = useState<'ai' | 'facts'>('ai')
   const [results, setResults] = useState<Record<string, DigestResult>>({})
@@ -59,12 +72,14 @@ export function DailyKit({
   pauseRef.current = !!pauseEsc
   useDialogFocus(open, panelRef)
 
+  const pulse = useMemo(() => buildPulse(data, { requiredApprovals }), [data, requiredApprovals])
   const digest: Digest = useMemo(() => buildDigest(kind, data, { requiredApprovals, period, lookup }), [kind, data, requiredApprovals, period, lookup])
   const meta = DIGEST_KINDS.find((k) => k.key === kind)!
   const result = results[kind]
   const pending = result?.state === 'queued' || result?.state === 'running'
   const hasAi = !!result?.html
   const showing = hasAi && view === 'ai' ? 'ai' : 'facts'
+  const attention = pulse.counts.blocked + pulse.tickets.filter((p) => p.health === 'at-risk').length
 
   // Esc closes the kit unless a ticket drawer sits on top of it.
   useEffect(() => {
@@ -108,6 +123,13 @@ export function DailyKit({
     setView('ai')
   }
 
+  /** A pulse tile: the tracker, filtered to what the tile counts — shown from the board, not an older AI write-up. */
+  const showTracker = (f: PulseFilter) => {
+    selectKind('tracker')
+    setFilter(f)
+    setView('facts')
+  }
+
   const writeWithAi = async () => {
     setNote(null)
     if (!ai.available) {
@@ -138,6 +160,10 @@ export function DailyKit({
 
   const stale = hasAi && result?.factsDate && result.factsDate !== ymd(Date.now())
   const aiLabel = pending ? (result?.state === 'running' ? 'Writing…' : 'Queued…') : hasAi ? 'Write again with AI' : 'Write with AI'
+  const sprint = currentSprint(data.tickets ?? [])
+  const sprintNow = sprint ? sprintStatus(sprint, Date.now()) : null
+  const today = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+  const tabCount = (k: DigestKind) => (k === 'tracker' ? attention : k === kind ? digest.sections.reduce((n, s) => n + s.items.length, 0) : null)
 
   return (
     <AnimatePresence>
@@ -151,19 +177,37 @@ export function DailyKit({
             role="dialog"
             aria-modal="true"
             aria-label="Daily kit"
-            className="jb-dialog-panel relative flex max-h-full w-full max-w-[1040px] flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--bg)] shadow-2xl"
+            className="jb-dialog-panel relative flex max-h-full w-full max-w-[1180px] flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--bg)] shadow-2xl"
           >
-            <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${DIGEST_KINDS.map((k) => k.color).join(', ')})` }} aria-hidden />
+            <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${KIT_LANES.join(', ')})` }} aria-hidden />
 
-            {/* header */}
-            <div className="shrink-0 border-b border-[var(--line)] px-6 pb-4 pt-5" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${tint(meta.color, 0.16)}, transparent 70%)` }}>
+            {/* header: who and when, then the board in six numbers */}
+            <div className="shrink-0 border-b border-[var(--line)] px-6 pb-4 pt-5" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${tint(meta.color, 0.14)}, transparent 70%)` }}>
               <div className="flex items-start gap-3.5">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: tint(AI, 0.16), boxShadow: `inset 0 0 0 1px ${tint(AI, 0.4)}` }}>
-                  <SparkleIcon size={20} color={lift(AI)} />
+                <span className="jb-kit-chip grid h-11 w-11 shrink-0 place-items-center rounded-2xl" aria-hidden>
+                  <KitIcon size={20} colors={[lift(KIT_LANES[0]), lift(KIT_LANES[1]), lift(KIT_LANES[2])]} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-[1.375rem] font-black leading-none tracking-tight text-[var(--ink)]">Daily kit</h2>
-                  <p className="mt-1.5 text-[0.75rem] font-medium text-[var(--muted)]">Your stand-up, review prep, sprint demo and release notes — from the board, ready to say or paste.</p>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] font-medium text-[var(--muted)]">
+                    <span className="font-bold text-[var(--ink-soft)]">{today}</span>
+                    {sprint && (
+                      <>
+                        <span aria-hidden>·</span>
+                        <span className="truncate">{sprint.name}</span>
+                        {sprintNow && (
+                          <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: readable(sprintNow.color) }}>
+                            {sprintNow.pct !== null && (
+                              <span className="relative h-1 w-14 overflow-hidden rounded-full" style={{ background: tint(sprintNow.color, 0.18) }} aria-hidden>
+                                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.round(sprintNow.pct * 100)}%`, background: lift(sprintNow.color) }} />
+                              </span>
+                            )}
+                            {sprintNow.label}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </p>
                 </div>
                 <button
                   onClick={onClose}
@@ -174,27 +218,61 @@ export function DailyKit({
                 </button>
               </div>
 
-              <div role="tablist" aria-label="Kit" className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {DIGEST_KINDS.map((k) => {
-                  const on = k.key === kind
-                  const r = results[k.key]
+              <div role="group" aria-label="The board right now" className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6" data-kit-pulse>
+                {TILES.map((tile) => {
+                  const n = pulse.counts[tile.key]
+                  const on = kind === 'tracker' && filter === tile.filter
                   return (
-                    <button
-                      key={k.key}
-                      role="tab"
-                      aria-selected={on}
-                      onClick={() => selectKind(k.key)}
-                      title={k.hint}
-                      className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[0.78125rem] font-bold transition-colors"
-                      style={on ? { ...selectedStyle(k.color), borderColor: lift(k.color) } : { borderColor: 'var(--line)', background: 'var(--surface-solid)', color: 'var(--ink-soft)' }}
+                    <motion.button
+                      {...PRESSABLE}
+                      key={tile.key}
+                      aria-pressed={on}
+                      onClick={() => showTracker(on ? 'all' : tile.filter)}
+                      title={`${tile.label}: ${tile.hint}`}
+                      className="flex min-w-0 flex-col items-start rounded-xl border px-3 py-2 text-left transition-colors"
+                      style={{ borderColor: on ? lift(tile.color) : tint(tile.color, n ? 0.35 : 0.14), background: tint(tile.color, on ? 0.15 : n ? 0.07 : 0.025) }}
                     >
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: k.color }} aria-hidden />
-                      <span className="truncate">{k.label}</span>
-                      {r?.html && <SparkleIcon size={11} color={lift(AI)} />}
-                    </button>
+                      <span className="text-[1.375rem] font-black leading-none tabular-nums" style={{ color: n ? readable(tile.color) : 'var(--muted)' }}>
+                        {n}
+                      </span>
+                      <span className="mt-1 max-w-full truncate text-[0.6875rem] font-bold text-[var(--ink-soft)]">{tile.label}</span>
+                    </motion.button>
                   )
                 })}
               </div>
+            </div>
+
+            {/* tabs */}
+            <div role="tablist" aria-label="Kit" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--line)] px-6 py-2">
+              {DIGEST_KINDS.map((k) => {
+                const on = k.key === kind
+                const r = results[k.key]
+                const n = tabCount(k.key)
+                return (
+                  <button
+                    key={k.key}
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => selectKind(k.key)}
+                    title={k.hint}
+                    className="flex min-w-0 shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[0.78125rem] font-bold transition-colors"
+                    style={on ? { ...selectedStyle(k.color), borderColor: lift(k.color) } : { borderColor: 'transparent', color: 'var(--ink-soft)' }}
+                  >
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: lift(k.color) }} aria-hidden />
+                    <span className="truncate">{k.label}</span>
+                    {n !== null && n > 0 && (
+                      <span
+                        className="rounded-full px-1.5 text-[0.625rem] font-black tabular-nums"
+                        style={k.key === 'tracker' ? { background: tint('#e11d48', 0.14), color: readable('#e11d48') } : { background: tint(k.color, 0.14), color: readable(k.color) }}
+                        aria-label={k.key === 'tracker' ? `${n} need attention` : `${n} items`}
+                      >
+                        {n}
+                      </span>
+                    )}
+                    {r?.html && <SparkleIcon size={11} color={lift(AI)} />}
+                  </button>
+                )
+              })}
             </div>
 
             {/* toolbar */}
@@ -240,6 +318,7 @@ export function DailyKit({
                 onClick={copy}
                 className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.75rem] font-bold"
                 style={{ borderColor: tint('#0ea5e9', 0.45), background: tint('#0ea5e9', 0.07), color: lift('#0284c7') }}
+                title={kind === 'tracker' ? 'Copy every ticket’s line, grouped by how it is doing' : 'Copy this kit as plain text'}
                 aria-live="polite"
               >
                 {copied ? <CheckIcon size={13} color="currentColor" /> : <CopyIcon size={13} color="currentColor" />}
@@ -251,8 +330,8 @@ export function DailyKit({
                 disabled={pending}
                 aria-disabled={!ai.available || pending}
                 title={ai.available ? 'Send these facts to the AI intern for a written version (uses the model chosen in Preferences)' : ai.reason}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.75rem] font-bold disabled:opacity-70"
-                style={{ borderColor: tint(AI, 0.5), background: tint(AI, ai.available ? 0.1 : 0.04), color: lift(AI), opacity: ai.available ? 1 : 0.7 }}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[0.75rem] font-bold ${ai.available ? 'jb-flow-btn' : 'border border-[var(--line)] bg-[var(--surface-solid)] text-[var(--muted)]'}`}
+                aria-busy={pending || undefined}
               >
                 {pending ? <span className="animate-spin h-3 w-3 rounded-full border-2 border-current border-t-transparent" aria-hidden /> : <SparkleIcon size={13} color="currentColor" />}
                 {aiLabel}
@@ -268,7 +347,7 @@ export function DailyKit({
             {/* body */}
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               {showing === 'ai' ? (
-                <motion.div key={result?.generatedAt ?? 'ai'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={COLLAPSE} data-kit-ai>
+                <motion.div key={result?.generatedAt ?? 'ai'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={COLLAPSE} data-kit-ai className="mx-auto max-w-[46rem]">
                   <div className="mb-3 flex items-center gap-2 text-[0.65625rem] font-bold uppercase tracking-[0.08em]" style={{ color: lift(AI) }}>
                     <SparkleIcon size={12} color="currentColor" />
                     AI write-up
@@ -279,38 +358,10 @@ export function DailyKit({
                   </div>
                   <SafeHtml html={result?.html ?? ''} className="text-[0.875rem] leading-relaxed text-[var(--ink-soft)]" />
                 </motion.div>
+              ) : kind === 'tracker' ? (
+                <Tracker pulses={pulse.tickets} filter={filter} onFilter={setFilter} onOpen={onOpen} />
               ) : (
-                <div className="flex flex-col gap-5" data-kit-facts>
-                  {digest.sections.map((s) => (
-                    <section key={s.id} aria-label={s.title}>
-                      <h3 className="mb-2 flex items-center gap-2 text-[0.6875rem] font-extrabold uppercase tracking-[0.1em] text-[var(--ink-soft)]">
-                        <span className="h-3 w-1 rounded-full" style={{ background: tint(meta.color, 0.6) }} aria-hidden />
-                        {s.title}
-                        <span className="font-semibold tabular-nums text-[var(--muted)]">{s.items.length}</span>
-                      </h3>
-                      {s.items.length ? (
-                        <ul className="flex flex-col gap-1.5">
-                          {s.items.map((it, i) => (
-                            <li key={`${it.key ?? ''}-${i}`} className="flex min-w-0 items-baseline gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] px-3 py-2 text-[0.78125rem]">
-                              <span className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full" style={{ background: TONE[it.tone ?? 'info'] }} aria-hidden />
-                              {it.key && (
-                                <button onClick={() => onOpen(it.key!)} className="shrink-0 font-mono text-[0.71875rem] font-bold hover:underline" style={{ color: readable(meta.color) }} title={`Open ${it.key}`}>
-                                  {it.key}
-                                </button>
-                              )}
-                              <span className="min-w-0 flex-1">
-                                <span className="font-semibold text-[var(--ink)]">{it.title}</span>
-                                {it.detail && <span className="text-[var(--muted)]"> — {it.detail}</span>}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="rounded-lg border border-dashed border-[var(--line)] px-3 py-2 text-[0.75rem] text-[var(--muted)]">{s.empty}</p>
-                      )}
-                    </section>
-                  ))}
-                </div>
+                <KitSections digest={digest} color={meta.color} onOpen={onOpen} />
               )}
             </div>
           </motion.div>
