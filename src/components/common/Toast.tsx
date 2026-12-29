@@ -76,7 +76,7 @@ export function stackHeight(heights: number[], expanded: boolean): number {
   return heights[0] + PEEK * Math.min(heights.length - 1, VISIBLE_BEHIND)
 }
 
-const SLIDE = { duration: 0.32, ease: EASE_OUT }
+const SLIDE = { duration: 0.28, ease: EASE_OUT }
 /** Thrown off to the right: a spring, so it picks up the swipe's velocity where the finger left it. */
 const SWIPED_EXIT = { x: '120%', opacity: 0, transition: { type: 'spring', duration: 0.32, bounce: 0 } } as const
 

@@ -48,7 +48,7 @@ bash scripts/start-jira-board.sh                                     # build, de
 **🤖 AI features**
 - **AI briefs** — a deep summary on To Do / In Progress tickets (enriched from linked Confluence pages, related tickets and PR diffs) and a short one for review/QA.
 - **PR Readiness Reports** — ship / no-ship verdict, evidence chain, release gates (approvals, comments, QA, scans), and file-level notes. Deterministic base report always available; AI enrichment layered on top.
-- **Four AI levels** — None · Low · Moderate · Max — trading speed and cost for depth.
+- **Four AI levels** — Low · Medium · High · Max — trading speed and cost for depth; one switch (Preferences → Features → AI) turns AI off.
 - **Local or Cloud, your choice** — run a model on your own machine (Gemma, Qwen, Llama, Phi… catalog included) or use **Cursor, Gemini or Claude** with a value-priced model shortlist and a built-in [price table](help/07-ai-cloud-models-and-prices.html#ai-cloud-prices).
 - **Smart Ollama management** — the local-model container only runs when you switch it on *and* a model is present; it starts and stops itself as you change settings.
 - **Model manager** — pick a model, click download, watch progress; or drop in your own `.gguf`.
@@ -63,7 +63,7 @@ bash scripts/start-jira-board.sh                                     # build, de
 
 The `AI-Ollama` container is **off by default on every boot and deploy** and only runs while **both** hold:
 
-1. **Preferences → AI → "AI-Ollama container" is on**, and
+1. **Preferences → Features → "AI-Ollama container" is on** (with the **AI** switch there on too), and
 2. **`jira-intern/models/` contains a model** — a model pulled from the Preferences list (that directory *is* Ollama's store), or a `.gguf` file you place there yourself (then register it once: `docker exec AI-Ollama ollama create <tag> -f /root/.ollama/Modelfile`, see `jira-intern/models/README.md`).
 
 Turn the toggle on and the container starts within seconds (if a model is present — otherwise the board tells you what is missing); turn it off and it stops. Cloud AI never needs it. Details: [`docs/RUNTIME.md`](docs/RUNTIME.md#ai-ollama-lifecycle).
@@ -179,7 +179,7 @@ Every file, its writer and its reader: [`docs/RUNTIME-FILES.md`](docs/RUNTIME-FI
 
 ```bash
 bash scripts/start-jira-board.sh   # build + deploy + open http://localhost:4321
-./scripts/open-guide.sh            # open the help guide (Windows: scripts\open-guide.bat)
+bash scripts/open-guide.sh         # open the help guide (Windows: scripts\open-guide.bat)
 npm run dev                        # develop the UI with sample data
 npm run build                      # typecheck + build dist/index.html (also refreshes help/help-data.js)
 npm test                           # Python + JavaScript tests

@@ -37,12 +37,23 @@ export const PRESS_SCALE = 0.96
 /** Icon buttons grow this much under the pointer — near-imperceptible, because it happens all day. */
 export const HOVER_SCALE = 1.04
 
-/** Spread onto a `motion.button`: subtle hover, firm press, no bounce. */
+/**
+ * Spread onto a `motion.button`: subtle hover, firm press, no bounce. Every token here uses motion's `x` / `y` / `scale`
+ * shorthands ON PURPOSE — never a `transform` string. A string leaves `transform: scale(1)` on the element at rest (a new
+ * containing block and stacking context — menus mis-placed, clicks landing wrong) and hands the animation to the compositor,
+ * where a transform animated inside the blurred (backdrop-filter) header made its buttons flicker and vanish. The shorthands
+ * render `transform: none` at rest and animate on the main thread. motion.test.ts pins this.
+ */
 export const PRESSABLE = {
   whileHover: { scale: HOVER_SCALE },
   whileTap: { scale: PRESS_SCALE },
   transition: PRESS,
 } as const
+
+/** A control rising 1px under the pointer — the board's chip / button hover. */
+export const LIFT = { y: -1 } as const
+/** A control pressed — PRESS_SCALE, the one press depth (0.95–0.98; motion.test.ts). */
+export const PRESSED = { scale: PRESS_SCALE } as const
 
 /**
  * A progress fill chasing a value that keeps updating (a refresh, a download, a checklist). A spring so a new
@@ -95,8 +106,10 @@ export const DIALOG = {
   exit: { opacity: 0, scale: 0.98, filter: 'blur(4px)', transition: { type: 'spring', duration: 0.2, bounce: 0 } },
 } as const
 
-/** The board behind a modal recedes a little — dim to focus, push back (apple-design §12). */
+/** The board behind a modal recedes a little — dim to focus, push back (apple-design §12). `RECEDE_REST` brings it forward
+ *  again; `scale: 1` renders `transform: none`, so the board is no containing block for anything fixed inside it. */
 export const RECEDE = { scale: 0.985, transition: { type: 'spring', duration: 0.4, bounce: 0 } } as const
+export const RECEDE_REST = { scale: 1, transition: RECEDE.transition } as const
 
 /** A menu / popover. Give the element an `origin-*` class at its trigger. */
 export const POPOVER = {

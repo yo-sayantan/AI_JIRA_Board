@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DIALOG, EASE_DRAWER, EASE_OUT, FILL, HOVER_SCALE, POPOVER, PRESS, PRESS_SCALE, SCRIM, TOAST, flickDismisses, project } from './motion'
+import { DIALOG, EASE_DRAWER, EASE_OUT, FILL, HOVER_SCALE, LIFT, POPOVER, PRESS, PRESSABLE, PRESSED, PRESS_SCALE, RECEDE, RECEDE_REST, SCRIM, TOAST, flickDismisses, project } from './motion'
+
+/** The starting scale of a token, whether it is written as motion's `scale` or inside a `transform` string. */
+const startScale = (m: { initial: Record<string, unknown> }) =>
+  typeof m.initial.scale === 'number' ? m.initial.scale : Number(/scale\(([\d.]+)\)/.exec(String(m.initial.transform))?.[1])
 
 const duration = (t: { transition: { duration: number } }) => t.transition.duration
 
@@ -18,7 +22,17 @@ describe('motion tokens', () => {
   })
 
   it('nothing appears from nothing', () => {
-    for (const m of [DIALOG, POPOVER, TOAST]) expect(m.initial.scale).toBeGreaterThanOrEqual(0.9)
+    for (const m of [DIALOG, POPOVER, TOAST]) expect(startScale(m)).toBeGreaterThanOrEqual(0.9)
+  })
+
+  it('gesture and entrance tokens use motion shorthands, never a transform string', () => {
+    // A `transform` string animated back to an element's resting `none` is zeroed by motion — `scale(1.04)` returns to
+    // `scale(0)` — so every header button that was hovered or pressed shrank to nothing and could not be clicked. At rest a
+    // string also leaves `transform: scale(1)`: a new containing block and stacking context. Shorthands rest at `none`.
+    const tokens = [PRESSABLE.whileHover, PRESSABLE.whileTap, LIFT, PRESSED, DIALOG.initial, DIALOG.animate, DIALOG.exit, POPOVER.initial, POPOVER.animate, POPOVER.exit, RECEDE, RECEDE_REST, TOAST.initial, TOAST.animate, TOAST.exit]
+    for (const t of tokens) expect(t, JSON.stringify(t)).not.toHaveProperty('transform')
+    expect(PRESSABLE.whileTap.scale).toBe(PRESS_SCALE)
+    expect(RECEDE_REST.scale).toBe(1)
   })
 
   it('exits are faster than entrances, and UI stays under 300 ms', () => {
@@ -46,7 +60,8 @@ describe('momentum (apple-design)', () => {
 })
 
 describe('motion in the source', () => {
-  // Every component and stylesheet, as text (Vite's glob; no Node APIs needed).
+  // Every component, as text (Vite's glob; no Node APIs needed). Vitest reads a .css file as an empty string, so the
+  // stylesheet half of these rules is enforced in tests/test_styles.py (NeverShip).
   const sources = import.meta.glob(['../**/*.tsx', '../**/*.css'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
   const offending = (re: RegExp) => Object.keys(sources).filter((f) => re.test(sources[f]))
 
@@ -60,5 +75,17 @@ describe('motion in the source', () => {
 
   it('never uses ease-in on UI', () => {
     expect(offending(/ease:\s*['"]easeIn['"]|\bease-in\b(?!-out)/)).toEqual([])
+  })
+
+  it('no hover or press handler animates a transform string (it would be zeroed on the way back)', () => {
+    expect(offending(/while(Hover|Tap)=\{[^}]*\btransform:/)).toEqual([])
+  })
+
+  it('springs come from the tokens — a hand-tuned one only in the decorative entrances the guide allows', () => {
+    // docs/AGENTS.md: "Never a new hand-tuned spring in a component — change the token." The logo's entrance and the two
+    // empty-board marks keep their own (rare, decorative); anything else that settles uses PRESS / DRAWER / FILL….
+    const allowed = ['header/Header.tsx', 'board/EmptyState.tsx', 'board/FunEmptyBoard.tsx']
+    const tuned = offending(/type:\s*'spring',\s*(stiffness|damping|mass)\b/).filter((f) => !f.includes('/lib/') && !allowed.some((a) => f.endsWith(a)))
+    expect(tuned).toEqual([])
   })
 })

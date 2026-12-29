@@ -6,9 +6,10 @@
 # Two passes, so a report ALWAYS exists once a ticket has a pull request:
 #   1. DETERMINISTIC base  — pr_report.py reads the ticket from data.json (PRs, approvals, open
 #      comments, sub-tasks, timeline) and writes reports/<KEY>.json. No AI, no network. Always runs.
-#   2. AI ENRICHMENT       — queued for JIRA-AI-Intern (ai-intern/worker.py), which rewrites the report
+#   2. AI ENRICHMENT       — queued for AI-Intern (ai-intern/worker.py), which rewrites the report
 #      in place with evidence chains, per-file change assessment, risks and a release gate.
-#      Skipped with --no-ai / SKIP_REPORT_AI=1 / AI usage None in Settings.
+#      Skipped with --no-ai / SKIP_REPORT_AI=1 / AI off (Preferences → Features → AI;
+#      config.mjs shellenv then sets REPORTS_AI_LEVEL=none).
 #
 # Output: jira-intern/reports/<KEY>.json  (+ reports/index.js for file:// via sync-reports.mjs).
 # Exit codes: 0 ok · 2 ticket has no PR / not found.
@@ -62,7 +63,7 @@ if [ "$base_code" != "0" ]; then
 fi
 node "$HERE/sync-reports.mjs" "$INTERN_DIR" >>"$LOG" 2>&1 || true   # base is visible immediately
 
-# ── 2. AI enrichment (optional) — JIRA-AI-Intern owns this, not cursor-agent ──
+# ── 2. AI enrichment (optional) — AI-Intern owns this, not cursor-agent ──
 if [ "$NO_AI" = "1" ] || [ -n "${SKIP_REPORT_AI:-}" ]; then
   echo "$(date): AI enrichment skipped (flag/env) — deterministic report kept" | tee -a "$LOG"; exit 0
 fi

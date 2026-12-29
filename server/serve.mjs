@@ -36,6 +36,10 @@
 //   POST /api/run-archive/stop             200 { ok, stopped:bool } — only a rebuild this server started
 //   POST /api/refresh-ticket?key=K         202 { ok, queued:true, started:bool | already:true, key, active, position, pending[] }
 //                                          · 400 'bad key' · 429 'queue full' (50 waiting)
+//   POST /api/move-ticket?key=K&to=T[&mode=force|undo]  (T from jira-intern/move_targets.json; answers once Jira has)
+//                                          200 { key, to, ok, moved, status, warnings[] } · 400 'bad key|bad target|bad mode'
+//                                          · 409 { ok:false, blocked, reason, forcible, code:'move_blocked' } (QA lane / PR / QA gate)
+//                                          · 409 code 'move_in_progress' (already moving) · 502 code 'upstream_error' (Jira)
 //
 // PR readiness reports
 //   GET  /api/reports                      200 { reports:{ K: summary }, generating:[K], exits:{ K: code } }
@@ -87,7 +91,7 @@ import { readFile } from 'node:fs/promises'
 import { createSecretsStore, parseEnv } from './secrets.mjs'
 import { createKeyChecker, mergeSettings } from './keycheck.mjs'
 import { HEALTH_DIR, readAllHealth, writeHealth } from './health.mjs'
-import { SECURITY_HEADERS, createStaticHandler, json, readBody, readJson } from './http.mjs'
+import { SECURITY_HEADERS, createStaticHandler, json, readBody, readJson, allowedMethods, moveStatus } from './http.mjs'
 import { MOVE_TARGETS, moveTicket, runStatus, startArchive, startDaily, startRaised, stopArchive, ticketRefresh } from './jobs.mjs'
 import { externalGenerating, readReport, reportQueue, reportsIndex, resolveReportKeys, stopReports } from './reports.mjs'
 import { aiStatus, enrichingKeys, localCatalog, proxyAi } from './ai.mjs'
@@ -211,7 +215,9 @@ const routes = {
     if (!MOVE_TARGETS.has(to)) return json(res, 400, { ok: false, error: 'bad target' })
     const mode = param(url, 'mode') || 'normal'
     if (!['normal', 'force', 'undo'].includes(mode)) return json(res, 400, { ok: false, error: 'bad mode' })
-    json(res, 200, { key, to, ...(await moveTicket(key, to, mode)) })
+    const verdict = await moveTicket(key, to, mode)
+    const { status, code } = moveStatus(verdict)
+    json(res, status, { key, to, ...verdict, ...(code ? { code } : {}) })
   },
 
   'GET /api/reports': async (req, res) => {
@@ -501,8 +507,14 @@ async function handle(req, res) {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS }).end(report)
     return
   }
-  if (path.startsWith('/api/')) return json(res, 404, { ok: false, error: 'not found' })
-  if (method !== 'GET') return json(res, 405, { ok: false, error: 'method not allowed' })
+  if (path.startsWith('/api/')) {
+    // A known path asked with the wrong verb is 405 + Allow, not 404 (api-design: status codes).
+    const allow = allowedMethods(Object.keys(routes), path)
+    if (!allow.length && path.startsWith('/api/reports/') && KEY_RE.test(path.slice('/api/reports/'.length).trim().toUpperCase())) allow.push('GET', 'HEAD')
+    if (allow.length) return json(res, 405, { ok: false, error: 'method not allowed' }, { Allow: allow.join(', ') })
+    return json(res, 404, { ok: false, error: 'not found' })
+  }
+  if (method !== 'GET') return json(res, 405, { ok: false, error: 'method not allowed' }, { Allow: 'GET, HEAD' })
   return serveStatic(req, res, path)
 }
 

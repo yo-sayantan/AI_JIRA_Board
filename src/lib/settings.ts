@@ -359,7 +359,7 @@ export const AI_LEVELS: {
     key: 'full',
     label: 'Max',
     hint: 'Longest timeout · every model, costly ones too',
-    plus: ['Best local / cloud quality', 'The only level that can use a costly model (≥ $10 per 1M output)', 'Richer file and risk notes'],
+    plus: ['Best local / cloud quality', 'The only level that can use a costly model (≥ $15 per 1M output)', 'Richer file and risk notes'],
     cons: ['Slowest, especially on CPU', 'Burns the most cloud tokens'],
   },
 ]

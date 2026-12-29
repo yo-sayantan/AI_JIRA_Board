@@ -30,13 +30,13 @@
     <header class="hero page">
       <div class="logo">⬇️</div>
       <span class="step-of">Step 2 of 9</span><h1>Install the tools</h1>
-      <p class="sub">Copy-ready installs for Windows, macOS and Linux, and how to check them.</p>
+      <p class="sub">Install commands for Windows, macOS and Linux, and how to check they worked.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
-        <a href="#install">Installing the tools — pick your system</a>
+        <a href="#install">Install the tools — pick your system</a>
         <a href="#verify">Check everything is installed</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
@@ -55,74 +55,96 @@
       </aside>
 
       <main class="content">
-<h2 id="install">Installing the tools — pick your system</h2>
+      <h2 id="install">Install the tools — pick your system</h2>
       <div class="tabs" role="tablist" aria-label="Operating system">
-        <button role="tab" data-os="win" aria-selected="false">🪟 Windows</button>
-        <button role="tab" data-os="mac" aria-selected="false">🍎 macOS</button>
-        <button role="tab" data-os="linux" aria-selected="false">🐧 Linux</button>
+        <button role="tab" data-os="win" aria-selected="false">Windows</button>
+        <button role="tab" data-os="mac" aria-selected="false">macOS</button>
+        <button role="tab" data-os="linux" aria-selected="false">Linux</button>
       </div>
 
       <div class="card os-pane" data-os="win">
-        <span class="os-label">🪟 Windows</span>
-        <h3>Windows 10 / 11</h3>
-        <p class="small">Easiest path: <b>winget</b>, which ships with Windows 11 and modern Windows 10. Run in
-          PowerShell.</p>
-        <pre><button class="copy">Copy</button>winget install -e --id Git.Git
+        <span class="os-label">Windows</span>
+        <h3>Windows 10 / 11 (64-bit)</h3>
+        <ol>
+          <li>Open <b>PowerShell</b> and run (winget comes with Windows 11 and current Windows 10):
+            <pre><button class="copy">Copy</button>winget install -e --id Git.Git
 winget install -e --id Docker.DockerDesktop
-winget install -e --id OpenJS.NodeJS.LTS      <span class="cmt"># optional</span>
-winget install -e --id Python.Python.3.12     <span class="cmt"># optional</span></pre>
-        <p class="small">Then <b>reboot</b> (Docker Desktop needs it), launch Docker Desktop once, and wait for
-          "Engine running". Docker Desktop will enable WSL 2 for you if it isn't already.</p>
-        <div class="note"><b>No winget?</b> Install each from its download page in the table above. Use
-          <b>PowerShell</b> (not CMD) for the commands on this page — or Git Bash if you prefer bash syntax.</div>
-        <div class="note warn"><b>Path note:</b> commands here use <code class="inl">~/</code> for your home
-          folder. In PowerShell that's <code class="inl">$HOME</code> — e.g.
-          <code class="inl">$HOME\.ai\config.json</code>.</div>
+winget install -e --id OpenJS.NodeJS.LTS      <span class="cmt"># recommended</span>
+winget install -e --id Python.Python.3.12     <span class="cmt"># recommended</span></pre></li>
+          <li>Restart Windows.</li>
+          <li>Open <b>Docker Desktop</b>, accept its terms and wait until it shows <b>Engine running</b>. It turns on
+            WSL 2 if it is not on yet.</li>
+        </ol>
+        <div class="note"><b>Use Git Bash for everything after this page.</b> Git Bash comes with Git (Start menu →
+          Git Bash). The deploy script is a bash script, and Docker Compose needs <code class="inl">$HOME</code>, which
+          Git Bash sets. In Git Bash, <code class="inl">~/</code> is your user folder
+          (<code class="inl">C:\Users\you</code>).</div>
+        <p class="small">No winget? Download each installer from the links on <a href="01-requirements.html#tools">page 01</a>.</p>
       </div>
 
       <div class="card os-pane" data-os="mac">
-        <span class="os-label">🍎 macOS</span>
-        <h3>macOS 12+</h3>
-        <p class="small">Easiest path: <a href="https://brew.sh">Homebrew</a>. Install it first if you don't have it:</p>
-        <pre><button class="copy">Copy</button>/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"</pre>
-        <pre><button class="copy">Copy</button>brew install git
-brew install --cask docker      <span class="cmt"># Docker Desktop</span>
-brew install node               <span class="cmt"># optional</span>
-brew install python@3.12        <span class="cmt"># optional</span></pre>
-        <p class="small">Open Docker Desktop once from Applications and wait until the whale icon says
-          "Docker Desktop is running". Git may also come from Xcode Command Line Tools:
-          <code class="inl">xcode-select --install</code>.</p>
+        <span class="os-label">macOS</span>
+        <h3>macOS</h3>
+        <ol>
+          <li>Install <a href="https://brew.sh">Homebrew</a> if you do not have it:
+            <pre><button class="copy">Copy</button>/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"</pre></li>
+          <li>Install the tools:
+            <pre><button class="copy">Copy</button>brew install git
+brew install --cask docker-desktop   <span class="cmt"># Docker Desktop</span>
+brew install node                    <span class="cmt"># recommended</span>
+brew install python@3.12             <span class="cmt"># recommended</span></pre></li>
+          <li>Open <b>Docker Desktop</b> from Applications once, accept its terms and wait until it shows
+            <b>Engine running</b>. After that, the deploy script starts Docker Desktop for you when it is not running.</li>
+        </ol>
+        <p class="small">Docker Desktop supports the current macOS and the two releases before it. Git also comes with
+          the Xcode Command Line Tools: <code class="inl">xcode-select --install</code>.</p>
       </div>
 
       <div class="card os-pane" data-os="linux">
-        <span class="os-label">🐧 Linux</span>
+        <span class="os-label">Linux</span>
         <h3>Linux (Debian / Ubuntu shown)</h3>
-        <pre><button class="copy">Copy</button>sudo apt update
-sudo apt install -y git curl python3      <span class="cmt"># python optional</span></pre>
-        <p class="small">Docker Engine + Compose plugin, via Docker's official convenience script:</p>
-        <pre><button class="copy">Copy</button>curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker "$USER"      <span class="cmt"># run docker without sudo</span>
-newgrp docker                        <span class="cmt"># apply the group now (or log out/in)</span></pre>
-        <p class="small">Node.js (optional) via <a href="https://github.com/nvm-sh/nvm">nvm</a>:</p>
-        <pre><button class="copy">Copy</button>curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
-nvm install 20</pre>
-        <p class="small">Fedora/RHEL: swap <code class="inl">apt</code> for <code class="inl">dnf</code>.
-          Arch: <code class="inl">sudo pacman -S git docker docker-compose nodejs</code>.</p>
+        <ol>
+          <li>Git, curl and Python:
+            <pre><button class="copy">Copy</button>sudo apt update
+sudo apt install -y git curl python3      <span class="cmt"># python3 recommended: 3.11 or newer</span></pre></li>
+          <li>Docker Engine and the Compose plugin, with Docker's install script:
+            <pre><button class="copy">Copy</button>curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"      <span class="cmt"># use docker without sudo</span>
+newgrp docker                        <span class="cmt"># apply the group now (or log out and in)</span></pre></li>
+          <li>Node.js (recommended) with <a href="https://github.com/nvm-sh/nvm">nvm</a>:
+            <pre><button class="copy">Copy</button>curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+. "$HOME/.nvm/nvm.sh"                <span class="cmt"># load nvm here (or open a new terminal)</span>
+nvm install 26                       <span class="cmt"># the version in the repo's .nvmrc</span></pre></li>
+        </ol>
+        <p class="small">Ubuntu 22.04 ships Python 3.10, which is too old for the build on your machine: use Ubuntu
+          24.04 or Debian 12 or newer, or skip Python (the deploy then builds inside Docker).
+          Fedora / RHEL: use <code class="inl">dnf</code> instead of <code class="inl">apt</code>, then
+          <code class="inl">sudo systemctl enable --now docker</code>. Arch:
+          <code class="inl">sudo pacman -S git docker docker-compose nodejs npm python</code>, then
+          <code class="inl">sudo systemctl enable --now docker</code> and the two <code class="inl">usermod</code> /
+          <code class="inl">newgrp</code> lines above.</p>
       </div>
 
       <h2 id="verify">Check everything is installed</h2>
       <div class="card">
-        <h3>Verify</h3>
         <pre><button class="copy">Copy</button>git --version
-docker --version
 docker compose version
-node --version     <span class="cmt"># optional</span>
-python3 --version  <span class="cmt"># optional (Windows: python --version)</span></pre>
-        <p class="small">Each should print a version. If <code class="inl">docker</code> errors with
-          "cannot connect to the daemon", Docker Desktop isn't running yet.</p>
+docker info --format "{{.ServerVersion}}"
+node --version       <span class="cmt"># recommended</span>
+python3 --version    <span class="cmt"># recommended (Windows PowerShell: python --version)</span></pre>
+        <table>
+          <thead><tr><th>Command</th><th>You should see</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inl">git --version</code></td><td><code class="inl">git version 2.x</code></td></tr>
+            <tr><td><code class="inl">docker compose version</code></td><td><code class="inl">Docker Compose version v2</code> or later</td></tr>
+            <tr><td><code class="inl">docker info …</code></td><td>A version number. <i>Cannot connect to the Docker daemon</i> means Docker is not running yet.</td></tr>
+            <tr><td><code class="inl">node --version</code></td><td><code class="inl">v22.12</code> or newer</td></tr>
+            <tr><td><code class="inl">python3 --version</code></td><td><code class="inl">Python 3.11</code> or newer</td></tr>
+          </tbody>
+        </table>
+        <p class="small">A <i>command not found</i> right after installing usually means the terminal was open before
+          the install: open a new one.</p>
       </div>
-
-      
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="01-requirements.html"><small>← Previous · 01</small><b>Requirements — what to install</b></a>
         <a class="next" href="03-get-the-code-with-git.html"><small>Next · 03 →</small><b>Get the code with Git</b></a>

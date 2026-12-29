@@ -3,8 +3,8 @@
 [![CI](https://github.com/yo-sayantan/AI-JIRA-Board/actions/workflows/ci.yml/badge.svg)](https://github.com/yo-sayantan/AI-JIRA-Board/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
-![Vite 6](https://img.shields.io/badge/Vite-6-646cff?logo=vite&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)
 ![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
 ![Docker ready](https://img.shields.io/badge/Docker-ready-2496ed?logo=docker&logoColor=white)
 
@@ -12,7 +12,7 @@ A personal, beautiful replacement for staring at the Jira web UI. A background f
 tickets assigned to you; a fast single-page app renders them — **no Jira login, no waiting on the
 browser**, and refreshing the data never rebuilds the app.
 
-React 19 · Vite 6 · Tailwind v4 · Motion · a Python fetch pipeline · one self-contained
+React 19 · Vite 8 · TypeScript 7 · Tailwind v4 · Motion · a Python fetch pipeline · one self-contained
 `dist/index.html` you can literally double-click.
 
 > **New here?** Open the **Setup & Deployment guide** — requirements, per-OS install steps
@@ -20,7 +20,7 @@ React 19 · Vite 6 · Tailwind v4 · Motion · a Python fetch pipeline · one se
 >
 > | | |
 > |---|---|
-> | **macOS / Linux** | `./scripts/open-guide.sh` |
+> | **macOS / Linux** | `bash scripts/open-guide.sh` |
 > | **Windows** | double-click `scripts/open-guide.bat` |
 > | **Any OS** | open [`help/00-start-here.html`](../help/00-start-here.html) directly — every page in `help/` is a plain file |
 > | **Board running?** | click the **?** button in the header |
@@ -40,14 +40,14 @@ React 19 · Vite 6 · Tailwind v4 · Motion · a Python fetch pipeline · one se
 - **PR Readiness Report** — for every ticket with a pull request: a management-grade, colour-coded
   tabbed report (verdict + score, evidence chain, per-file change assessment, risks & release gate,
   open scope, timeline). Generated automatically in the background when a PR appears or changes —
-  deterministic base from the fetch, AI-enriched via your Cursor MCP skills. One button in the ticket drawer.
+  deterministic base from the fetch, AI-enriched by the AI-Intern container (a local Ollama model or a cloud model) while AI is on. One button in the ticket drawer.
 - **Proof** — optional outside evidence per ticket: the latest Jenkins build per environment (chips on the
   card) and, for vulnerability-fix tickets, which named CVEs / Checkmarx findings are fixed on the branch
   (shield chip). Both appear in the drawer's Proof section and gate the PR report. The **Dynatrace links** in a ticket
   (a trace, a Davis problem, a service, logs) are read too — only at tenants you list — and show as *Linked traces &
   problems*; with the failing builds and scans they feed the AI brief's **Evidence** section and the report's **Issue insight**.
 - **API keys dialog** — the key button in the header: one row per service, keys saved to `setup/.env`.
-- **Completed** — the full historical archive of every Done ticket, with inline peek + detail.
+- **Shipped** — the full historical archive of every Done ticket (the Completed archive), with inline peek + detail.
 - **Ticket detail** — a slide-in drawer: status pipeline, PR card, description, an interactive
   acceptance-criteria checklist, comments, related issues, Confluence/docs, branch, Proof, sources.
 
@@ -62,13 +62,14 @@ cd AI-JIRA-Board
 mkdir -p ~/.ai
 cp setup/config.example.json ~/.ai/config.json   # then add your name + URLs
 
-# 2. build and serve
-docker compose up -d --build
+# 2. build and deploy (builds on your machine, then Docker; npm install once first)
+npm install
+bash scripts/start-jira-board.sh
 ```
 
 Open **http://localhost:4321/dist/index.html**, click **Add API keys first** (or the key button in
 the header) and paste your Jira token — it is saved in `setup/.env`, git-ignored. Then **Refresh**.
-From there the container fetches on start and auto-refreshes every 15 minutes. Full details and other run modes: [`DEPLOYMENT.md`](DEPLOYMENT.md).
+From there the container fetches on start and then on the schedules in Preferences → **Background jobs**. Full details and other run modes (including plain `docker compose` without Node): [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Repository layout
 
@@ -111,7 +112,7 @@ AI-JIRA-Board/
 ├── docker/                  ← 🐳 Dockerfile + docker-entrypoint.sh (compose builds with context = repo root)
 ├── scripts/                 ← 🧰 start-jira-board.sh (build + deploy + open) · open-guide.sh/.bat · Open Board.html
 ├── tooling/                 ← 🔧 vite.config.ts · vitest.config.ts (npm scripts pass --config)
-└── docker-compose.yml       ← containerised deploy (`docker compose up -d --build`)
+└── docker-compose.yml       ← containerised deploy (driven by `bash scripts/start-jira-board.sh`)
 ```
 
 > The repo root keeps only what tools look for there: `package.json` / `package-lock.json` (npm),

@@ -643,7 +643,12 @@ export interface MoveVerdict {
   reason?: string
   /** The refusal was a PR / QA gate (not the QA lane), so a forced move would go through. */
   forcible?: boolean
+  /** The same ticket is already being moved (HTTP 409, code `move_in_progress`). */
+  busy?: boolean
   error?: string
+  /** Machine-readable outcome on a refusal or failure (server/http.mjs::moveStatus): `move_blocked` (409), `move_in_progress`
+   *  (409) or `upstream_error` (502, Jira unreachable or no such transition). The body is read whatever the status. */
+  code?: string
 }
 
 /** Move a ticket to another column IN JIRA. Resolves when Jira has answered (a few seconds). */

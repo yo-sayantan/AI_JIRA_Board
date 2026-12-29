@@ -439,7 +439,7 @@
   // Cursor's price table + cloud-models.json → the cloud prices tables. Same sources as the worker and Preferences.
   function fillPrices(prices, cfg) {
     if (!prices) return;
-    var line = cfg && cfg.costlyOutputUsd != null ? cfg.costlyOutputUsd : 15;
+    var line = cfg && cfg.costlyOutputUsd != null ? cfg.costlyOutputUsd : 15; // DEFAULT_COSTLY_USD in src/lib/cloudModels.ts
     var listed = null;
     if (cfg) {
       listed = {};

@@ -36,6 +36,39 @@ code does now, so a reader can check them against the tree.
   hold text — the Shipped and Raised rails (date, env, assignee, status), their key and points columns, the taken pills and
   the Refresh button — widen with it; at Large / Very large (125% / 150%) the px versions spilled over their neighbours or
   cut the label off. The PDF report keeps its print sizes. `src/tests/dynamicType.test.ts` fails on a px text size outside it.
+- **The Setup & Deployment Guide, checked against the code and restyled.** Every page of `help/` was re-verified: the
+  quick start now deploys before it asks for the token (the key button exists only once the board runs); Node 22.12+ and
+  Python 3.11+ (were 20 / 3.9); a Jira token is not read-only (a drag writes to Jira); `brew install --cask docker-desktop`,
+  the nvm load line, `npm ci` before the host build, `docker build -f docker/Dockerfile`; the AI-Intern / AI-Ollama names,
+  `./jira-intern/models` instead of the old volume, no "None" AI level or effort dropdown, Dynatrace's 6 h empty-answer
+  cache, the missing `jb-ac:<KEY>` browser-storage row. New: deploying from another folder (keys are never copied), where
+  to look first (each refresh exit code and its message), company certificates, updating. The same facts were fixed in
+  `docs/` (DEPLOYMENT, SETUP, SECURITY, RUNTIME, AI-PIPELINE, OVERVIEW) and the README. The guide wears the board's flow
+  gradient, its muted text and links read at AA (were 3.5:1 / 3.25:1), it uses the platform font, and its hover lifts are
+  pointer-only. The costly-model text says $15 everywhere (Max level, the ⚠ label, the guide's price fallback).
+- **API: honest status codes, machine-readable errors.** Every error body now carries a `code` next to its `error` text
+  (`not_found`, `conflict`, `too_many_requests` … — `server/http.mjs::ERROR_CODES`), so a client branches on the code, not
+  the wording. A refused move answers **409** (`move_blocked`, or `move_in_progress` when the ticket is already moving)
+  and a Jira failure **502** (`upstream_error`) instead of 200 for everything; the board reads the verdict body as before.
+  A known `/api/*` path asked with the wrong method is **405** with an `Allow` header (was 404); **429** and **503**
+  send `Retry-After`. `move-ticket` is now documented in `docs/API.md` and the `serve.mjs` header, with the design
+  decisions this loopback API deliberately keeps (verb action routes, no `/v1/`, no pagination, no auth tiers).
+- **An animate-skill pass.** Esc now closes the drawer stack, Shipped, Raised, Preferences, API keys, the PR report and the
+  menus instantly — a key is a command, not a gesture (`motionPolicy.installKeyboardInstantClose`: Motion skips the two
+  frames in which the close starts, then the Motion & animations setting is restored); a click on ✕ or a drag still
+  animates. New `LIFT` / `PRESSED` tokens replace the hand-written hover / press values; the drawer's refresh icon pressed to
+  0.9, now `PRESSED`. Every token stays on motion's shorthands: a `transform` string is animated back to `none` by zeroing it
+  (`scale(0)`), which made hovered header buttons vanish — tried, reverted, and pinned in `motion.test.ts`.
+  Card hover tints settle in 0.3–0.45 s (were 0.55–0.9 s, which left a trail of lit cards), the toast restack in 0.28 s.
+  The 2px raise and the gold pill's lift are pointer-only (a tap left them stuck up; keyboard focus keeps the outline,
+  without moving). The status pulse and the model-download bar use the strong curves. `tests/test_styles.py` now enforces
+  the stylesheet half of the never-ship rules — vitest reads `.css` as empty, so `motion.test.ts` never checked it.
+- **An Apple-design pass (response, springs, type).** Every plain button now answers the instant it is pressed — an immediate
+  dim, no transition (framer buttons already shrink) — and taps skip the double-tap-to-zoom wait (`touch-action:
+  manipulation`); cards are left out, a press there starts a drag. The Raised view's refresh icon settles on the `PRESS`
+  token instead of a hand-tuned spring that wobbled with no momentum behind it, and a folding lane's label fades on
+  `EASE_OUT` instead of the library default. The UI font is the platform's own (SF Pro, Segoe UI) with optical sizing:
+  `'Inter'` led the stack but was never loaded, so the board rendered in Inter only where it happened to be installed.
 - **One gradient, from the board's own lanes.** The logo, Refresh, Preferences → Save, the empty and error screens' buttons
   and the footer badge used the stock dusty indigo → blue (and four near-copies of it); they now share **flow** (`lib/brand.ts`):
   a vivid sweep through the lanes In Progress blue → In Review purple → Up next pink, with a two-colour glow (blue left, pink

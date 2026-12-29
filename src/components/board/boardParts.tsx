@@ -87,7 +87,7 @@ export function SpaceHeader({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
           >
             <h2 className="truncate text-[0.6875rem] font-bold uppercase tracking-wider" style={{ color: readable(accent) }}>
               {label}
