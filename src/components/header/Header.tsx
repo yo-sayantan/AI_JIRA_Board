@@ -338,11 +338,10 @@ export const Header = memo(function Header({
               onClick={onOpenDailyKit}
               aria-label={`Daily kit — ticket tracker, stand-up, review prep, sprint demo, release notes${kitAttention > 0 ? ` · ${kitAttention} ${kitAttention === 1 ? 'ticket needs' : 'tickets need'} attention` : ''}`}
               title={`Daily kit — where every ticket stands, what is in its way, and your updates ready to say or paste${kitAttention > 0 ? ` · ${kitAttention} blocked or failing` : ''}`}
-              className="jb-raise jb-kit-chip relative inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[0.75rem] font-bold card-shadow"
+              className="jb-raise jb-kit-chip relative grid h-9 w-9 place-items-center rounded-xl card-shadow"
               style={{ ['--hue' as string]: KIT_LANES[1] }}
             >
-              <KitIcon size={15} colors={[lift(KIT_LANES[0]), lift(KIT_LANES[1]), lift(KIT_LANES[2])]} />
-              <span className="hidden lg:inline">Daily kit</span>
+              <KitIcon size={16} colors={[lift(KIT_LANES[0]), lift(KIT_LANES[1]), lift(KIT_LANES[2])]} />
               {kitAttention > 0 && (
                 <span
                   aria-hidden

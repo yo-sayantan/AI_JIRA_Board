@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bundledDemoDump } from '../../demo/data'
 import { DailyKit, htmlToText } from './DailyKit'
+import { buildPulse, matchesFilter } from '../../lib/pulse'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -42,7 +43,7 @@ describe('Daily kit', () => {
     expect(body.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Daily kit')
     expect(body.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Tracker')
     const cards = [...body.querySelectorAll('[data-kit-tracker] [data-pulse]')]
-    expect(cards.length).toBe(data.tickets.length)
+    expect(cards.length).toBe(buildPulse(data, { requiredApprovals: 2 }).tickets.length)
     expect(body.querySelector('[data-kit-tracker] section')?.getAttribute('aria-label')).toMatch(/^Blocked: \d+$/)
     // DEMO-244 bounced back from QA: its card says so, and ends in a line to say
     const bounced = body.querySelector('[data-pulse="DEMO-244"]')!
@@ -58,9 +59,15 @@ describe('Daily kit', () => {
     expect(n).toBeGreaterThan(0)
     await act(async () => tile.click())
     expect(tile.getAttribute('aria-pressed')).toBe('true')
-    expect(body.querySelectorAll('[data-kit-tracker] [data-pulse]').length).toBe(n)
+    // every matching ticket is shown — with the tickets connected to it, and nothing else
+    const { threads } = buildPulse(data, { requiredApprovals: 2 })
+    const keys = (th: (typeof threads)[number]) => [th.lead, ...th.linked.map((l) => l.pulse)]
+    const expected = threads.filter((th) => keys(th).some((p) => matchesFilter(p, 'errors'))).flatMap((th) => keys(th).map((p) => p.key))
+    const shown = [...body.querySelectorAll('[data-kit-tracker] [data-pulse]')].map((c) => c.getAttribute('data-pulse'))
+    expect(shown).toEqual(expected)
+    expect(threads.flatMap(keys).filter((p) => matchesFilter(p, 'errors')).length).toBe(n)
     await act(async () => tile.click())
-    expect(body.querySelectorAll('[data-kit-tracker] [data-pulse]').length).toBe(data.tickets.length)
+    expect(body.querySelectorAll('[data-kit-tracker] [data-pulse]').length).toBe(buildPulse(data, { requiredApprovals: 2 }).tickets.length)
   })
 
   it('copies one ticket’s update line', async () => {

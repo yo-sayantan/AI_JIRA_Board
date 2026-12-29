@@ -79,7 +79,8 @@ export function DailyKit({
   const pending = result?.state === 'queued' || result?.state === 'running'
   const hasAi = !!result?.html
   const showing = hasAi && view === 'ai' ? 'ai' : 'facts'
-  const attention = pulse.counts.blocked + pulse.tickets.filter((p) => p.health === 'at-risk').length
+  // The owner's own work only: a QA ticket raised for QA never makes the kit say "needs attention".
+  const attention = pulse.tickets.filter((p) => p.counted && (p.health === 'blocked' || p.health === 'at-risk')).length
 
   // Esc closes the kit unless a ticket drawer sits on top of it.
   useEffect(() => {
@@ -359,7 +360,7 @@ export function DailyKit({
                   <SafeHtml html={result?.html ?? ''} className="text-[0.875rem] leading-relaxed text-[var(--ink-soft)]" />
                 </motion.div>
               ) : kind === 'tracker' ? (
-                <Tracker pulses={pulse.tickets} filter={filter} onFilter={setFilter} onOpen={onOpen} />
+                <Tracker threads={pulse.threads} tickets={pulse.tickets} filter={filter} onFilter={setFilter} onOpen={onOpen} />
               ) : (
                 <KitSections digest={digest} color={meta.color} onOpen={onOpen} />
               )}

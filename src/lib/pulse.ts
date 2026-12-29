@@ -1,6 +1,7 @@
 import type { ColumnKey, JiraData, PullRequest, Ticket } from '../types'
 import { COLUMN_META, QA_IN_PROGRESS, isQaInProgress, mapStatusToColumn } from './columns'
 import { buildsOf, dynatraceFailedSpans, dynatraceOf, nextStepOf, prListOf, vulnFixesOf, workdaysBetween } from './format'
+import { isQaTicket } from './moveRules'
 
 /**
  * The Daily kit's ticket tracker: where each ticket stands and what is in its way, read from what the board already holds —
@@ -85,6 +86,25 @@ export interface TicketPulse {
   next: string | null
   /** One line to say or paste about this ticket. */
   say: string
+  /** A QA ticket (moveRules.isQaTicket) — raised for QA to work on, so it never ranks the list or counts as the owner's. */
+  qa: boolean
+  /** On the board in its own right (data.tickets), not only nested under a parent's sub-tasks. */
+  onBoard: boolean
+  /** Counts as the owner's own work — on the board and not a QA ticket: the pulse strip, the badge and the order use only these. */
+  counted: boolean
+  parentKey: string | null
+}
+
+/**
+ * Tickets that belong together — a ticket, its sub-tasks, its QA ticket, the tickets it links to on the board — shown and
+ * copied side by side, so one update covers the whole piece of work. The lead is the owner's own ticket, never a QA one.
+ */
+export interface PulseThread {
+  id: string
+  lead: TicketPulse
+  linked: Array<{ pulse: TicketPulse; relation: string }>
+  /** Where the thread ranks: the worst health among its counted tickets; null when it holds none (QA tickets only). */
+  rank: PulseHealth | null
 }
 
 export interface PulseCounts {
@@ -99,6 +119,8 @@ export interface PulseCounts {
 export interface PulseOptions {
   now?: number
   requiredApprovals?: number
+  /** False for a sub-task that is only nested under its parent (someone else's). Default true. */
+  onBoard?: boolean
 }
 
 /** The Daily kit's own colours: the lanes it summarises, in board order (In Progress → In Review → Done) — its chip's rim and
@@ -163,6 +185,9 @@ export function stripHtml(s: string | null | undefined, max = 160): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    // Jira's raw mention markup: Cloud "[~accountid:5b10…]" names no one readable; Data Center "[~jsmith]" names a login.
+    .replace(/\[~accountid:[^\]\s]{1,128}\]/g, '@someone')
+    .replace(/\[~([^\]\s]{1,64})\]/g, '@$1')
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
@@ -418,6 +443,10 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
     journey,
     next,
     say: sayLine(t, { lane, inLaneDays, signals, next, done }),
+    qa: isQaTicket(t),
+    onBoard: opts.onBoard !== false,
+    counted: opts.onBoard !== false && !isQaTicket(t),
+    parentKey: t.parentKey ?? null,
   }
 }
 
@@ -461,14 +490,89 @@ const sentence = (s: string) => (!s || /[.!?][”"]?$/.test(s) ? s : `${s}.`)
 
 // ── the board ────────────────────────────────────────────────────────────────
 
-/** Every active ticket's pulse, most in need first (blocked, at risk, on track, not started, done), then furthest along. */
-export function buildPulse(data: JiraData, opts: PulseOptions = {}): { tickets: TicketPulse[]; counts: PulseCounts } {
-  const tickets = (data.tickets ?? []).map((t) => pulseOf(t, opts))
-  tickets.sort((a, b) => HEALTH_ORDER.indexOf(a.health) - HEALTH_ORDER.indexOf(b.health) || b.stage - a.stage || a.key.localeCompare(b.key))
-  return { tickets, counts: countsOf(tickets) }
+/**
+ * Every ticket's pulse — the board's own tickets, plus the sub-tasks nested under them that are not on the board — and the
+ * threads they form. Tickets: the owner's own work first, most in need first (blocked, at risk, on track, not started, done),
+ * then furthest along; QA and nested tickets after. Counts: the owner's own work only.
+ */
+export function buildPulse(data: JiraData, opts: PulseOptions = {}): { tickets: TicketPulse[]; threads: PulseThread[]; counts: PulseCounts } {
+  const top = data.tickets ?? []
+  const seen = new Set(top.map((t) => t.key))
+  const nested: Ticket[] = []
+  for (const t of top) {
+    for (const sub of t.subtasks ?? []) {
+      if (!sub?.key || seen.has(sub.key)) continue
+      seen.add(sub.key)
+      nested.push({ ...sub, parentKey: sub.parentKey ?? t.key })
+    }
+  }
+  const raw = new Map<string, Ticket>([...top, ...nested].map((t) => [t.key, t]))
+  const tickets = [...top.map((t) => pulseOf(t, { ...opts, onBoard: true })), ...nested.map((t) => pulseOf(t, { ...opts, onBoard: false }))]
+  tickets.sort(byNeed)
+  return { tickets, threads: threadsOf(tickets, raw), counts: countsOf(tickets) }
 }
 
-export function countsOf(tickets: readonly TicketPulse[]): PulseCounts {
+const rankOf = (h: PulseHealth | null) => (h === null ? HEALTH_ORDER.length : HEALTH_ORDER.indexOf(h))
+const byNeed = (a: TicketPulse, b: TicketPulse) =>
+  Number(!a.counted) - Number(!b.counted) || rankOf(a.health) - rankOf(b.health) || b.stage - a.stage || a.key.localeCompare(b.key)
+
+/** How a linked ticket relates to its thread's lead, in a few words ("QA sub-task", "is tested by", "linked"). */
+function relationTo(p: TicketPulse, lead: TicketPulse, raw: Map<string, Ticket>): string {
+  if (p.parentKey === lead.key) return p.qa ? 'QA sub-task' : 'Sub-task'
+  if (lead.parentKey === p.key) return 'Parent'
+  const out = raw.get(lead.key)?.related?.find((r) => r.key === p.key)?.relation
+  if (out) return p.qa ? `QA · ${out}` : out
+  const back = raw.get(p.key)?.related?.find((r) => r.key === lead.key)?.relation
+  if (back) return p.qa ? 'QA ticket' : `${back} ${lead.key}`
+  return p.qa ? 'QA ticket' : 'Linked'
+}
+
+/** Connected tickets (parent ↔ sub-task, Jira issue links between tickets here — never the epic) as threads, most in need first. */
+export function threadsOf(tickets: readonly TicketPulse[], raw: Map<string, Ticket>): PulseThread[] {
+  const parent = new Map<string, string>(tickets.map((p) => [p.key, p.key]))
+  const find = (k: string): string => {
+    let r = k
+    while (parent.get(r) !== r) r = parent.get(r)!
+    parent.set(k, r)
+    return r
+  }
+  const join = (a: string, b: string) => {
+    if (parent.has(a) && parent.has(b)) parent.set(find(a), find(b))
+  }
+  for (const p of tickets) {
+    if (p.parentKey) join(p.key, p.parentKey)
+    for (const r of raw.get(p.key)?.related ?? []) if (r.key && r.relation !== 'epic' && r.relation !== 'parent') join(p.key, r.key)
+  }
+  const groups = new Map<string, TicketPulse[]>()
+  for (const p of tickets) groups.set(find(p.key), [...(groups.get(find(p.key)) ?? []), p])
+
+  const threads: PulseThread[] = []
+  for (const members of groups.values()) {
+    const keys = new Set(members.map((m) => m.key))
+    // The lead: the owner's own ticket before a QA or nested one, the one the others hang from, then the most in need.
+    const lead = [...members].sort(
+      (a, b) =>
+        Number(!a.counted) - Number(!b.counted) ||
+        Number(!!a.parentKey && keys.has(a.parentKey)) - Number(!!b.parentKey && keys.has(b.parentKey)) ||
+        rankOf(a.health) - rankOf(b.health) ||
+        b.stage - a.stage ||
+        a.key.localeCompare(b.key),
+    )[0]
+    const counted = members.filter((m) => m.counted)
+    const rank = counted.length ? HEALTH_ORDER[Math.min(...counted.map((m) => rankOf(m.health)))] : null
+    const linked = members
+      .filter((m) => m !== lead)
+      // Your own linked tickets, then the rest of your board (QA tickets), then sub-tasks nested only under their parent.
+      .sort((a, b) => Number(!a.counted) - Number(!b.counted) || Number(!a.onBoard) - Number(!b.onBoard) || a.key.localeCompare(b.key))
+      .map((pulse) => ({ pulse, relation: relationTo(pulse, lead, raw) }))
+    threads.push({ id: lead.key, lead, linked, rank })
+  }
+  return threads.sort((a, b) => rankOf(a.rank) - rankOf(b.rank) || rankOf(a.lead.health) - rankOf(b.lead.health) || b.lead.stage - a.lead.stage || a.id.localeCompare(b.id))
+}
+
+/** The pulse strip's numbers — the owner's own work only: a QA ticket raised for QA, or a team-mate's sub-task, is not. */
+export function countsOf(all: readonly TicketPulse[]): PulseCounts {
+  const tickets = all.filter((p) => p.counted)
   const has = (p: TicketPulse, kind: SignalKind) => p.signals.some((s) => s.kind === kind)
   return {
     inFlight: tickets.filter((p) => p.column === 'prog' || p.column === 'rev' || p.column === 'qa').length,
@@ -480,15 +584,21 @@ export function countsOf(tickets: readonly TicketPulse[]): PulseCounts {
   }
 }
 
-/** The header chip's badge: tickets that are blocked or have something failing — the ones to mention first. */
+/** The header chip's badge: the owner's own tickets that are blocked or have something failing — the ones to mention first. */
 export function attentionCount(data: JiraData, opts: PulseOptions = {}): number {
-  return (data.tickets ?? []).map((t) => pulseOf(t, opts)).filter((p) => p.health === 'blocked' || p.signals.some((s) => s.kind === 'error')).length
+  return (data.tickets ?? [])
+    .map((t) => pulseOf(t, opts))
+    .filter((p) => p.counted && (p.health === 'blocked' || p.signals.some((s) => s.kind === 'error'))).length
 }
 
-export type PulseFilter = 'all' | 'attention' | 'blocked' | 'errors' | 'struggling' | 'review' | 'flight' | 'done'
+export type PulseFilter = 'all' | 'attention' | 'blocked' | 'errors' | 'struggling' | 'review' | 'flight' | 'done' | 'qa'
 
+/** Whether a ticket is one a filter asks for. Every filter but All and QA is about the owner's own work, like the strip. */
 export function matchesFilter(p: TicketPulse, f: PulseFilter): boolean {
   const has = (kind: SignalKind) => p.signals.some((s) => s.kind === kind)
+  if (f === 'all') return true
+  if (f === 'qa') return p.qa
+  if (!p.counted) return false
   switch (f) {
     case 'attention':
       return p.health === 'blocked' || p.health === 'at-risk'

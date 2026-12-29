@@ -157,7 +157,41 @@ describe('ticket tracker', () => {
     expect(detail('T-1')).toBe('Blocked for 2 working days')
     expect(detail('T-2')).toBe('In Review for 1 working day · Build #9 FAILURE on qa')
     expect(detail('T-3')).toBe('In Progress for 1 working day · Next: Open the PR')
-    expect(d.subtitle).toBe('5 tickets · 1 blocked · 1 at risk')
+    expect(d.subtitle).toBe('5 tickets of yours · 1 blocked · 1 at risk')
+  })
+
+  it('lists connected tickets under their lead, and QA tickets with no ticket of yours last', () => {
+    const d = buildDigest(
+      'tracker',
+      data([
+        t({ key: 'D-1', column: 'rev', status: 'In Review', updateLog: [{ when: '2026-10-07', text: 'In Review' }] }),
+        t({ key: 'D-2', title: 'QA - D-1 checks', type: 'Sub-Task', column: 'blocked', status: 'Blocked', parentKey: 'D-1', updateLog: [{ when: '2026-10-07', text: 'Blocked' }] }),
+        t({ key: 'Q-9', title: 'QA: old feature regression', column: 'qa', status: 'QA' }),
+      ]),
+      { now, requiredApprovals: 2 },
+    )
+    // D-2 is blocked, but it is a QA ticket: it rides under D-1 (on track) instead of topping the Blocked section
+    expect(d.sections.find((s) => s.id === 'blocked')!.items).toEqual([])
+    const track = d.sections.find((s) => s.id === 'track')!.items
+    expect(track.map((i) => [i.key, i.linkedTo])).toEqual([['D-1', undefined], ['D-2', 'D-1']])
+    expect(track[1].detail).toMatch(/^QA sub-task · Blocked/)
+    expect(d.sections.find((s) => s.id === 'qa')!.items.map((i) => i.key)).toEqual(['Q-9'])
+    expect(d.facts.sections.find((s) => s.title === 'On track')!.items[1]).toMatchObject({ key: 'D-2', linkedTo: 'D-1' })
+    expect(digestText(d)).toContain('\n  ↳ D-2 QA - D-1 checks — QA sub-task · Blocked')
+  })
+
+  it('the stand-up names QA tickets after your own, marked as QA', () => {
+    const d = buildDigest(
+      'standup',
+      data([
+        t({ key: 'Q-1', title: 'QA - checks', column: 'blocked', status: 'Blocked', updateLog: [{ when: '2026-10-06', text: 'Blocked' }] }),
+        t({ key: 'M-1', column: 'blocked', status: 'Blocked', updateLog: [{ when: '2026-10-06', text: 'Blocked' }] }),
+      ]),
+      { now },
+    )
+    const blockers = d.sections.find((s) => s.id === 'blockers')!.items
+    expect(blockers.map((i) => i.key)).toEqual(['M-1', 'Q-1'])
+    expect(blockers[1].detail).toMatch(/^QA ticket · Blocked/)
   })
 })
 
