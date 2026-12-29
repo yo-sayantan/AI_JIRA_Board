@@ -136,8 +136,8 @@ A) ACTIVE + RECENT — `tickets[]` (rich objects). All issues where assignee = c
      at}}. Written ONLY by daily_fetch.py; if a ticket already has `proofNotes`, PRESERVE it unchanged; otherwise omit it.
    - aiSummary — do NOT generate this here (the AI intern's summarize-active job owns it: deep
      source-enriched briefs for todo/prog tickets, quick summaries for the rest). If a ticket already
-     has `aiSummary`, `aiSummaryAt` and/or `aiSummaryEvidence` (a fingerprint of the evidence the brief was written
-     from), PRESERVE ALL unchanged; otherwise just omit the fields.
+     has `aiSummary`, `aiSummaryAt`, `aiSummaryEvidence` (a fingerprint of the evidence the brief was written
+     from) and/or `aiNextStep` (the brief's "Next step" line), PRESERVE ALL unchanged; otherwise just omit the fields.
    - acceptanceCriteria as a string array (split the AC section into items).
    - comments: include EVERY comment on the ticket (latest first) — not just the most recent few. Each:
      author, when (ISO), body (light HTML). Set commentCount to the TOTAL number of comments + latestComment (ISO).
@@ -303,7 +303,8 @@ data.json SCHEMA (match git/jira-board/src/types.ts EXACTLY — same keys, same 
                   "base":   { "total": 398, "sca": 380, "sast": 18, "other": 0,  "truncated": false } }   // OPTIONAL — what each scan returned
       },
       "proofNotes": { "checkmarx": { "state": "not-configured", "detail": "Checkmarx not configured — add the URL and key in API keys", "at": "<ISO>" } },   // OPTIONAL (checkmarx? / dynatrace?) — written ONLY by daily_fetch.py; PRESERVE unchanged
-      "aiSummaryEvidence": "<16 hex>"             // OPTIONAL — written by the AI intern with aiSummary; PRESERVE unchanged
+      "aiSummaryEvidence": "<16 hex>",            // OPTIONAL — written by the AI intern with aiSummary; PRESERVE unchanged
+      "aiNextStep": "Ask a second reviewer on #412"   // OPTIONAL — written by the AI intern with aiSummary; PRESERVE unchanged
     }
   ],
   "completed": [                                // FULL HISTORY of Done tickets (lighter)

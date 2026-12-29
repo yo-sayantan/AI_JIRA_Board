@@ -162,6 +162,43 @@ class WhatTheAiMayDo(unittest.TestCase):
     def merge(self, extra):
         return worker.merge_enrichment(self.base, extra, "claude", None, self.ev)
 
+    def _ai_block(self, merged, title):
+        ai = next(t for t in merged["tabs"] if t["id"] == "ai")
+        return next(b for b in ai["blocks"] if b.get("title") == title)
+
+    def test_the_qa_test_plan_becomes_a_table_qa_can_run(self):
+        plan = [
+            {"check": "Expired link is refused", "how": "Open it after 15 minutes", "covers": "AC 2"},
+            {"check": "<b>Other user</b> gets 403", "how": "Second account", "covers": "Risk: reuse"},
+            {"check": "", "how": "dropped: no check"},
+            "not a row",
+        ]
+        merged = self.merge({"testPlan": plan, "rollback": "Revert PR #41 — no migration in the changed files."})
+        table = self._ai_block(merged, "QA test plan")
+        self.assertEqual(table["kind"], "table")
+        self.assertEqual(table["headers"], ["Check", "How", "Covers"])
+        self.assertEqual([r["cells"][0] for r in table["rows"]], ["Expired link is refused", "&lt;b&gt;Other user&lt;/b&gt; gets 403"])
+        kv = {i["label"]: i["value"] for i in self._ai_block(merged, "Deployment")["items"]}
+        self.assertEqual(kv["Rollback"], "Revert PR #41 — no migration in the changed files.")
+        self.assertEqual(pr_report.validate_report(merged, self.t, self.base), [])
+
+    def test_no_plan_says_so_and_rollback_stays_unknown(self):
+        merged = self.merge({})
+        table = self._ai_block(merged, "QA test plan")
+        self.assertEqual(table["rows"][0]["cells"][0], "No test plan inferred")
+        self.assertEqual(table["rows"][0]["tone"], "neutral")
+        kv = {i["label"]: i["value"] for i in self._ai_block(merged, "Deployment")["items"]}
+        self.assertEqual(kv["Rollback"], "unknown")
+
+    def test_a_long_plan_is_capped_at_eight_checks(self):
+        merged = self.merge({"testPlan": [{"check": f"check {i}", "how": "h", "covers": "c"} for i in range(20)]})
+        self.assertEqual(len(self._ai_block(merged, "QA test plan")["rows"]), 8)
+
+    def test_the_prompt_asks_for_a_test_plan_and_a_rollback(self):
+        self.assertIn('"testPlan"', worker.ENRICH_PROMPT)
+        self.assertIn('"rollback"', worker.ENRICH_PROMPT)
+        self.assertIn("one check per acceptance criterion", worker.ENRICH_PROMPT)
+
     def test_a_grounded_rewording_replaces_the_text_and_validates(self):
         text = "A timeout in payments produced 3 failed requests on prod, and Dynatrace raised problem P-23101234."
         merged = self.merge({"issueInsight": text})
@@ -321,6 +358,25 @@ class WorkerUsesTheSameEvidence(unittest.TestCase):
         self.assertNotIn("EVIDENCE (", infer.call_args[0][2])
         self.assertEqual(written["QA-5"]["aiSummaryEvidence"], "")
         self.assertNotIn("Evidence from linked systems", written["QA-5"]["aiSummary"])
+
+    def test_the_briefs_next_step_is_stored_for_the_card(self):
+        raw = "<p>Plain.</p><ul><li><b>Pull request:</b> #41, 1/2 approvals.</li><li><b>Next step:</b> Ask a second reviewer on #41.</li></ul>"
+        written, infer = self._run_summarize(raw, ticket(lastUpdate="2026-10-01T00:00:00Z"))
+        self.assertEqual(written["QA-5"]["aiNextStep"], "Ask a second reviewer on #41")
+        self.assertIn("<li><b>Next step:</b>", infer.call_args[0][1])  # asked for in the system prompt
+        written, _ = self._run_summarize("<p>No step.</p>", ticket(lastUpdate="2026-10-01T00:00:00Z"))
+        self.assertEqual(written["QA-5"]["aiNextStep"], "")
+
+    def test_write_briefs_stamps_the_next_step_and_drops_a_stale_one(self):
+        data = {"tickets": [{"key": "QA-5", "lastUpdate": "u1", "aiNextStep": "old step"}, {"key": "QA-6", "lastUpdate": "u2", "aiNextStep": "keep"}], "raised": []}
+        out = {}
+        with mock.patch.object(worker, "data_writers_busy", return_value=False), \
+                mock.patch.object(worker.Path, "read_text", return_value=__import__("json").dumps(data)), \
+                mock.patch("datafile.write_outputs", side_effect=lambda d: out.update(d)):
+            worker.write_briefs({"QA-5": {"aiSummary": "<p>x</p>", "aiSummaryAt": "t", "lastUpdate": "u1", "aiSummaryEvidence": "", "aiNextStep": ""}})
+        rows = {t["key"]: t for t in out["tickets"]}
+        self.assertNotIn("aiNextStep", rows["QA-5"])  # a fresh brief without a step: the card reads the brief
+        self.assertEqual(rows["QA-6"]["aiNextStep"], "keep")  # untouched tickets keep theirs
 
     def test_a_current_brief_is_kept_until_the_evidence_changes(self):
         t = ticket(dynatrace=DT, lastUpdate="2026-10-01T00:00:00Z")

@@ -1,11 +1,11 @@
 {
-  "_readme": "THE list of cloud models in Preferences → AI → Cloud. Add a model and it appears there, delete one and it goes — no code change; the AI worker re-reads this file on its next model fetch (a restart of the jira-ai container is not needed). Each entry: provider (cursor | claude | gemini); name (shown in Preferences; for Cursor also how the id is found in YOUR key's Cursor catalog); id (the exact API model id — required for claude and gemini, optional for cursor); maker (the group in the dropdown); outputUsd (USD per 1M output tokens — omit it and the Cursor price table in cursor-prices.json is used); efforts (any of low, medium, high, auto — the effort dropdown offers exactly these; auto = the model's own default, no instruction added); costly (true/false, optional — otherwise a model is costly when outputUsd >= costlyOutputUsd); note (a pricing caveat shown with the model). Order here = order in the dropdown within its maker.",
+  "_readme": "THE list of cloud models in Preferences → AI → Cloud. Add a model and it appears there, delete one and it goes — no code change; the AI worker re-reads this file on its next model fetch (a restart of the jira-ai container is not needed). Each entry: provider (cursor | claude | gemini); name (shown in Preferences; for Cursor also how the id is found in YOUR key's Cursor catalog); id (the exact API model id — required for claude and gemini, optional for cursor); maker (the group in the dropdown); outputUsd (USD per 1M output tokens — omit it and the Cursor price table in cursor-prices.json is used); efforts (any of low, medium, high, auto — the effort dropdown offers exactly these; auto = the model's own default, no instruction added); costly (true/false, optional — otherwise a model is costly when outputUsd >= costlyOutputUsd); note (a pricing caveat shown with the model); goodFor / watchOut (one short line each: what the model does well on THIS board's jobs — ticket briefs, PR reports and QA test plans, the Daily kit's stand-up / review / demo / release notes — and where it falls short; shown under the model in Preferences and in the guide). Order here = order in the dropdown within its maker.",
   "_costly": "A costly model gets the ⚠ and its cost note, runs only at Max and (with costlyShowEffort false) is fixed at Medium effort. Set the line below to move it; or set \"costly\" on a single model. Levels: Low up to $1 · Moderate up to $5 · High up to $10 · Max everything (per 1M output tokens).",
   "costlyOutputUsd": 15,
   "_costlyShowEffort": "false: a costly model is fixed at Medium effort and its effort dropdown is disabled. true: it offers the efforts listed for it.",
   "costlyShowEffort": false,
   "checked": "2026-12-29",
-  "_sources": "Prices: Cursor's Models & pricing page (read 29 Dec 2026 — see cursor-prices.json). Which models: the current list on that page, kept to the company's approved models, cheapest first within each level. Left out: the page's \"Older models\" (Claude 4.x, GPT-5.x, Gemini 2.5–3.7, GLM, Kimi, Muse Spark), models a newer one replaces at the same price (Claude 5.5 → 5.6 and GPT-6 / 6.1 Sol → 6.2 Sol in Cursor), models outside the approved list (Gemini 4 Carbon / Hydrogen / Neon, Gemini Helium, Muse Ember / Wonder) and the $40–50 tier (Claude Fable 5.2, GPT-6.x Astra).",
+  "_sources": "Prices: Cursor's Models & pricing page (read 29 Dec 2026 — see cursor-prices.json). Which models: the current list on that page with US data residency, plus the direct Anthropic / Google keys. Left out: the page's \"Older models\" (Claude 4.x, GPT-5.x, Gemini 2.5–3.7, GLM, Kimi, Muse Spark), models a newer one replaces at the same price in Cursor (Claude Sonnet / Opus 5.5 → 5.6, GPT-6 / 6.1 Sol → 6.2 Sol, GPT-6.2 → 6.3 Astra, Grok 4.5 / 4.6 → 4.7), models without US data residency (Gemini 3.1 Pro, Muse Ember, Muse Wonder) and speed / long-context modes (Fast, 500k), which are settings of a model rather than models.",
   "models": [
     {
       "provider": "cursor",
@@ -14,7 +14,9 @@
       "maker": "Anthropic",
       "outputUsd": 0.5,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Above 100k input tokens it bills 5x ($2.50 output)."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Daily ticket briefs, stand-ups and next steps — fast, cheap, keeps to the format.",
+      "watchOut": "Shallow on large PRs and subtle risks; prompts over 100k tokens bill 5x."
     },
     {
       "provider": "cursor",
@@ -22,7 +24,9 @@
       "maker": "OpenAI",
       "outputUsd": 0.5,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Bulk briefs and release-note drafts at the lowest GPT price.",
+      "watchOut": "Weak on code reasoning and long, multi-step reports."
     },
     {
       "provider": "cursor",
@@ -31,7 +35,9 @@
       "maker": "Cursor",
       "outputUsd": 2.5,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Included in Cursor's weekly usage pool; this rate applies only beyond it."
+      "note": "Included in Cursor's weekly usage pool; this rate applies only beyond it.",
+      "goodFor": "Code-aware briefs and PR notes from Cursor's included pool — no extra credit.",
+      "watchOut": "Plain business prose; stand-ups and release notes read flatter than Claude's."
     },
     {
       "provider": "cursor",
@@ -40,7 +46,9 @@
       "maker": "Google",
       "outputUsd": 3.75,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Long tickets and comment threads, digests across the whole board — fast with a big context.",
+      "watchOut": "Can loosen strict JSON on very long PR reports."
     },
     {
       "provider": "cursor",
@@ -48,7 +56,9 @@
       "maker": "OpenAI",
       "outputUsd": 5.0,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Balanced reasoning for the price — PR reports and QA test plans.",
+      "watchOut": "Slower than Flash or Haiku for quick briefs."
     },
     {
       "provider": "cursor",
@@ -57,7 +67,29 @@
       "maker": "Cursor",
       "outputUsd": 6.0,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Included in Cursor's weekly usage pool; this rate applies only beyond it. Above 256k input tokens it bills 2x."
+      "note": "Included in Cursor's weekly usage pool; this rate applies only beyond it.",
+      "goodFor": "Strong coding from the included pool — file risk notes, review prep, test plans.",
+      "watchOut": "Prompts over 256k input tokens bill 2x; prose less polished for demos."
+    },
+    {
+      "provider": "cursor",
+      "name": "Gemini 4 Hydrogen",
+      "maker": "Google",
+      "outputUsd": 7.5,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Newer Gemini 4 at a mid price — long context and multimodal; sprint demo scripts, review prep.",
+      "watchOut": "Newer here — less proven on the report's JSON than Claude or GPT."
+    },
+    {
+      "provider": "cursor",
+      "name": "Gemini Helium",
+      "maker": "Google",
+      "outputUsd": 7.5,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "1M context at a flat rate, thinking included — epics and very long tickets.",
+      "watchOut": "Overpays for small jobs; Flash is cheaper for daily briefs."
     },
     {
       "provider": "cursor",
@@ -65,7 +97,9 @@
       "maker": "Anthropic",
       "outputUsd": 10.0,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Adaptive thinking is always on."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Best all-rounder — accurate briefs, PR risk analysis, QA test plans, demo scripts.",
+      "watchOut": "20x Haiku's price; adaptive thinking is always on."
     },
     {
       "provider": "cursor",
@@ -73,14 +107,28 @@
       "maker": "OpenAI",
       "outputUsd": 10.0,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Near-top reasoning — complex PRs, release risk, long investigations.",
+      "watchOut": "Same price as Sonnet; wordier briefs unless effort is kept low."
     },
     {
       "provider": "cursor",
       "name": "Auto",
       "maker": "Cursor",
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Cursor's router (Teams / Enterprise) picks an included or a third-party model per request, so there is no fixed price: it runs only at Max. An included route draws on the pool; a third-party route bills at that model's rate."
+      "note": "Cursor's router (Teams / Enterprise) picks an included or a third-party model per request, so there is no fixed price: it runs only at Max. An included route draws on the pool; a third-party route bills at that model's rate.",
+      "goodFor": "When unsure: Cursor's router picks an included or third-party model per request.",
+      "watchOut": "No fixed price — a route can land on a $20–40 model, so Max only."
+    },
+    {
+      "provider": "cursor",
+      "name": "Gemini 4 Neon",
+      "maker": "Google",
+      "outputUsd": 15.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Strong reasoning one step below Argon — hard reviews at a lower price.",
+      "watchOut": "Costly for routine briefs."
     },
     {
       "provider": "cursor",
@@ -88,7 +136,9 @@
       "maker": "Anthropic",
       "outputUsd": 20.0,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Adaptive thinking is always on."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise). Adaptive thinking is always on.",
+      "goodFor": "Deepest Claude for hard reviews — security-sensitive PRs, release-risk calls.",
+      "watchOut": "Costly; overkill for daily briefs and stand-ups."
     },
     {
       "provider": "cursor",
@@ -96,7 +146,39 @@
       "maker": "Google",
       "outputUsd": 20.0,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise)."
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Top Gemini — a second opinion on a hard review; multimodal.",
+      "watchOut": "Costly; use for the few reports that need it."
+    },
+    {
+      "provider": "cursor",
+      "name": "Gemini 4 Carbon",
+      "maker": "Google",
+      "outputUsd": 20.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Top-tier Gemini 4 alongside Argon — complex, multi-step analysis.",
+      "watchOut": "Costly; newest Gemini 4, least proven on this board."
+    },
+    {
+      "provider": "cursor",
+      "name": "GPT-6.3 Astra",
+      "maker": "OpenAI",
+      "outputUsd": 40.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "OpenAI's most capable — the hardest planning and investigations.",
+      "watchOut": "$40 per 1M output: rarely worth it for this board's jobs."
+    },
+    {
+      "provider": "cursor",
+      "name": "Claude Fable 5.2",
+      "maker": "Anthropic",
+      "outputUsd": 40.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "note": "Third-party: billed at the API list price from prepaid credit (+ the Grok Build Token Rate on Teams / Enterprise).",
+      "goodFor": "Anthropic's most capable — long, hard investigations no other model finishes.",
+      "watchOut": "$40 per 1M output; needs data-retention approval on Teams / Enterprise; guardrail hits are routed to Opus."
     },
     {
       "provider": "claude",
@@ -105,7 +187,19 @@
       "maker": "Anthropic",
       "outputUsd": 0.5,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Above 100k input tokens it bills 5x ($2.50 output)."
+      "note": "Above 100k input tokens it bills 5x ($2.50 output).",
+      "goodFor": "Daily briefs, stand-ups and next steps — fast, cheap, keeps to the format.",
+      "watchOut": "Shallow on large PRs; prompts over 100k tokens bill 5x."
+    },
+    {
+      "provider": "claude",
+      "name": "Claude Sonnet 5.6",
+      "id": "claude-sonnet-5-6",
+      "maker": "Anthropic",
+      "outputUsd": 10.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Best all-rounder — briefs, PR risk analysis, QA test plans, demo scripts.",
+      "watchOut": "20x Haiku's price."
     },
     {
       "provider": "claude",
@@ -113,7 +207,19 @@
       "id": "claude-sonnet-5-5",
       "maker": "Anthropic",
       "outputUsd": 10.0,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Same price as 5.6 and on the company's approved-model list.",
+      "watchOut": "Superseded by 5.6 — keep it only where 5.6 is not yet approved."
+    },
+    {
+      "provider": "claude",
+      "name": "Claude Opus 5.6",
+      "id": "claude-opus-5-6",
+      "maker": "Anthropic",
+      "outputUsd": 20.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Deepest Claude for hard, security-sensitive reviews.",
+      "watchOut": "Costly; overkill for daily work."
     },
     {
       "provider": "claude",
@@ -121,7 +227,19 @@
       "id": "claude-opus-5-5",
       "maker": "Anthropic",
       "outputUsd": 20.0,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "On the company's approved-model list; hard reviews.",
+      "watchOut": "Superseded by 5.6 at the same price."
+    },
+    {
+      "provider": "claude",
+      "name": "Claude Fable 5.2",
+      "id": "claude-fable-5-2",
+      "maker": "Anthropic",
+      "outputUsd": 40.0,
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Anthropic's most capable — long, hard investigations.",
+      "watchOut": "$40 per 1M output; data-retention approval may be required."
     },
     {
       "provider": "gemini",
@@ -130,7 +248,9 @@
       "maker": "Google",
       "outputUsd": 0.4,
       "efforts": ["low", "medium", "high", "auto"],
-      "note": "Google's list price on the company's approved-model list; not in Cursor's list."
+      "note": "Google's list price on the company's approved-model list; not in Cursor's list.",
+      "goodFor": "The cheapest option — one-line next steps, short briefs.",
+      "watchOut": "Struggles with long or multi-step prompts like PR reports."
     },
     {
       "provider": "gemini",
@@ -138,7 +258,29 @@
       "id": "gemini-3.8-flash",
       "maker": "Google",
       "outputUsd": 3.75,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Long tickets and board-wide digests — fast with a big context.",
+      "watchOut": "Can loosen strict JSON on very long reports."
+    },
+    {
+      "provider": "gemini",
+      "name": "Gemini 4 Hydrogen",
+      "id": "gemini-4-hydrogen",
+      "maker": "Google",
+      "outputUsd": 7.5,
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Mid-priced Gemini 4 — demo scripts, review prep, long context.",
+      "watchOut": "Newer — less proven on the report's JSON."
+    },
+    {
+      "provider": "gemini",
+      "name": "Gemini Helium",
+      "id": "gemini-helium",
+      "maker": "Google",
+      "outputUsd": 7.5,
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "1M context at a flat rate — epics and very long tickets.",
+      "watchOut": "Overpays for small jobs."
     },
     {
       "provider": "gemini",
@@ -146,7 +288,9 @@
       "id": "gemini-4-argon",
       "maker": "Google",
       "outputUsd": 20.0,
-      "efforts": ["low", "medium", "high", "auto"]
+      "efforts": ["low", "medium", "high", "auto"],
+      "goodFor": "Top Gemini — a second opinion on hard reviews.",
+      "watchOut": "Costly."
     }
   ]
 }

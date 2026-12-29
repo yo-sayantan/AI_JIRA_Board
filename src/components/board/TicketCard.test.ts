@@ -163,3 +163,24 @@ describe('vulnerability chip', () => {
     expect(render({ ...ticket, vulnFixes: { ...vulnFixes, items: [] } })).toBeNull()
   })
 })
+
+describe('the AI next step under the title', () => {
+  const mount = (props: Record<string, unknown>) => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    act(() => root!.render(createElement(TicketCard, { ticket, now: Date.now(), onOpen: () => {}, ...props })))
+  }
+  it('shows one line with the full text in its tooltip', () => {
+    mount({ nextStep: 'Ask a second reviewer on #412' })
+    const line = host!.querySelector('[data-next-step]') as HTMLElement
+    expect(line.textContent).toContain('Ask a second reviewer on #412')
+    expect(line.getAttribute('title')).toContain('Ask a second reviewer on #412')
+    expect(line.textContent).toContain('Next step:') // for screen readers
+  })
+  it('is absent without one (or with the switch off — the column passes null)', () => {
+    mount({ nextStep: null })
+    expect(host!.querySelector('[data-next-step]')).toBeNull()
+  })
+})
+

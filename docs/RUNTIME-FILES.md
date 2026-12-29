@@ -28,6 +28,8 @@ these files. All of them are git-ignored; none is ever needed in a commit.
 | `reports/.status.json` | `pr_report.py status-add/remove` (runners, worker) | `server/reports.mjs externalGenerating`, `sync-reports.mjs` | `{ generating: { KEY: { pid, startedAt } } }` — who is building what; dead PIDs and rows older than 25 min are ignored. |
 | `reports/.base-<KEY>.json` | AI worker | AI worker | Snapshot of the deterministic base while enriching; restored on failure, deleted after. |
 | `reports/index.js` | `local-runner/sync-reports.mjs` | the browser on `file://` | `window.__JIRA_PR_REPORTS__` — every report inlined, plus `generating`. |
+| `digests/<kind>.facts.json` | AI worker (`request_digest`, from the board's POST) | AI worker (`run_digest`) | The Daily kit facts the board built (`src/lib/digest.ts`) for `standup` · `review` · `demo` · `release`. |
+| `digests/<kind>.json` | AI worker (`run_digest`, atomic) | worker `GET /api/digests` → the Daily kit | `{ state, html, generator, generatedAt, factsDate, window, error }` — the last AI write-up, kept while a new one is queued or running. Git- and docker-ignored. |
 | `demo/data.json` | you (by hand) | the board in Demo mode, `src/demo/data.ts` (compiled copy) | The sample board behind Preferences → Demo mode — invented tickets, kept beside the real dump so they can be read and edited. **Tracked in git**, unlike the real dump. |
 | `models/` | Ollama (pulls), you (`*.gguf`) | `server/ollama.mjs` (gates the container), Ollama (`/root/.ollama`) | Ollama's whole store plus hand-dropped weights. The AI-Ollama container runs only when Preferences' toggle is on **and** this holds a model. |
 
