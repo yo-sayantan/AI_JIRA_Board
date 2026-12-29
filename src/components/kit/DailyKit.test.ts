@@ -45,10 +45,12 @@ describe('Daily kit', () => {
     const cards = [...body.querySelectorAll('[data-kit-tracker] [data-pulse]')]
     expect(cards.length).toBe(buildPulse(data, { requiredApprovals: 2 }).tickets.length)
     expect(body.querySelector('[data-kit-tracker] section')?.getAttribute('aria-label')).toMatch(/^Blocked: \d+$/)
-    // DEMO-244 bounced back from QA: its card says so, and ends in a line to say
+    // DEMO-244 bounced back from QA: its card says so, and lists what to say, point by point
     const bounced = body.querySelector('[data-pulse="DEMO-244"]')!
     expect(bounced.textContent).toContain('went back once')
-    expect(bounced.textContent).toMatch(/Say DEMO-244 /)
+    expect([...bounced.querySelectorAll('[data-points] li')].length).toBeGreaterThan(1)
+    // one card per row, nothing clamped
+    expect(body.querySelector('[data-kit-tracker] .line-clamp-2, [data-kit-tracker] .line-clamp-3, [data-kit-tracker] .truncate')).toBeNull()
   })
 
   it('a pulse tile is a shortcut: the tracker, filtered to what it counts — and a second press clears it', async () => {
@@ -70,13 +72,27 @@ describe('Daily kit', () => {
     expect(body.querySelectorAll('[data-kit-tracker] [data-pulse]').length).toBe(buildPulse(data, { requiredApprovals: 2 }).tickets.length)
   })
 
-  it('copies one ticket’s update line', async () => {
+  it('a card collapses to its header and opens again; Collapse all closes every card', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
+    const body = await render()
+    const card = () => body.querySelector('[data-pulse="DEMO-210"]')!
+    expect(card().getAttribute('data-open')).toBe('true')
+    await act(async () => (body.querySelector('[aria-label="Collapse DEMO-210"]') as HTMLButtonElement).click())
+    expect(card().getAttribute('data-open')).toBe('false')
+    await act(async () => (body.querySelector('[aria-label="Expand DEMO-210"]') as HTMLButtonElement).click())
+    expect(card().getAttribute('data-open')).toBe('true')
+    await act(async () => button('Collapse all').click())
+    expect(body.querySelectorAll('[data-pulse][data-open="true"]').length).toBe(0)
+    expect(button('Expand all')).toBeTruthy()
+  })
+
+  it('copies one ticket’s talking points', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
     const writeText = vi.fn(async () => {})
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await render()
-    await act(async () => (document.querySelector('[aria-label="Copy the update for DEMO-210"]') as HTMLButtonElement).click())
-    expect((writeText.mock.calls[0] as unknown as [string])[0]).toMatch(/^DEMO-210 .* — Blocked/)
+    await act(async () => (document.querySelector('[aria-label="Copy the talking points for DEMO-210"]') as HTMLButtonElement).click())
+    expect((writeText.mock.calls[0] as unknown as [string])[0]).toMatch(/^DEMO-210 [^\n]+\n- Blocked/)
   })
 
   it('the stand-up is one tab away, with its empty sections folded into "All clear"', async () => {

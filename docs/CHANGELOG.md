@@ -8,12 +8,14 @@ code does now, so a reader can check them against the tree.
 - **The Daily kit tracks every ticket.** A new first tab, **Tracker**, gives each ticket a card: the To Do → Done track and
   where it stopped, working days in its lane, bounce-backs and carried-over sprints, then its blockers, errors, struggles,
   questions and review needs — from the status history, comments (classified by bounded word lists), PRs, Jenkins, Checkmarx,
-  Dynatrace and "is blocked by" links (`src/lib/pulse.ts`, pure) — the newest comment, and a **Say** line to copy. A pulse
+  Dynatrace and "is blocked by" links (`src/lib/pulse.ts`, pure) — the latest comments, and **Talking points** to copy. A pulse
   strip of six numbers sits above the tabs, each a filter shortcut; the other kits' sections are cards with an **All clear**
   note for the empty ones; the stand-up's blockers and watch-outs read the same signals; **Write with AI** works for the
   tracker too (`digest-tracker.md`). Connected tickets — sub-tasks, the QA ticket, issue links — sit side by side in one
   thread (and are copied and sent to the AI as one); QA tickets ride with the ticket they test and never rank the list or
-  count; a card alone on its row fills the width in two columns. Jira mention markup reads `@someone`, not an account id.
+  count; one full-width card per row with nothing cut, opening and closing (Expand / Collapse all), each with **Talking
+  points** — what to cover, point by point, copied as a list. Jira mentions and wiki markup (images, links, `{{code}}`) read
+  as text.
   The header chip is new and icon-only: a three-ticket glyph in the lane colours, a lane-gradient rim, and a badge counting
   your own blocked or failing tickets.
 - **Fixes found by the help-guide audit.** A Cloud-only setup (the Atlassian Cloud key — token + email — and a

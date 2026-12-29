@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bundledDemoDump } from '../demo/data'
 import type { JiraData, Ticket } from '../types'
-import { attentionCount, buildPulse, classifyComment, matchesFilter, pulseOf, workdaysSince } from './pulse'
+import { attentionCount, buildPulse, classifyComment, matchesFilter, pointsText, pulseOf, threadPoints, workdaysSince } from './pulse'
 
 // A Thursday. The tickets' histories are local dates, like the dump's.
 const NOW = Date.parse('2026-10-08T09:00:00')
@@ -89,12 +89,12 @@ describe('one ticket: stage, time in the lane, bounce-backs', () => {
     expect(p.journey.map((j) => j.label)).toEqual(['In Progress', 'Blocked'])
   })
 
-  it('the say-line quotes a long comment, it does not paste it', () => {
-    const long = `Testing in the shared environment shows the lookup ${'still failing '.repeat(20)}`
-    const p = pulseOf(t({ updateLog: [{ when: '2026-10-07', text: 'In Progress' }], comments: [{ author: 'Sam', when: '2026-10-07T10:00:00Z', body: long }] }), { now: NOW })
-    const quote = p.say.match(/Sam: (“[^”]*”)/)![1]
-    expect(quote.length).toBeLessThanOrEqual(102)
-    expect(quote.endsWith('…”')).toBe(true)
+  it('talking points say a long comment and the next step in full — nothing is cut', () => {
+    const long = `Testing in the shared environment shows the lookup ${'still failing on the second call '.repeat(12)}— needs the cache flushed.`
+    const next = `Flush the cache, re-run the lookup suite on the shared environment and ${'confirm each tenant '.repeat(8)}before merging.`
+    const p = pulseOf(t({ updateLog: [{ when: '2026-10-07', text: 'In Progress' }], aiNextStep: next, comments: [{ author: 'Sam', when: '2026-10-07T10:00:00Z', body: long }] }), { now: NOW })
+    expect(p.points).toEqual([`In Progress for 1 working day.`, `Sam (yesterday): “${long}”`, `Next: ${next}`])
+    expect(p.points.join('')).not.toContain('…')
   })
 
   it('a lane held too long, a carried-over sprint and a quiet ticket are struggles — said once each', () => {
@@ -103,7 +103,7 @@ describe('one ticket: stage, time in the lane, bounce-backs', () => {
     expect(p.signals[0].text).toBe('In Review for 8 working days')
     expect(p.signals[1].text).toBe('Carried over from 2 earlier sprints')
     // quiet since the lane change = the same fact as "In Review for 8 working days": not repeated as "No activity"
-    expect(p.say).toBe('ABC-1 A ticket — In Review for 8 working days. Carried over from 2 earlier sprints.')
+    expect(p.points).toEqual(['In Review for 8 working days — past the usual 3 working days for In Review.', 'Carried over from 2 earlier sprints.'])
   })
 
   it('a ticket waiting on an open "is blocked by" link is blocked, whatever its lane', () => {
@@ -176,12 +176,12 @@ describe('one ticket: what the proof sources and reviews say', () => {
     const p = pulseOf(t({ column: 'done', status: 'Done', sprintCount: 3, prs: [{ id: 7, repo: 'svc', state: 'merged' }] }), { now: NOW })
     expect(p.health).toBe('done')
     expect(p.signals).toEqual([])
-    expect(p.say).toBe('ABC-1 A ticket — Done (svc #7 merged).')
+    expect(p.points).toEqual(['Done — svc #7 merged.'])
   })
 
   it('a stopped ticket with nothing written says so, instead of "No blockers"', () => {
     const p = pulseOf(t({ column: 'hold', status: 'On Hold', updateLog: [{ when: '2026-10-05', text: 'On Hold' }] }), { now: NOW })
-    expect(p.say).toBe('ABC-1 A ticket — On Hold for 3 working days. No reason written on the ticket yet.')
+    expect(p.points).toEqual(['On Hold for 3 working days.', 'No reason written on the ticket yet — add a comment saying what it waits on.'])
   })
 })
 
@@ -231,6 +231,33 @@ describe('the board', () => {
     expect(attentionCount(data, { now: NOW })).toBe(1)
     expect(tickets.filter((p) => matchesFilter(p, 'qa')).map((p) => p.key).sort()).toEqual(['D-2', 'Q-9'])
     expect(tickets.filter((p) => matchesFilter(p, 'blocked')).map((p) => p.key)).toEqual(['X-1'])
+  })
+
+  it('a thread lead speaks for its connected tickets, before its next step; Copy gives the points as a list', () => {
+    const data: JiraData = {
+      tickets: [
+        t({ key: 'D-1', title: 'Export', column: 'rev', status: 'In Review', updateLog: [{ when: '2026-10-07', text: 'In Review' }], aiNextStep: 'Merge #9' }),
+        t({ key: 'D-2', title: 'QA - Export', type: 'Sub-Task', column: 'blocked', status: 'Blocked', parentKey: 'D-1', updateLog: [{ when: '2026-10-07', text: 'Blocked' }], comments: [{ author: 'Ana', when: '2026-10-07T09:00:00Z', body: 'Test environment is down.' }] }),
+      ],
+      completed: [],
+    }
+    const th = buildPulse(data, { now: NOW }).threads[0]
+    const points = threadPoints(th)
+    expect(points).toEqual([
+      'In Review for 1 working day.',
+      'Nothing in its way.',
+      'D-2 (QA sub-task): Blocked for 1 working day — Ana: “Test environment is down.”',
+      'Next: Merge #9.',
+    ])
+    expect(pointsText(th.lead, points)).toBe(`D-1 Export\n${points.map((x) => `- ${x}`).join('\n')}\n`)
+  })
+
+  it('Jira wiki markup reads as text: images, links and {{code}}', () => {
+    const body = 'See [ABC-9|https://jira.example.com/browse/ABC-9|smart-link] and {{Schema.xsd}}: !image-2026.png|width=596,alt="shot"! done'
+    expect(pulseOf(t({ comments: [{ author: 'Sam', when: '2026-10-07T10:00:00Z', body }] }), { now: NOW }).comments[0].text).toBe('See ABC-9 and Schema.xsd: [image] done')
+    const start = performance.now()
+    classifyComment(`${'['.repeat(30_000)}${'|'.repeat(30_000)}${'!'.repeat(30_000)}${'{{'.repeat(15_000)}`)
+    expect(performance.now() - start).toBeLessThan(500)
   })
 
   it('Jira mention markup reads as a name, not an account id', () => {

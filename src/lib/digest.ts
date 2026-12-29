@@ -1,5 +1,5 @@
 import type { CompletedTicket, JiraData, PullRequest } from '../types'
-import { buildsOf, effectiveType, nextStepOf, parseSprint, prListOf, type SprintInfo } from './format'
+import { NEXT_STEP_FULL, buildsOf, effectiveType, nextStepOf, parseSprint, prListOf, type SprintInfo } from './format'
 import { readinessOf, type TicketLookup } from './moveRules'
 import { HEALTH_META, buildPulse, failingBuilds, isOpenPr, isStatusEntry, laneOf as lane, plural, prName, pulseOf, stillVulnerable, stripHtml, type PulseThread, type TicketPulse } from './pulse'
 
@@ -134,7 +134,7 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
     .sort((a, b) => ORDER.indexOf(a.column) - ORDER.indexOf(b.column))
     .map((t) => {
       const open = prListOf(t).filter(isOpenPr)
-      const step = nextStepOf(t)
+      const step = nextStepOf(t, NEXT_STEP_FULL)
       const need = open.length ? prNeed(open[0], required) : null
       const detail = step ?? need?.text ?? (t.column === 'prog' && !prListOf(t).length ? 'No pull request yet' : undefined)
       return item(t, `${lane(t)}${detail ? ` — ${detail}` : ''}`, need?.tone === 'bad' ? 'bad' : undefined)

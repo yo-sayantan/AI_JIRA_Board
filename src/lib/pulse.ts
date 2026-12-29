@@ -1,6 +1,6 @@
 import type { ColumnKey, JiraData, PullRequest, Ticket } from '../types'
 import { COLUMN_META, QA_IN_PROGRESS, isQaInProgress, mapStatusToColumn } from './columns'
-import { buildsOf, dynatraceFailedSpans, dynatraceOf, nextStepOf, prListOf, vulnFixesOf, workdaysBetween } from './format'
+import { NEXT_STEP_FULL, buildsOf, dynatraceFailedSpans, dynatraceOf, nextStepOf, prListOf, vulnFixesOf, workdaysBetween } from './format'
 import { isQaTicket } from './moveRules'
 
 /**
@@ -84,8 +84,8 @@ export interface TicketPulse {
   /** The status history, oldest first, at most JOURNEY_MAX steps. */
   journey: PulseStep[]
   next: string | null
-  /** One line to say or paste about this ticket. */
-  say: string
+  /** What to cover when giving this ticket's update, point by point — full text, nothing cut. */
+  points: string[]
   /** A QA ticket (moveRules.isQaTicket) — raised for QA to work on, so it never ranks the list or counts as the owner's. */
   qa: boolean
   /** On the board in its own right (data.tickets), not only nested under a parent's sub-tasks. */
@@ -163,6 +163,8 @@ export const IDLE_LIMIT = 4
 /** Comments older than this (calendar days) are context, not signals. */
 const COMMENT_WINDOW_DAYS = 14
 const MAX_COMMENT = 2000
+/** Text shown in full: a comment, a question. A bound only against a pasted log, far past any real comment. */
+const FULL_TEXT = 1500
 const COMMENTS_SHOWN = 3
 const JOURNEY_MAX = 6
 const DAY = 86_400_000
@@ -188,6 +190,10 @@ export function stripHtml(s: string | null | undefined, max = 160): string {
     // Jira's raw mention markup: Cloud "[~accountid:5b10…]" names no one readable; Data Center "[~jsmith]" names a login.
     .replace(/\[~accountid:[^\]\s]{1,128}\]/g, '@someone')
     .replace(/\[~([^\]\s]{1,64})\]/g, '@$1')
+    // Jira wiki markup: an embedded image "!shot.png|width=596!", a link "[text|url]" / "[url|url|smart-link]", "{{code}}".
+    .replace(/!([^!\s|]{1,200}\.(?:png|jpe?g|gif|svg|webp))(?:\|[^!\n]{0,300})?!/gi, '[image]')
+    .replace(/\[([^\]|\n]{1,300})\|[^\]\n]{0,600}\]/g, '$1')
+    .replace(/\{\{([^}\n]{0,300})\}\}/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
@@ -360,10 +366,10 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
     const message = read.flatMap((i) => i.summary?.errors ?? []).sort((a, b) => b.count - a.count)[0]?.message
     if (failed > 0) {
       const where = first ? ` — first in ${[first.service, first.name].filter(Boolean).join(': ')}` : ''
-      add({ kind: 'error', code: 'dt-failed', text: `Dynatrace: ${plural(failed, 'failed request')}${where}${message ? ` · “${stripHtml(message, 90)}”` : ''}`, source: 'dynatrace', when: ev.fetchedAt })
+      add({ kind: 'error', code: 'dt-failed', text: `Dynatrace: ${plural(failed, 'failed request')}${where}${message ? ` · “${stripHtml(message, 400)}”` : ''}`, source: 'dynatrace', when: ev.fetchedAt })
     }
     const problems = read.flatMap((i) => i.summary?.problems ?? []).filter((p) => (p.status ?? '').toUpperCase() === 'ACTIVE')
-    if (problems.length) add({ kind: 'error', code: 'dt-problem', text: `Dynatrace: open problem — ${stripHtml(problems[0].title, 90)}`, source: 'dynatrace', when: ev.fetchedAt })
+    if (problems.length) add({ kind: 'error', code: 'dt-problem', text: `Dynatrace: open problem — ${stripHtml(problems[0].title, 400)}`, source: 'dynatrace', when: ev.fetchedAt })
   }
 
   // Review: what the pull requests need.
@@ -393,7 +399,7 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
   const shown: PulseComment[] = comments.slice(0, COMMENTS_SHOWN).map((c) => ({
     author: c.author ?? null,
     when: c.when ?? null,
-    text: stripHtml(c.body, 220),
+    text: stripHtml(c.body, FULL_TEXT),
     tag: classifyComment(c.body),
   }))
   if (!done) {
@@ -402,10 +408,10 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
       if (fromComments >= 3 || now - (tsOf(c.when) || 0) > COMMENT_WINDOW_DAYS * DAY) break
       const tag = classifyComment(c.body)
       if (tag !== 'blocker' && tag !== 'error' && tag !== 'struggle' && tag !== 'question') continue
-      add({ kind: tag, code: 'comment', text: `“${stripHtml(c.body, 140)}”`, source: 'comment', who: c.author ?? null, when: c.when })
+      add({ kind: tag, code: 'comment', text: `“${stripHtml(c.body, FULL_TEXT)}”`, source: 'comment', who: c.author ?? null, when: c.when })
       fromComments++
     }
-    for (const q of (t.openQuestions ?? []).slice(0, 2)) add({ kind: 'question', code: 'open-question', text: `Open question: ${stripHtml(q, 140)}`, source: 'brief' })
+    for (const q of (t.openQuestions ?? []).slice(0, 2)) add({ kind: 'question', code: 'open-question', text: `Open question: ${stripHtml(q, FULL_TEXT)}`, source: 'brief' })
   }
 
   signals.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
@@ -422,7 +428,7 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
           ? 'not-started'
           : 'on-track'
 
-  const next = done ? null : nextStepOf(t)
+  const next = done ? null : nextStepOf(t, NEXT_STEP_FULL)
   const journey: PulseStep[] = history.slice(-JOURNEY_MAX).map((h) => ({ when: h.when.slice(0, 10), label: h.text, column: h.column }))
 
   return {
@@ -442,7 +448,7 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
     comments: shown,
     journey,
     next,
-    say: sayLine(t, { lane, inLaneDays, signals, next, done }),
+    points: pointsOf(t, { lane, inLaneDays, signals, next, done, now }),
     qa: isQaTicket(t),
     onBoard: opts.onBoard !== false,
     counted: opts.onBoard !== false && !isQaTicket(t),
@@ -450,43 +456,73 @@ export function pulseOf(t: Ticket, opts: PulseOptions = {}): TicketPulse {
   }
 }
 
-/** "ABC-12 Export to CSV — In Review for 3 working days. svc #41: 1/2 approvals — needs 1 more. Next: ask a second reviewer." */
-function sayLine(
+/** "today" · "yesterday" · "5 days ago" — when a comment was written, as said out loud. */
+function ago(when: string | null | undefined, now: number): string {
+  const ts = tsOf(when)
+  if (Number.isNaN(ts)) return ''
+  // Calendar days, not 24-hour periods: last evening is "yesterday" at nine the next morning.
+  const day = (n: number) => new Date(n).setHours(0, 0, 0, 0)
+  const d = Math.round((day(now) - day(ts)) / DAY)
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`
+}
+
+/** Ends a point with a full stop unless it already has one — inside a closing quote counts (“…again.”). */
+const sentence = (s: string) => (!s || /[.!?][”"]?$/.test(s) ? s : `${s}.`)
+
+/** A signal as a point: a comment names who said it and when, then quotes it in full. */
+function signalPoint(s: PulseSignal, now: number): string {
+  if (s.source !== 'comment') return sentence(s.text)
+  const when = s.when ? ago(s.when, now) : ''
+  return sentence(`${s.who ?? 'A comment'}${when ? ` (${when})` : ''}: ${s.text}`)
+}
+
+/**
+ * The talking points for one ticket, in the order an update is given: where it stands and for how long, everything in its
+ * way (blockers, errors, struggles, questions, review), what is ready, then the next step. Full text — a long comment or next
+ * step is said in full, never cut mid-sentence.
+ */
+function pointsOf(
   t: Ticket,
-  p: { lane: string; inLaneDays: number | null; signals: PulseSignal[]; next: string | null; done: boolean },
-): string {
-  const head = `${t.key} ${stripHtml(t.title, 70)}`
+  p: { lane: string; inLaneDays: number | null; signals: PulseSignal[]; next: string | null; done: boolean; now: number },
+): string[] {
   if (p.done) {
     const merged = prListOf(t).filter((x) => x.state === 'merged')
-    return `${head} — Done${merged.length ? ` (${merged.map(prName).join(', ')} merged)` : ''}.`
+    return [`Done${merged.length ? ` — ${merged.map(prName).join(', ')} merged` : ''}.`]
   }
-  const status = `${p.lane}${p.inLaneDays !== null && p.inLaneDays > 0 ? ` for ${days(p.inLaneDays)}` : ''}`
-  // The status, and the time in it, are said first — so neither is repeated as an issue.
-  const issues = p.signals
-    .filter((s) => s.kind !== 'progress' && s.code !== 'blocked' && s.code !== 'hold' && s.code !== 'lane')
-    .slice(0, 2)
-    .map((s) => (s.source === 'comment' ? `${s.who ? `${s.who}: ` : ''}${clipQuote(s.text, 100)}` : s.text))
-  const stopped = p.signals.some((s) => s.code === 'blocked' || s.code === 'hold')
-  const ready = p.signals.find((s) => s.kind === 'progress')
   const limit = LANE_LIMIT[t.column]
-  const overdue = limit !== undefined && p.signals.some((s) => s.code === 'lane') ? ` That is past the usual ${days(limit)} for ${p.lane}` : ''
-  const middle = issues.length
-    ? ` ${issues.join('; ')}`
-    : stopped
-      ? ' No reason written on the ticket yet'
-      : overdue || (ready ? ` ${ready.text}` : ' No blockers')
-  const next = p.next ? ` Next: ${stripHtml(p.next, 140)}` : ''
-  return `${head} — ${status}.${sentence(middle)}${sentence(next)}`.trimEnd()
+  const overdue = limit !== undefined && p.signals.some((s) => s.code === 'lane')
+  const stopped = p.signals.some((s) => s.code === 'blocked' || s.code === 'hold')
+  const since = p.inLaneDays ? ` for ${days(p.inLaneDays)}` : p.inLaneDays === 0 ? ', since today' : ''
+  const out = [sentence(`${p.lane}${since}${overdue ? ` — past the usual ${days(limit!)} for ${p.lane}` : ''}`)]
+  // The status and the time in it are the first point, so they are not repeated as an issue.
+  const issues = p.signals.filter((s) => s.code !== 'blocked' && s.code !== 'hold' && s.code !== 'lane')
+  if (stopped && !issues.some((s) => s.kind === 'blocker' || s.source === 'comment')) out.push('No reason written on the ticket yet — add a comment saying what it waits on.')
+  for (const s of issues) out.push(signalPoint(s, p.now))
+  if (!issues.length && !stopped && !overdue) out.push('Nothing in its way.')
+  if (p.next) out.push(sentence(`Next: ${p.next}`))
+  return out
 }
 
-/** A quoted comment cut to `max` characters, quotes kept: a say-line quotes, it does not paste the whole comment. */
-function clipQuote(q: string, max: number): string {
-  const inner = q.replace(/^“|”$/g, '')
-  return inner.length > max ? `“${inner.slice(0, max - 1).trimEnd()}…”` : q
+/** One point for a connected ticket: which it is, where it stands, and the most serious thing in its way. */
+function linkedPoint(p: TicketPulse, relation: string): string {
+  const issue = p.signals.find((s) => s.kind !== 'progress' && s.code !== 'blocked' && s.code !== 'hold' && s.code !== 'lane')
+  const where = p.health === 'done' ? 'Done' : `${p.lane}${p.inLaneDays ? ` for ${days(p.inLaneDays)}` : ''}`
+  const what = issue ? ` — ${issue.who ? `${issue.who}: ` : ''}${issue.text}` : ''
+  return sentence(`${p.key} (${relation}): ${where}${what}`)
 }
 
-/** Ends a clause with a full stop unless it already has one — inside a closing quote counts (“…again.”). */
-const sentence = (s: string) => (!s || /[.!?][”"]?$/.test(s) ? s : `${s}.`)
+/** A thread lead's talking points with one point per connected ticket, before its next step — one update for the whole piece. */
+export function threadPoints(th: PulseThread): string[] {
+  const own = th.lead.points
+  const at = own.findIndex((x) => x.startsWith('Next: '))
+  const linked = th.linked.map(({ pulse, relation }) => linkedPoint(pulse, relation))
+  return at < 0 ? [...own, ...linked] : [...own.slice(0, at), ...linked, ...own.slice(at)]
+}
+
+/** What a card's Copy puts on the clipboard: the ticket, then its points as a list. */
+export function pointsText(p: Pick<TicketPulse, 'key' | 'title'>, points: readonly string[]): string {
+  return `${p.key} ${p.title}\n${points.map((x) => `- ${x}`).join('\n')}\n`
+}
 
 // ── the board ────────────────────────────────────────────────────────────────
 

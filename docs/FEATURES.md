@@ -351,17 +351,21 @@ it), its QA ticket and the tickets it links to on the board (never the epic) sid
 one update covers one piece of work (`pulse.ts::threadsOf`). Threads are grouped blocked → at risk → on track → not started →
 done by the **owner's own** tickets; a QA ticket (`moveRules.isQaTicket` — raised for QA to work on) rides with the ticket it
 tests, carries a QA tag, never ranks the list and never counts in the strip or the badge, and QA tickets with no ticket of
-the owner's on the board sit last under **QA tickets**. A card alone on its row fills the width and splits into two columns
-(where it stands | what is in its way — a container query); connected cards share the row. This reorganisation is the
-kit's alone: the board's lanes and cards are unchanged. Each card shows
+the owner's on the board sit last under **QA tickets**. One card per row, full width, as tall as its content — nothing is cut
+(titles, comments, next steps in full; the board card's own next step stays one line). Connected tickets hang indented
+under their lead on a rail. A card opens and closes from its title or chevron (done tickets start closed; **Expand all /
+Collapse all**); closed it is one line with chips counting what is in its way. Open, it splits (a container query) into
+**What is going on** — every signal, the latest comments in full (Jira mentions and wiki markup read as text), the dated
+history — and **Talking points**: where it stands and for how long, each blocker, error, struggle, question and review need,
+what is ready, a point per connected ticket on the lead, and the next step, with **Copy** for the list. This reorganisation
+is the kit's alone: the board's lanes and cards are unchanged. Each card shows
 the To Do → Done track with where the ticket is (a stopped one's segment turns rose; hover for the status history), how many
 working days it has been there, how often it went back a lane and how many sprints it was carried over; then what is in its
 way, most serious first — **blockers** (Blocked / On Hold, an open "is blocked by" link, a recent comment that says it is
 waiting), **errors** (a failing Jenkins build and its stage, a Dynatrace failure with where it starts and the top message, an
 open Checkmarx finding, a comment reporting an error), **struggles** (went back a lane, past the usual days for its lane —
 In Progress 5, In Review 3, QA 3 — carried over, quiet for 4 working days), **questions** (from comments and the brief's open
-questions) and **review** needs; the newest comment, tagged by what it says; and a **Say** line — the ticket's update in one
-sentence — with its own copy button. Comments are classified by fixed, bounded word lists (no AI), from the last two weeks.
+questions) and **review** needs; the latest comments, each tagged by what it says; and its **Talking points**. Comments are classified by fixed, bounded word lists (no AI), from the last two weeks.
 `src/lib/pulse.ts`, `components/kit/Tracker.tsx`.
 **Stand-up** (since the last working day — Friday on a Monday: what moved, today's focus with each ticket's next step,
 blockers with the latest comment — plus tickets blocked by a link or a comment — and watch-outs, which add Dynatrace
