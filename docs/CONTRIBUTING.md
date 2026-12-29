@@ -134,7 +134,14 @@ through `runner-env.sh` (`refuse_if_locked` / `acquire_lock_or_exit`) and `dataf
 **Change behaviour at all.** Find the sentence in `docs/` that describes the old behaviour and
 change it in the same PR (`DEPLOYMENT.md`, `USAGE.md`, `ARCHITECTURE.md`, `API.md`,
 `RUNTIME-FILES.md`, `SECURITY.md`, the help guide in `help/` (the page whose name matches the topic), `jira-intern/CONFIG.md`
-for config keys). Add a line to `docs/CHANGELOG.md`.
+for config keys). Add a line to `docs/CHANGELOG.md` under **Unreleased**.
+
+**Cut a release.** Move the **Unreleased** entries into a new `## X.Y.0 — <date>` section (grouped by area, the PR in
+brackets after each entry, a summary, "Upgrading from …" notes for anything a user or API client must do, and the test
+counts under **Verified**), set `version` in `package.json` and both top `version` fields of `package-lock.json`, and
+merge that through a PR. Then tag the merge commit `X.Y.0` (no `v`) and publish a GitHub release named `vX.Y` with the
+same notes and a compare link to the previous tag. A major number marks a change someone must act on (an API status
+code, a renamed control, a retired model).
 
 ## Style
 
