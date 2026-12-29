@@ -201,6 +201,8 @@ function TrackerCard({
   const signals = p.signals.filter((s) => s.code !== 'blocked' && s.code !== 'hold' && s.code !== 'lane')
   const quoted = new Set(signals.filter((s) => s.source === 'comment').map((s) => s.when))
   const comments = p.comments.filter((c) => !quoted.has(c.when)).slice(0, COMMENTS_SHOWN)
+  // A third column only pays when there is something to put in it.
+  const threeUp = comments.length > 0
   const summary = KIND_ORDER.map((k) => [k, signals.filter((s) => s.kind === k).length] as const).filter(([, n]) => n > 0)
 
   return (
@@ -266,33 +268,40 @@ function TrackerCard({
             transition={COLLAPSE}
             className="overflow-hidden"
           >
-            {/* Wide: what is going on | the talking points. Narrow: one under the other. */}
+            {/* Narrow: one under the other. Wide: what is going on (and the comments) | the talking points.
+                Very wide, with comments: what is going on | the comments | the talking points — the left
+                column's wrapper turns into `display: contents`, so its two parts become grid columns. */}
             <div className="@container border-t px-4 pb-4 pt-3" style={{ borderColor: tint(h.color, 0.18) }}>
-              <div className="grid min-w-0 gap-x-8 gap-y-4 @[44rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-                <div className="flex min-w-0 flex-col gap-3">
-                  <Heading>What is going on</Heading>
-                  {signals.length > 0 ? (
-                    <ul className="flex flex-col gap-1.5">
-                      {signals.map((s, i) => (
-                        <SignalRow key={`${s.code}-${i}`} s={s} />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-[0.75rem] text-[var(--muted)]">{p.health === 'done' ? 'Done — nothing open.' : 'Nothing in its way right now.'}</p>
-                  )}
+              <div
+                data-columns={threeUp ? 3 : 2}
+                className={`grid min-w-0 gap-x-8 gap-y-4 @[44rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] ${threeUp ? '@[70rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)]' : ''}`}
+              >
+                <div className={`flex min-w-0 flex-col gap-3 ${threeUp ? '@[70rem]:contents' : ''}`}>
+                  <div className="flex min-w-0 flex-col gap-3">
+                    <Heading>What is going on</Heading>
+                    {signals.length > 0 ? (
+                      <ul className="flex flex-col gap-1.5">
+                        {signals.map((s, i) => (
+                          <SignalRow key={`${s.code}-${i}`} s={s} />
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[0.75rem] text-[var(--muted)]">{p.health === 'done' ? 'Done — nothing open.' : 'Nothing in its way right now.'}</p>
+                    )}
+                    {p.journey.length > 1 && (
+                      <p className="text-[0.6875rem] leading-relaxed text-[var(--muted)]">
+                        <span className="font-bold text-[var(--ink-soft)]">History </span>
+                        {p.journey.map((j) => `${j.when} ${j.label}`).join(' → ')}
+                      </p>
+                    )}
+                  </div>
                   {comments.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-col gap-1.5" data-kit-comments>
                       <Heading>Latest comments</Heading>
                       {comments.map((c, i) => (
                         <CommentQuote key={`${c.when}-${i}`} c={c} />
                       ))}
                     </div>
-                  )}
-                  {p.journey.length > 1 && (
-                    <p className="text-[0.6875rem] leading-relaxed text-[var(--muted)]">
-                      <span className="font-bold text-[var(--ink-soft)]">History </span>
-                      {p.journey.map((j) => `${j.when} ${j.label}`).join(' → ')}
-                    </p>
                   )}
                 </div>
 

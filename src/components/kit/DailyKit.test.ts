@@ -53,6 +53,23 @@ describe('Daily kit', () => {
     expect(body.querySelector('[data-kit-tracker] .line-clamp-2, [data-kit-tracker] .line-clamp-3, [data-kit-tracker] .truncate')).toBeNull()
   })
 
+  it('the window takes most of the screen, never all of it; a wide card with comments gives them a column of their own', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
+    const body = await render()
+    const panel = body.querySelector('[role="dialog"]') as HTMLElement
+    // 88% of a desktop screen, so the board still shows on both sides; capped in rem so a larger text size widens it too
+    expect(panel.className).toContain('lg:w-[88vw]')
+    expect(panel.className).toContain('max-w-[92rem]')
+    expect(panel.className).not.toMatch(/max-w-\[\d+px\]/)
+    const cards = [...body.querySelectorAll('[data-kit-tracker] [data-pulse]')]
+    const withComments = cards.find((c) => c.querySelector('[data-kit-comments]'))!
+    expect(withComments).toBeTruthy()
+    expect(withComments.querySelector('[data-columns]')?.getAttribute('data-columns')).toBe('3')
+    // nothing to put in a third column → two
+    const without = cards.find((c) => c.querySelector('[data-columns]') && !c.querySelector('[data-kit-comments]'))
+    if (without) expect(without.querySelector('[data-columns]')?.getAttribute('data-columns')).toBe('2')
+  })
+
   it('a pulse tile is a shortcut: the tracker, filtered to what it counts — and a second press clears it', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { ok: true, digests: {} })))
     const body = await render()
@@ -183,7 +200,12 @@ describe('Daily kit', () => {
     )
     await render()
     await act(async () => button(/Stand-up/).click())
-    expect(document.querySelector('[data-kit-ai]')?.textContent).toContain('I moved DEMO-230 to review.')
+    const ai = document.querySelector('[data-kit-ai]') as HTMLElement
+    expect(ai.textContent).toContain('I moved DEMO-230 to review.')
+    expect(ai.textContent).toContain('AI write-up · Stand-up')
+    // a card the panel's width, like the board's sections — not a narrow column centred in the window
+    expect(ai.className).not.toMatch(/mx-auto|max-w-/)
+    expect(ai.className).toContain('rounded-2xl')
     await act(async () => button('From the board').click())
     expect(document.querySelector('[data-kit-facts]')).toBeTruthy()
   })
