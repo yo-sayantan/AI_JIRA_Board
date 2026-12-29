@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardBranches, dtf, priorityMeta, isAssignedToMe, primaryPrOf, releaseEnvOf, compareFutureSprints, parseSprint, sprintWhen, buildMeta, buildsOf, cardBuilds, fmtDuration, envLabel, buildTestsText, buildTooltip, pipelineKindMeta, envBuildCount, vulnFixesOf, vulnStatusMeta, vulnKindLabel, vulnSummary, vulnTooltip, vulnScanLine, consoleTailLines, unwrapBrief, dynatraceOf, dynatraceKindLabel, dynatraceStatusMeta, dynatraceWindowLabel, dynatraceSummary, dynatraceFailedSpans, dynatraceStaleLine, DYNATRACE_MAX_ITEMS, nextStepOf } from './format'
+import { cardBranches, dtf, priorityMeta, isAssignedToMe, primaryPrOf, releaseEnvOf, compareFutureSprints, parseSprint, sprintWhen, buildMeta, buildsOf, cardBuilds, fmtDuration, envLabel, buildTestsText, buildTooltip, pipelineKindMeta, envBuildCount, vulnFixesOf, vulnStatusMeta, vulnKindLabel, vulnSummary, vulnTooltip, vulnScanLine, consoleTailLines, unwrapBrief, dynatraceOf, dynatraceKindLabel, dynatraceStatusMeta, dynatraceWindowLabel, dynatraceSummary, dynatraceFailedSpans, dynatraceStaleLine, DYNATRACE_MAX_ITEMS, nextStepOf, NEXT_STEP_FULL } from './format'
 import type { DynatraceEvidence, DynatraceItem, JenkinsBuild, VulnFixes, VulnFixItem } from '../types'
 
 describe('priorityMeta', () => {
@@ -464,6 +464,12 @@ describe('unwrapBrief · evidence section', () => {
 })
 
 describe('nextStepOf — the brief\'s one next action for the card', () => {
+  it('the card gets one line (180 characters); the Daily kit asks for the whole step', () => {
+    const long = `Merge #2190 once ${'the gates and QA are satisfied, '.repeat(10)}then close.`
+    expect(nextStepOf({ aiNextStep: long })).toHaveLength(180)
+    expect(nextStepOf({ aiNextStep: long })!.endsWith('…')).toBe(true)
+    expect(nextStepOf({ aiNextStep: long }, NEXT_STEP_FULL)).toBe(long)
+  })
   it('prefers the stored line', () => {
     expect(nextStepOf({ aiNextStep: '  Ask a second reviewer on #412 ', aiSummary: '<li><b>Next step:</b> other</li>' })).toBe('Ask a second reviewer on #412')
   })

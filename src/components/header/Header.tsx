@@ -2,13 +2,14 @@ import { memo, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import type { JiraData } from '../../types'
 import { currentSprint, fmtDate, fmtDateShort, freshness, sprintStatus } from '../../lib/format'
-import { CalendarIcon, GearIcon, KeyIcon, QuestionIcon, RefreshIcon, SearchIcon, SparkleIcon, SunIcon, MoonIcon, TicketGlyph } from '../common/Icons'
+import { CalendarIcon, GearIcon, KeyIcon, KitIcon, QuestionIcon, RefreshIcon, SearchIcon, SunIcon, MoonIcon, TicketGlyph } from '../common/Icons'
 import { guideUrl, type ArchiveScope } from '../../lib/runner'
 import { ReportsMenu, type ReportsMenuProps } from './ReportsMenu'
 import { ArchiveMenu } from './ArchiveMenu'
 import { flushSync } from 'react-dom'
 import { switchTheme } from '../../lib/themeTransition'
-import { lift, readable, tint } from '../../lib/tone'
+import { lift, onFill, readable, tint } from '../../lib/tone'
+import { KIT_ALERT, KIT_LANES } from '../../lib/pulse'
 import { FILL, HOVER_SCALE, LIFT, PRESS, PRESS_SCALE, PRESSABLE, PRESSED } from '../../lib/motion'
 import { FLOW_GLOW, FLOW_GLYPH } from '../../lib/brand'
 
@@ -155,6 +156,7 @@ export const Header = memo(function Header({
   reports,
   onOpenSettings,
   onOpenDailyKit,
+  kitAttention = 0,
   onOpenKeys,
   keysMissing = false,
   keysBadge = null,
@@ -179,8 +181,10 @@ export const Header = memo(function Header({
   /** Bulk PR Readiness Report controls — grouped so the header keeps one prop, not five. */
   reports?: ReportsMenuProps
   onOpenSettings?: () => void
-  /** Open the Daily kit (stand-up, review prep, sprint demo, release notes). Absent = the feature is off. */
+  /** Open the Daily kit (ticket tracker, stand-up, review prep, sprint demo, release notes). Absent = the feature is off. */
   onOpenDailyKit?: () => void
+  /** Tickets that are blocked or have something failing — the Daily kit chip's badge. 0 or absent = no badge. */
+  kitAttention?: number
   /** Served only — opens the API keys dialog. */
   onOpenKeys?: () => void
   /** A required key is missing: the key button carries an amber dot. */
@@ -332,13 +336,21 @@ export const Header = memo(function Header({
             <motion.button
               {...PRESSABLE}
               onClick={onOpenDailyKit}
-              aria-label="Daily kit — stand-up, review prep, sprint demo, release notes"
-              title="Daily kit — your stand-up, review prep, sprint demo and release notes, from the board"
-              className="jb-raise jb-hue inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[0.75rem] font-bold card-shadow"
-              style={{ ['--hue' as string]: '#a855f7', borderColor: tint('#a855f7', 0.45), background: tint('#a855f7', 0.07), color: lift('#a855f7') }}
+              aria-label={`Daily kit — ticket tracker, stand-up, review prep, sprint demo, release notes${kitAttention > 0 ? ` · ${kitAttention} ${kitAttention === 1 ? 'ticket needs' : 'tickets need'} attention` : ''}`}
+              title={`Daily kit — where every ticket stands, what is in its way, and your updates ready to say or paste${kitAttention > 0 ? ` · ${kitAttention} blocked or failing` : ''}`}
+              className="jb-raise jb-kit-chip relative grid h-9 w-9 place-items-center rounded-xl card-shadow"
+              style={{ ['--hue' as string]: KIT_LANES[1] }}
             >
-              <SparkleIcon size={15} color="currentColor" />
-              <span className="hidden lg:inline">Daily kit</span>
+              <KitIcon size={16} colors={[lift(KIT_LANES[0]), lift(KIT_LANES[1]), lift(KIT_LANES[2])]} />
+              {kitAttention > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute -right-1.5 -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full border-2 border-[var(--bg)] px-1 text-[0.625rem] font-black leading-none tabular-nums"
+                  style={{ background: KIT_ALERT, color: onFill(KIT_ALERT) }}
+                >
+                  {kitAttention > 99 ? '99+' : kitAttention}
+                </span>
+              )}
             </motion.button>
           )}
 

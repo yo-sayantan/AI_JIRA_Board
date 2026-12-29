@@ -1548,3 +1548,37 @@ select.jb-field:disabled {
   position: absolute;
   right: 0;
 }
+
+/* The Daily kit's chip: the lanes it summarises — In Progress blue → In Review purple → Done green (lib/pulse.ts KIT_LANES) —
+   as a hairline rim and a faint wash. The one multi-colour chip in the header, because the panel it opens is the whole board
+   in summary. Flat like every other chip: a border and a wash, no bevel. */
+.jb-kit-chip {
+  border: 1px solid transparent;
+  color: var(--ink);
+  background:
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, #2f86ff 9%, var(--surface-solid)),
+        color-mix(in srgb, #b05cff 9%, var(--surface-solid)) 55%,
+        color-mix(in srgb, #2fcf6f 9%, var(--surface-solid))
+      )
+      padding-box,
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, #2f86ff 62%, transparent),
+        color-mix(in srgb, #b05cff 62%, transparent),
+        color-mix(in srgb, #2fcf6f 62%, transparent)
+      )
+      border-box;
+}
+.dark .jb-kit-chip {
+  background:
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, #2f86ff 16%, var(--surface-solid)),
+        color-mix(in srgb, #b05cff 16%, var(--surface-solid)) 55%,
+        color-mix(in srgb, #2fcf6f 14%, var(--surface-solid))
+      )
+      padding-box,
+    linear-gradient(90deg, #5b9dff, #c084fc, #4ade80) border-box;
+}

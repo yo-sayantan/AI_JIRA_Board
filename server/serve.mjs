@@ -74,7 +74,7 @@
 //   GET  /api/ai-status                    200 intern status + { queuedKeys:[K], queued }
 //   GET  /api/ai-models                    200 intern /api/models, or { ok:false, down:true, catalog, installed, ollamaOk:false }
 //   GET  /api/cloud-models                 200 intern /api/cloud-models
-//   GET  /api/digests                      200 intern { digests: { standup|review|demo|release: {state, html, generatedAt, …} } }
+//   GET  /api/digests                      200 intern { digests: { tracker|standup|review|demo|release: {state, html, generatedAt, …} } }
 //   POST /api/digests         body: {kind, facts}                202 queued · 400 bad kind / facts · 403 AI off
 //   POST /api/ai-models/pull  body: { model, useHostOllama? }   intern reply · 400 'aborted' · 413 · 415
 //   POST /api/ai-jobs         body: job object                   intern reply · 400 'aborted' · 413 · 415
