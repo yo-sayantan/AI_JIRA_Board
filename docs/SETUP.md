@@ -31,7 +31,7 @@ The board has **two moving parts**, and they need different things:
    detail (linked docs, real branches, PR state).
 2. **The app** (`src/` → `dist/index.html`) — renders whatever the fetch dumped. Needs **nothing**.
 
-MCP servers are **optional**. Ticket briefs and report enrichment run in **JIRA-AI-Intern**
+MCP servers are **optional**. Ticket briefs and report enrichment run in **AI-Intern**
 (local Ollama or a cloud API), so the fetch does not block on an LLM.
 
 ---
@@ -44,14 +44,22 @@ header (it carries an amber dot while the Jira token is missing). Expand **Jira*
 **Save**. Then **Refresh**.
 
 **Where the Jira token comes from:** Jira → your avatar → **Profile** → **Personal Access
-Tokens** → **Create token**. Copy it immediately (you can't see it again). Read scope is enough.
+Tokens** → **Create token**. Copy it immediately (you can't see it again). The token acts as you and
+is not read-only: dragging a card to another column writes that transition to Jira (and Next Sprint
+moves the ticket's sprint), so it needs the same rights you use in Jira's own UI.
+
+**Jira on Atlassian Cloud** (`your-org.atlassian.net`)? Fill the **Atlassian Cloud** row instead: the
+API token (from id.atlassian.com → Security → API tokens), your account e-mail and the site URL
+(`https://your-org.atlassian.net`). With the token, the e-mail and a Cloud site the board reads and
+moves your tickets on Jira Cloud and the Jira token is not used; the same token also serves
+Bitbucket when no Bitbucket token is set.
 
 Optional, for richer cards: Bitbucket (`BITBUCKET_PAT`, or an Atlassian Cloud `ATLASSIAN_TOKEN`) for
 real branches and PR state; Jenkins (`JENKINS_USER` + `JENKINS_API_TOKEN`, plus the projects folder `JENKINS_ROOT_URL` — the board finds the pipelines — or `jenkins.jobs` in your
 personal config — [`CONFIG.md`](CONFIG.md)) for build chips; Checkmarx One (`CHECKMARX_API_KEY` +
 `CHECKMARX_BASE_URL`) for vulnerability-fix proof; Dynatrace (`DYNATRACE_PAT` + `DYNATRACE_TENANTS`, below) for what the Dynatrace
 links in a ticket say; Claude / Cursor / Gemini keys for Cloud AI. Keys marked
-**Not used yet** (GitHub, the Atlassian Cloud email and site) can be saved ahead of their integration. Each row in the dialog says why it's needed and where to get
+**Not used yet** (GitHub) can be saved ahead of their integration. Each row in the dialog says why it's needed and where to get
 it. A key works from the next fetch or AI call — no restart. The optional base-URL fields override
 `endpoints.*` from the config.
 
@@ -165,7 +173,7 @@ security find-certificate -a -p /Library/Keychains/System.keychain > ~/.ai/ca-bu
 ```
 
 On Linux/Windows ask IT for the root CA as PEM and save it to the same path. Then redeploy
-(`bash start-jira-board.sh`) and refresh: the run summary shows `bb_ok: true`.
+(`bash scripts/start-jira-board.sh`) and refresh: the run summary shows `bb_ok: true`.
 
 A host that cannot even **resolve** the Bitbucket name (off VPN, or Docker's DNS proxy flapping) is
 a network problem, not a certificate one — reconnect the VPN, or uncomment the `dns:` block in

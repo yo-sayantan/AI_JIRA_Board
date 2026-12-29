@@ -142,5 +142,57 @@ class NeverShip(unittest.TestCase):
                 self.assertTrue(any("hover: hover" in mm.group(0) for mm in media), f"{name}: {m.group(1).strip()[-60:]}")
 
 
+
+HELP_CSS = open(os.path.join(ROOT, "help", "help.css"), encoding="utf-8").read()
+
+
+def _lum(hex_):
+    def ch(c):
+        c = int(hex_[c:c + 2], 16) / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5)
+
+
+def _ratio(a, b):
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+class HelpGuideLook(unittest.TestCase):
+    """help/help.css — the Setup & Deployment Guide wears the board's look and stays readable."""
+
+    def token(self, name, dark=False):
+        block = HELP_CSS[HELP_CSS.index("@media (prefers-color-scheme: dark)"):] if dark else HELP_CSS[:HELP_CSS.index("@media (prefers-color-scheme: dark)")]
+        return re.search(rf"{name}:\s*(#[0-9a-f]{{6}})", block).group(1)
+
+    def test_small_text_and_links_read_at_aa(self):
+        bg, card = self.token("--bg"), self.token("--card")
+        for name in ("--muted", "--brand2"):
+            for surface in (bg, card):
+                self.assertGreaterEqual(_ratio(self.token(name), surface), 4.5, f"{name} on {surface}")
+        dark_link, dark_card = self.token("--brand2", dark=True), self.token("--card", dark=True)
+        self.assertGreaterEqual(_ratio(dark_link, dark_card), 4.5)
+
+    def test_wears_the_boards_flow_gradient_not_the_stock_violet(self):
+        brand = open(os.path.join(ROOT, "src", "lib", "brand.ts"), encoding="utf-8").read()
+        stops = re.search(r"FLOW_STOPS = \{ from: '(#\w+)', mid: '(#\w+)', to: '(#\w+)' \}", brand).groups()
+        self.assertIn(f"--flow: linear-gradient(135deg, {stops[0]}, {stops[1]}, {stops[2]});", HELP_CSS)
+        self.assertNotRegex(HELP_CSS.lower(), r"#6d5bd0|#3b82f6|109, ?91, ?208")
+        for tile in (".num {", ".stepper .qn {", "ol.pages .pn {"):
+            rule = HELP_CSS[HELP_CSS.index(tile):HELP_CSS.index("}", HELP_CSS.index(tile))]
+            self.assertIn("background: var(--flow)", rule, tile)
+
+    def test_platform_font_and_pointer_only_lifts(self):
+        self.assertRegex(HELP_CSS, r"font-family: ui-sans-serif, system-ui")
+        self.assertNotIn("'Inter'", HELP_CSS)
+        code = without_comments(HELP_CSS)
+        for m in re.finditer(r"([^{}]*:hover[^{}]*)\{([^{}]*)\}", code):
+            if not re.search(r"\btransform\s*:\s*(?!none\b)[^\s;]", m.group(2)):
+                continue
+            before = code[:m.start()]
+            media = [mm for mm in re.finditer(r"@media[^{]*\{", before) if before[mm.end():].count("{") >= before[mm.end():].count("}")]
+            self.assertTrue(any("hover: hover" in mm.group(0) for mm in media), m.group(1).strip()[-60:])
+
+
 if __name__ == "__main__":
     unittest.main()

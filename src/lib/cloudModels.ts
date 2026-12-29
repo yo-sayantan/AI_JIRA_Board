@@ -3,7 +3,7 @@ import type { CloudModelChoice } from './runner'
 
 /**
  * Costly = the worker's verdict (output price at or above cloud-models.json's `costlyOutputUsd`, or the entry's own
- * `costly`). A payload without the flag falls back to the default $10 line.
+ * `costly`). A payload without the flag falls back to the default $15 line (DEFAULT_COSTLY_USD).
  */
 export const DEFAULT_COSTLY_USD = 15
 
@@ -15,7 +15,7 @@ export function isPricey(m: { costly?: boolean; price?: { output: number | null 
 
 /**
  * What each AI level may spend: the highest output price (USD per 1M tokens) of a cloud model it can use.
- * Low ≤ $1 · Medium ≤ $5 · High < $10 (and never a costly model) · Max — every model. Mirrored in the worker
+ * Low ≤ $1 · Medium ≤ $5 · High ≤ $10 (and never a costly model) · Max — every model. Mirrored in the worker
  * (`ai-intern/worker.py::level_allows`), which refuses a model its level does not cover.
  */
 export const LEVEL_PRICE_CAP: Record<AiLevel, { max: number; inclusive: boolean } | null> = {
