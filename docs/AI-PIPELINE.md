@@ -252,14 +252,22 @@ a **sprint demo** script and **release notes** — from the board's own data, in
    points, plus what is in QA and review; release notes = my completed tickets (never taken / context rows) in a period
    (sprint · 14 · 30 days) grouped new / fixed / operations. The panel shows them at once — no AI, demo mode and `file://`
    included.
-2. **Write with AI** posts the same facts (`factsForAi`: ≤ 25 items a section, ≤ 200-character details — under the 64 KB
-   proxy limit) to `POST /api/digests`. The worker stores them (`digests/<kind>.facts.json`), queues a `digest` job (one per
+2. **Write with AI** posts the same facts plus each ticket's **notes** (`notesFor`, once per key: the Tracker card's talking
+   points, the latest comments no point already quotes, and acceptance criteria — the detail the write-up needs to say more
+   than a line) to `POST /api/digests`. `factsForAi` keeps ≤ 25 items a section and fits the whole into `AI_FACTS_BUDGET`
+   (46,000 bytes, under the 64 KB proxy limit): the notes are trimmed in steps (fewer, shorter points, comments and criteria —
+   always keeping the last point, the next step); on a board too big for even the tightest step, the tickets listed first
+   (blocked and at-risk work) keep their notes while they fit. The worker puts up to `DIGEST_PROMPT_FACTS` (80,000) characters
+   of it in the prompt, so `bounded_json` never clips a note (`test_the_facts_budget_fits_the_server_and_the_prompt`). The worker stores them (`digests/<kind>.facts.json`), queues a `digest` job (one per
    kind — the queue de-duplicates on `kind`) and records `state: queued`.
-3. `run_digest`: system = the house guide + `ai-intern/prompts/digest-<kind>.md` (format, length, voice — first-person spoken
-   stand-up; review groups Merge now / Your move / Chase reviewers / Before Done; a demo script for a non-technical audience;
-   paste-ready release notes; the tracker as a forwardable status update — Blocked / At risk / On track / Not started / Done,
-   every blocked and at-risk ticket listed, then **Asks**); user = the facts inside `<untrusted_data>` (titles and comments are other people's text).
-   The answer is cleaned like a brief (`_clean_brief`, `brief.scrub`: only keys and links present in the facts survive, only
+3. `run_digest`: system = the house guide + `ai-intern/prompts/digest-<kind>.md` (format, length, voice — detailed enough to
+   say on a call without follow-up questions: 2–4 sentences per ticket from its notes, every ticket covered; a first-person
+   stand-up with Yesterday / Today / Blockers / Watch out / Asks as lists; review groups Merge now / Your move / Chase reviewers
+   / Before Done; a demo script for a non-technical audience with the steps to show; paste-ready release notes; the tracker as
+   a forwardable status update — Blocked / At risk / On track / Not started / Done / QA tickets, every ticket listed, then
+   **Asks**); user = the facts inside `<untrusted_data>` (titles and comments are other people's text).
+   The answer is cleaned like a brief (`_clean_brief`, `brief.scrub`: only keys present in the facts survive, and only links in the board's own lines — never one from a note,
+   which quotes other people's comments — only
    the safe tags) and written to `digests/<kind>.json` (`done`, or `failed` with the error — the last good write-up is kept).
 4. The panel polls `GET /api/digests` every 3 s while a kind is queued or running (4 minutes at most), cross-fades the write-up
    in, says when it was written from an earlier day's board, and **Copy** puts either version on the clipboard as plain text.
