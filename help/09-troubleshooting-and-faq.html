@@ -30,13 +30,15 @@
     <header class="hero page">
       <div class="logo">🩺</div>
       <span class="step-of">Step 9 of 9 · when something goes wrong</span><h1>Troubleshooting and FAQ</h1>
-      <p class="sub">Symptoms and fixes, and every real problem met while building and running the board.</p>
+      <p class="sub">Find what you see, then follow the fix. Each entry says what happened and the shortest way out.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
+        <a href="#first-checks">Where to look first</a>
         <a href="#trouble">Symptoms and fixes</a>
+        <a href="#certificates">Company certificates</a>
         <a href="#faq">FAQ — real problems, real fixes</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
@@ -55,140 +57,194 @@
       </aside>
 
       <main class="content">
+<h2 id="first-checks">Where to look first</h2>
+      <p>Most problems show up in one of four places. Check them in this order.</p>
+      <ol>
+        <li><b>The message after Refresh.</b> Its wording tells you how the fetch ended — see the table below.</li>
+        <li><b>The key button in the header.</b> A dot on it means a key is missing or failing. Open it, pick the service
+          and press <b>Test connection</b>: one read-only call says whether the saved key and URL work
+          (<a href="11-api-keys-and-integrations.html#key-dialog">page 11</a>).</li>
+        <li><b>The newest run log.</b> Run <code class="inl">ls -t jira-intern/logs/ | head -3</code> in the folder you deployed
+          from. The fetch ends with a JSON summary: <code class="inl">"error": "jira http"</code> with
+          <code class="inl">"status": 401</code> is an expired token, <code class="inl">"jira unreachable"</code> is DNS, VPN or a
+          certificate (its <code class="inl">detail</code> says which), <code class="inl">"no jira token"</code> is a missing key.</li>
+        <li><b>The container log.</b> <code class="inl">docker logs JIRA-Board</code> says whether a key was found and how the
+          start-up refresh ended: <code class="inl">refresh done</code>, <code class="inl">refresh skipped</code> or
+          <code class="inl">refresh failed (exit N)</code>.</li>
+      </ol>
+      <table>
+        <tr><th>After Refresh the board says</th><th>Exit code</th><th>What it means</th></tr>
+        <tr><td>Intern could not run — no Jira token yet. Add it with the key button in the header.</td><td>2</td><td>This folder's <code class="inl">setup/.env</code> has no Jira key. Add it with the key button.</td></tr>
+        <tr><td>Skipped — another refresh/archive was already running. Try again in a moment.</td><td>3</td><td>Another job is writing the data. Wait for it to finish (<a href="#faq-locked">details</a>).</td></tr>
+        <tr><td>Intern finished with errors (tooling missing) — check logs/.</td><td>127</td><td>The fetch failed and there is no agent CLI to fall back to, which is normal in Docker. Read the run log (<a href="#faq-tooling-missing">details</a>).</td></tr>
+        <tr><td>Intern finished with errors — check logs/.</td><td>any other</td><td>For example 124, a timeout. Read the run log.</td></tr>
+      </table>
+
 <h2 id="trouble">Symptoms and fixes</h2>
       <div class="card">
         <table>
-          <tr><th>Symptom</th><th>Fix</th></tr>
-          <tr><td>Board loads but is empty</td><td>No data yet. Wait for the boot fetch, check <code class="inl">docker compose logs -f</code>, or run the fetch by hand.</td></tr>
-          <tr><td>"no JIRA_PERSONAL_TOKEN found — skipping fetch" / "no API keys yet"</td><td>No Jira token saved yet. Open the board, click the key button in the header (or <b>Add API keys first</b>), paste the token under <b>Jira</b>, Save, then Refresh. It is stored in <code class="inl">setup/.env</code>; with plain <code class="inl">docker run</code>, make sure <code class="inl">setup/</code> is mounted.</td></tr>
-          <tr><td>Saving a key fails ("could not write setup/.env")</td><td>On a Linux host the container (uid 1000) can't write <code class="inl">setup/</code>. Run <code class="inl">sudo chown -R 1000 setup</code> once.</td></tr>
-          <tr><td><code class="inl">docker: cannot connect to the Docker daemon</code></td><td>Docker Desktop isn't running. Launch it and wait for "Engine running".</td></tr>
-          <tr><td>Port 4321 already in use</td><td><code class="inl">bash scripts/start-jira-board.sh</code> frees it; or <code class="inl">docker compose down</code>, or another port: <code class="inl">PORT=8080 bash scripts/start-jira-board.sh</code>.</td></tr>
-          <tr><td><code class="inl">Name or service not known</code> for your Jira host</td><td>Docker DNS, common on VPN. Uncomment the <code class="inl">dns:</code> block in <code class="inl">docker-compose.yml</code> and recreate.</td></tr>
-          <tr><td>Container exits immediately</td><td><code class="inl">docker logs JIRA-Board</code> — usually a bad token or an unreachable host.</td></tr>
-          <tr><td>Changed <code class="inl">src/</code> but the UI looks old</td><td>Redeploy: <code class="inl">bash scripts/start-jira-board.sh</code>.</td></tr>
-          <tr><td>Permission denied running <code class="inl">docker</code> on Linux</td><td><code class="inl">sudo usermod -aG docker "$USER"</code>, then log out and back in.</td></tr>
-          <tr><td><code class="inl">./scripts/start-jira-board.sh: Permission denied</code></td><td><code class="inl">chmod +x scripts/start-jira-board.sh</code></td></tr>
-          <tr><td>The guide's model or price tables say "Loading…"</td><td>JavaScript is off in this browser. The lists themselves are <code class="inl">ai-intern/models.json</code>, <code class="inl">ai-intern/cloud-models.json</code> and <code class="inl">ai-intern/cursor-prices.json</code> — open them in any text editor.</td></tr>
+          <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+          <tr><td>The board says <b>Nothing here yet — let's fix that</b></td><td>No data has been fetched in this folder yet.</td><td>Press <b>Add API keys first</b>, save the Jira token, then <b>Run the intern</b>. To look around without Jira, press <b>Try demo mode</b>.</td></tr>
+          <tr><td><code class="inl">docker logs JIRA-Board</code> says “no Jira key found … skipping fetch” or “no API keys yet”</td><td>No Jira token is saved in <code class="inl">setup/.env</code>.</td><td>Key button → <b>Jira</b> → paste the token → <b>Save</b> → <b>Refresh board</b>. With plain <code class="inl">docker run</code>, mount <code class="inl">./setup</code> at <code class="inl">/app/setup</code>.</td></tr>
+          <tr><td>You deployed from a new folder and every refresh stops at “no Jira token”</td><td><code class="inl">setup/.env</code> is never copied to a new folder.</td><td>Run the <code class="inl">cp</code> command the deploy script printed, or add the keys again with the key button (<a href="#faq-new-folder">details</a>).</td></tr>
+          <tr><td>Saving a key fails: “could not write setup/.env”</td><td>On a Linux host the container runs as uid 1000 and cannot write <code class="inl">./setup</code>.</td><td>Run <code class="inl">sudo chown -R 1000:1000 setup</code> once, then save again.</td></tr>
+          <tr><td>Saving a key shows “remove the surrounding quotes”, “no spaces” or “must start with https://”</td><td>Every value is checked before it is written.</td><td>Paste the bare value. URLs need <code class="inl">https://</code> (<code class="inl">http://</code> only for localhost) and no user name, <code class="inl">?</code> or <code class="inl">#</code>.</td></tr>
+          <tr><td>The header shows <b>Reload</b> instead of <b>Refresh board</b>, and there is no key button</td><td>You opened <code class="inl">dist/index.html</code> straight from disk. That copy only reads the last saved data.</td><td>Open <code class="inl">http://localhost:4321/dist/index.html</code>.</td></tr>
+          <tr><td>The browser shows <code class="inl">forbidden host</code> (403)</td><td>You opened the board by a name or address that is not <code class="inl">localhost</code>.</td><td>Use <code class="inl">http://localhost:4321</code>. To reach it from another device, set <code class="inl">BIND_IP=0.0.0.0</code> and <code class="inl">ALLOWED_HOSTS=&lt;name&gt;</code> and redeploy — anyone on that network can then use the board and its keys.</td></tr>
+          <tr><td><code class="inl">Cannot connect to the Docker daemon</code></td><td>Docker Desktop is not running.</td><td>Start it and wait until the engine is running. On macOS the start script starts it for you and waits about two minutes.</td></tr>
+          <tr><td>“Port 4321 is in use by PID … which is not this board's server”</td><td>Another program holds the port. The start script removes any Docker container on that port and stops a leftover <code class="inl">node serve.mjs</code>, but leaves other programs alone.</td><td>Stop that program, or deploy on another port: <code class="inl">PORT=8080 bash scripts/start-jira-board.sh</code>.</td></tr>
+          <tr><td><code class="inl">Name or service not known</code> for your Jira or Bitbucket host</td><td>Docker's DNS proxy dropped the answer, often on a VPN.</td><td>Retry once. If it repeats, uncomment the <code class="inl">dns:</code> block in <code class="inl">docker-compose.yml</code> with the DNS server your laptop uses on the VPN (macOS: <code class="inl">scutil --dns | grep nameserver</code>), then <code class="inl">docker compose up -d --force-recreate</code>. A public resolver cannot see internal hosts.</td></tr>
+          <tr><td>Certificate errors: <code class="inl">CERTIFICATE_VERIFY_FAILED</code>, or Test says <b>Certificate not trusted</b></td><td>The host uses a certificate from your company's own CA.</td><td>Put the CA in <code class="inl">~/.ai/ca-bundle.pem</code> (<a href="#certificates">how</a>).</td></tr>
+          <tr><td>The container stops right after it starts</td><td>Varies.</td><td>Run <code class="inl">docker logs JIRA-Board</code>; the last lines say why.</td></tr>
+          <tr><td>You changed <code class="inl">src/</code> but the board looks the same</td><td>The app is built into the image.</td><td>Redeploy: <code class="inl">bash scripts/start-jira-board.sh</code>.</td></tr>
+          <tr><td><code class="inl">permission denied</code> running <code class="inl">docker</code> on Linux</td><td>Your user is not in the <code class="inl">docker</code> group.</td><td><code class="inl">sudo usermod -aG docker "$USER"</code>, then log out and back in.</td></tr>
+          <tr><td><code class="inl">./scripts/start-jira-board.sh: Permission denied</code></td><td>The file is not marked executable.</td><td>Run it through bash: <code class="inl">bash scripts/start-jira-board.sh</code>.</td></tr>
+          <tr><td>A card slides back after you drop it</td><td>“<i>KEY</i> stays in <i>column</i>. …” — a move rule refused it (no pull request, an open one, no QA ticket). “Couldn't move <i>KEY</i> …” — Jira refused the move or could not be reached.</td><td>For a rule, press <b>Move anyway</b> in the notification, or hold <b>⌥</b> (Alt) while dropping. The lane rules — Ready for QA and QA In Progress take only QA tickets — have no override. For a Jira error, check that your workflow allows the move, then refresh.</td></tr>
+          <tr><td>The model or price tables in this guide say “Loading…”</td><td>JavaScript is off in this browser.</td><td>Turn it on, or open the lists directly: <code class="inl">ai-intern/models.json</code>, <code class="inl">ai-intern/cloud-models.json</code>, <code class="inl">ai-intern/cursor-prices.json</code>.</td></tr>
         </table>
       </div>
+
+<h2 id="certificates">Company certificates</h2>
+      <p>If Jira, Bitbucket, Jenkins, Checkmarx or Dynatrace use a certificate from your company's own CA, every call to that host
+        fails inside Docker. You see <code class="inl">CERTIFICATE_VERIFY_FAILED</code> in the run log, <b>Certificate not
+        trusted</b> from <b>Test connection</b>, or PR data that stops changing because Bitbucket is “unreachable”.</p>
+      <p><b>Fix:</b> save the company root CA as <code class="inl">~/.ai/ca-bundle.pem</code>. Both containers mount
+        <code class="inl">~/.ai</code>, and the bundle is added to the public roots, not swapped for them.</p>
+      <pre><button class="copy">Copy</button><span class="cmt"># macOS — IT usually installs company roots in the System keychain</span>
+security find-certificate -a -p /Library/Keychains/System.keychain &gt; ~/.ai/ca-bundle.pem</pre>
+      <p>On Linux or Windows, ask IT for the root CA as a PEM file and save it to the same path. Then redeploy
+        (<code class="inl">bash scripts/start-jira-board.sh</code>) and refresh.</p>
+      <p class="small">To use another path, set <code class="inl">JIRA_CA_BUNDLE</code> to it (a path inside the container). Only as a
+        last resort, switch checking off for one service: <code class="inl">JIRA_INSECURE_TLS=1</code> (Jira and Bitbucket),
+        <code class="inl">JENKINS_INSECURE_TLS=1</code> or <code class="inl">DYNATRACE_INSECURE_TLS=1</code> — in your shell before
+        deploying, or as a line in <code class="inl">setup/.env</code>. Checkmarx has no such switch. Your token then travels over a
+        connection nobody checked, and every run logs a warning.</p>
+
 <h2 id="faq">FAQ — real problems, real fixes</h2>
-      <p class="small" style="margin: -4px 0 12px">Every one of these actually happened while building and running
-        this board — so a new user will likely meet some of them too. Click a question to open it.</p>
+      <p class="small" style="margin: -4px 0 12px">Each of these happened while building and running the board. Click a question to
+        open it.</p>
 
       <details class="faq">
-        <summary id="faq-typescript-binary"><span class="qi">+</span> Docker build dies at <code class="inl">RUN npm run build</code> — “Unable to resolve @typescript/typescript-linux-arm64” <span class="ftag docker">docker</span></summary>
+        <summary id="faq-typescript-binary"><span class="qi">+</span> The Docker build stops at <code class="inl">RUN npm run build:app</code>: “Unable to resolve @typescript/typescript-linux-arm64” <span class="ftag docker">docker</span></summary>
         <div class="a">
-          <p>TypeScript 7 ships its native compiler as per-platform <b>optional</b> npm packages. When
-            <code class="inl">npm ci</code> runs <i>inside</i> the image over a slow/flaky Docker-VM network, npm
-            silently skips optional packages — then <code class="inl">tsc</code> can’t find its Linux binary.</p>
-          <p><b>Fix:</b> deploy with <code class="inl">./scripts/start-jira-board.sh</code> — it builds
-            <code class="inl">dist/</code> on your machine first and tells Docker to just package it
-            (<code class="inl">DIST_SOURCE=prebuilt</code>). Building by hand:</p>
-          <pre><button class="copy">Copy</button>npm run build
-docker compose build --build-arg DIST_SOURCE=prebuilt</pre>
-          <p class="small">BuildKit collapses the real error — rerun with
-            <code class="inl">docker build --progress=plain .</code> to actually see it.</p>
+          <p><b>Cause:</b> TypeScript 7 ships its compiler as optional, per-platform npm packages. When
+            <code class="inl">npm ci</code> runs inside the image over the Docker VM's slow network, npm can skip them without an
+            error, and the build then cannot find the Linux compiler.</p>
+          <p><b>Fix:</b> deploy with <code class="inl">bash scripts/start-jira-board.sh</code>. It builds <code class="inl">dist/</code>
+            on your machine and Docker only packages it (<code class="inl">DIST_SOURCE=prebuilt</code>). It can do that only when
+            <code class="inl">node_modules</code> exists, so run <code class="inl">npm ci</code> once first. By hand:</p>
+          <pre><button class="copy">Copy</button>npm ci
+npm run build
+docker compose build --build-arg DIST_SOURCE=prebuilt
+docker compose up -d</pre>
+          <p class="small">BuildKit hides the real error. To see it: <code class="inl">docker build --progress=plain -f docker/Dockerfile .</code></p>
         </div>
       </details>
 
       <details class="faq">
-        <summary><span class="qi">+</span> The deploy “hangs” for 10+ minutes with no output <span class="ftag docker">docker</span></summary>
+        <summary id="faq-slow-deploy"><span class="qi">+</span> The deploy shows no output for ten minutes or more <span class="ftag docker">docker</span></summary>
         <div class="a">
-          <p>Docker Hub pulls can crawl from the Docker VM (~80&nbsp;KB/s seen here), and
-            <code class="inl">--pull</code> re-fetches the base image on every build. The start script
-            deliberately does <b>not</b> use <code class="inl">--pull</code> — keep it that way, keep the
-            <code class="inl">node</code> base image cached, and never Ctrl-C mid-pull (the download is discarded).</p>
+          <p><b>Cause:</b> Docker Hub downloads can be very slow from the Docker VM, and the first deploy has to fetch the base images.</p>
+          <p><b>Fix:</b> let it finish once — the images are then cached. The start script never downloads them again unless you set
+            <code class="inl">PULL=1</code>; do not add <code class="inl">--pull</code> to a build yourself. Avoid Ctrl-C during a
+            download, or it starts over next time.</p>
         </div>
       </details>
 
       <details class="faq">
-        <summary><span class="qi">+</span> I redeployed and the board came up <b>empty</b> <span class="ftag data">data</span></summary>
+        <summary id="faq-new-folder"><span class="qi">+</span> I deployed from a new folder and the board is empty, or says “no Jira token” <span class="ftag data">data</span></summary>
         <div class="a">
-          <p>Compose bind-mounts <code class="inl">./jira-intern</code> <b>from the folder you deploy from</b> —
-            your ticket data lives wherever you last deployed. Deploying from a fresh clone/folder points the
-            container at an empty directory.</p>
-          <p><b>Fix:</b> find the old data and copy it over before deploying from the new folder:</p>
-          <pre><button class="copy">Copy</button>docker inspect JIRA-Board --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}'
-<span class="cmt"># then copy data.json, data.js, .state.json, cache/, reports/ from that
-# jira-intern/ into the new folder's jira-intern/ and redeploy</span></pre>
-          <p class="small">Or simply press <b>Refresh board</b> and rebuild the Completed archive — everything is
-            re-fetchable from Jira, it just takes longer.</p>
+          <p><b>Cause:</b> Docker mounts <code class="inl">./jira-intern</code> and <code class="inl">./setup</code> from the folder you
+            deploy from. Your data and <code class="inl">setup/.env</code> are not in Git, so a new clone or Git worktree has neither.</p>
+          <p><b>Fix:</b> deploy with <code class="inl">bash scripts/start-jira-board.sh</code>. When the new folder has no
+            <code class="inl">data.json</code>, it copies the data from the folder the running board uses (else the repository's main
+            checkout) and never overwrites a file. It never copies your API keys; it prints the command instead:</p>
+          <pre><button class="copy">Copy</button>cp -p "&lt;old folder&gt;/setup/.env" "&lt;new folder&gt;/setup/.env" &amp;&amp; chmod 600 "&lt;new folder&gt;/setup/.env"</pre>
+          <p>Or add the keys again with the key button. Deployed with plain <code class="inl">docker compose</code>? Nothing is copied
+            for you. Find where the old data is, then copy <code class="inl">data.json</code>, <code class="inl">data.js</code>,
+            <code class="inl">.state.json</code>, <code class="inl">cache/</code> and <code class="inl">reports/</code> from that
+            <code class="inl">jira-intern/</code> into the new one:</p>
+          <pre><button class="copy">Copy</button>docker inspect JIRA-Board --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}'</pre>
+          <p class="small">Everything can also be fetched again: <b>Refresh board</b>, then the trophy button → <b>Rebuild Shipped</b> →
+            <b>All completed tickets</b>. It just takes longer.</p>
         </div>
       </details>
 
       <details class="faq">
-        <summary><span class="qi">+</span> <code class="inl">npm ci</code> fails: “Your cache folder contains root-owned files” <span class="ftag docker">docker</span></summary>
+        <summary id="faq-tooling-missing"><span class="qi">+</span> Refresh says “Intern finished with errors (tooling missing)” <span class="ftag net">network</span></summary>
         <div class="a">
-          <p>An old npm bug left root-owned files in <code class="inl">~/.npm</code>. Either fix the ownership
-            (the command npm prints) or sidestep with a throwaway cache:</p>
+          <p><b>Cause:</b> the fetch failed, and the fallback (an agent CLI such as <code class="inl">cursor-agent</code>) is not
+            installed — it never is in Docker. The usual reasons are an expired or revoked token, the VPN being off, or a company
+            certificate.</p>
+          <p><b>Fix:</b> open the key button → <b>Jira</b> → <b>Test connection</b>. <b>Key rejected (401)</b> means a new token:
+            create one in Jira and paste it over the old one. <b>Can't reach host</b> means VPN or DNS. <b>Certificate not
+            trusted</b>: see <a href="#certificates">Company certificates</a>. If Test is fine, read the end of the newest
+            <code class="inl">jira-intern/logs/run-*.log</code>.</p>
+          <p class="small">On a host run with an agent CLI installed, the fallback runs instead and may leave the run note
+            “Jira MCP unavailable — showing last known state”. The causes and fixes are the same.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary id="faq-locked"><span class="qi">+</span> “Skipped — another refresh/archive was already running” <span class="ftag data">data</span></summary>
+        <div class="a">
+          <p><b>Cause:</b> only one job writes <code class="inl">data.json</code> at a time. Lock files keep the board refresh,
+            <b>Rebuild Shipped</b>, single-ticket refreshes and the Raised refresh apart.</p>
+          <p><b>Fix:</b> wait; the header button shows the running job's progress. A lock left by a job that died clears itself: at
+            once when its process is gone, at the next start for a lock from an earlier container, and after 45 minutes otherwise.
+            A run you started on your Mac (outside Docker) can block the container for those 45 minutes — stop it, or delete
+            <code class="inl">jira-intern/.intern.lock</code> (or <code class="inl">.completed.lock</code>,
+            <code class="inl">.refresh.lock</code>) once nothing is running.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary id="faq-stale-pr"><span class="qi">+</span> A pull request badge is out of date (merged, but still shows open) <span class="ftag data">data</span></summary>
+        <div class="a">
+          <p><b>Cause:</b> every refresh re-reads pull requests from Bitbucket, even for tickets that did not change in Jira. When
+            Bitbucket cannot be reached, the last known data is kept rather than wiped, and the run note says “Bitbucket unreachable —
+            PR/branch data carried forward”.</p>
+          <p><b>Fix:</b> test the Bitbucket key (key button → <b>Bitbucket</b> → <b>Test connection</b>), check the VPN, and see
+            <a href="#certificates">Company certificates</a>. To update one ticket now, use <b>Refresh this ticket</b> on its card
+            or in its drawer.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary id="faq-raised"><span class="qi">+</span> The <b>Raised</b> button is missing <span class="ftag board">board</span></summary>
+        <div class="a">
+          <p><b>Cause:</b> it hides while the list is empty — a new deployment has none until its first refresh — or the section is
+            switched off.</p>
+          <p><b>Fix:</b> press <b>Refresh board</b> once, and check Preferences → <b>Board sections</b> → <b>Raised by me</b>. Inside
+            the Raised view, <b>Hard refresh</b> re-reads every ticket you ever reported.</p>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary id="faq-ai-briefs"><span class="qi">+</span> Tickets have no AI brief <span class="ftag board">board</span></summary>
+        <div class="a">
+          <p>Check these in order:</p>
+          <ul>
+            <li><b>AI is off.</b> Preferences → <b>Features</b> → <b>AI</b> off means nothing AI runs; <b>AI briefs</b> off only
+              hides the briefs.</li>
+            <li><b>AI-Intern is down.</b> Preferences → <b>AI</b> then shows the intern as “offline”. Start it with
+              <code class="inl">docker compose up -d jira-ai</code>; its log is <code class="inl">docker logs AI-Intern</code>.</li>
+            <li><b>The cloud key is missing or rejected.</b> The key button's dot shows it.</li>
+            <li><b>It has not got there yet.</b> Each pass writes at most 8 briefs, so a full board fills in over several passes.
+              Raised tickets come after active ones.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="faq">
+        <summary id="faq-npm-cache"><span class="qi">+</span> <code class="inl">npm ci</code> fails: “Your cache folder contains root-owned files” <span class="ftag docker">docker</span></summary>
+        <div class="a">
+          <p><b>Cause:</b> an old npm bug left files owned by root in <code class="inl">~/.npm</code>.</p>
+          <p><b>Fix:</b> run the <code class="inl">chown</code> command npm prints, or use a throwaway cache:</p>
           <pre><button class="copy">Copy</button>npm ci --cache "$TMPDIR/npm-cache"</pre>
         </div>
       </details>
 
-      <details class="faq">
-        <summary><span class="qi">+</span> The <b>Raised</b> chip is missing (or shows nothing) <span class="ftag board">board</span></summary>
-        <div class="a">
-          <p>The raised-by-me list is fetched by the board refresh — a brand-new deployment has none yet.
-            Click <b>Refresh board</b> once (or the <b>Hard refresh</b> button inside the Raised view). The chip
-            hides itself while the list is empty, and the whole feature can be toggled in
-            Preferences&nbsp;→&nbsp;<b>Raised by me</b>.</p>
-        </div>
-      </details>
-
-      <details class="faq">
-        <summary><span class="qi">+</span> AI briefs aren’t appearing on tickets <span class="ftag board">board</span></summary>
-        <div class="a">
-          <p>Three usual causes, in order: Preferences → Features → <b>AI</b> is switched off (deterministic mode —
-            no briefs by design); the <code class="inl">AI-Intern</code> container is down (Preferences shows its
-            health); or it simply hasn’t gotten there yet — the summarize pass writes up to <b>8 briefs per
-            run</b>, so a full board fills in over a few scheduled passes. Raised tickets queue after active ones.</p>
-        </div>
-      </details>
-
-      <details class="faq">
-        <summary><span class="qi">+</span> “Jira MCP unavailable — showing last known state” / fetch keeps failing <span class="ftag net">network</span></summary>
-        <div class="a">
-          <p>Either the VPN is down (on-prem Jira is only reachable on it) or the token expired (Jira returns
-            401). Test the token directly (set <code class="inl">JIRA_PERSONAL_TOKEN</code> and <code class="inl">JIRA_URL</code> in your shell first):</p>
-          <pre><button class="copy">Copy</button>curl -sk -H "Authorization: Bearer $JIRA_PERSONAL_TOKEN" \
-  "$JIRA_URL/rest/api/2/myself" | head -c 200</pre>
-          <p class="small">A JSON blob with your name = token fine, look at the VPN. HTML or 401 = make a new
-            Personal Access Token and paste it over the old one with the key button in the board header.</p>
-        </div>
-      </details>
-
-      <details class="faq">
-        <summary><span class="qi">+</span> “Skipped — another refresh/archive was already running” <span class="ftag data">data</span></summary>
-        <div class="a">
-          <p>Only one job may write <code class="inl">data.json</code> at a time (lock files keep the daily
-            fetch, the archive rebuild, per-ticket refreshes and the raised refresh apart). Wait for the running
-            job — the header button shows its live progress. A stale lock from a killed run clears itself once
-            its owner process is gone.</p>
-        </div>
-      </details>
-
-      <details class="faq">
-        <summary><span class="qi">+</span> A ticket’s PR badge looks stale (merged PR still shows open) <span class="ftag data">data</span></summary>
-        <div class="a">
-          <p>Review activity happens in Bitbucket and never bumps the Jira ticket’s “updated” time, so the fast
-            path can carry an old badge. Use the <b>per-ticket refresh</b> button on the card (or in its drawer).
-            If Bitbucket itself is unreachable, PR data is deliberately carried forward rather than wiped — the
-            run note in the footer says so.</p>
-        </div>
-      </details>
-
-      <details class="faq">
-        <summary><span class="qi">+</span> Port 4321 is already in use <span class="ftag net">network</span></summary>
-        <div class="a">
-          <p><code class="inl">./scripts/start-jira-board.sh</code> reclaims the port automatically (it stops whatever
-            holds it, including stale containers from older compose projects). Manual alternatives:</p>
-          <pre><button class="copy">Copy</button>docker compose down
-PORT=8080 bash scripts/start-jira-board.sh   <span class="cmt"># or run on another port</span></pre>
-        </div>
-      </details>
-
-      
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="08-other-ways-to-run.html"><small>← Previous · 08</small><b>Other ways to run</b></a>
         <a class="next" href="10-developer-documentation.html"><small>Next · 10 →</small><b>Developer documentation</b></a>

@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- Jira Board Help — Policies, Privacy &amp;amp; Accessibility. Plain HTML: open this file straight from disk, no server needed. -->
+<!-- Jira Board Help — Policies, Privacy & Accessibility. Plain HTML: open this file straight from disk, no server needed. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236d5bd0%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233b82f6%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2216%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20d%3D%22M23%2026a9%209%200%200%201%2018%200c0%204.5-3.4%206.3-5.8%208-1.9%201.3-3.2%202.6-3.2%205%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%225.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2249%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%2F%3E%3C%2Fsvg%3E" />
-    <title>Jira Board Help — Policies, Privacy &amp;amp; Accessibility</title>
+    <title>Jira Board Help — Policies, Privacy &amp; Accessibility</title>
     <link rel="stylesheet" href="help.css" />
   </head>
   <body class="policies">
@@ -30,7 +30,7 @@
     <header class="hero page">
       <div class="logo">§</div>
       <h1>Policies, Privacy &amp; Accessibility</h1>
-      <p class="sub">My Jira Board is a <b>self-hosted</b>, open-source tool. These policies describe — honestly and specifically — what this software does with data on <b>your</b> machine. There is no company behind it, no server of ours, and no analytics.<br /><span class="stamp">Last updated · 10 October 2026</span></p>
+      <p class="sub">My Jira Board is a <b>self-hosted</b>, open-source tool. These policies say exactly what this software does with data on <b>your</b> machine. There is no company behind it, no server of ours, and no analytics.<br /><span class="stamp">Last updated · 29 December 2026</span></p>
     </header>
 
     <div class="layout">
@@ -62,190 +62,197 @@
       <main class="content">
 <h2 id="privacy">Privacy Policy</h2>
       <div class="card">
-        <p><b>The short version:</b> everything runs on your computer. This application has no backend of its
-          own, sends nothing to the project's authors, and contains no analytics, telemetry, crash reporting,
-          advertising or tracking of any kind.</p>
+        <p><b>In short:</b> everything runs on your computer. The application has no backend of its own, sends nothing to the
+          project's authors, and contains no analytics, telemetry, crash reporting, advertising or tracking.</p>
         <h3>Who is responsible</h3>
-        <p>You install and run My Jira Board yourself (Docker on your machine, or a local Node server). You are
-          the operator of your own instance: the data it holds is yours, fetched with your own credentials, and
-          it never leaves your machine except for the calls <i>you</i> configure (described in
-          <a href="#embeds">outbound connections</a>).</p>
-        <h3>What we — the project authors — receive</h3>
-        <p><b>Nothing.</b> The software makes no request to any server operated by this project. The only way the
-          authors ever learn anything about your usage is if you choose to open a GitHub issue.</p>
+        <p>You install and run My Jira Board yourself, in Docker on your machine or with a local Node server. You operate your own
+          copy: the data it holds is yours, fetched with your own credentials, and it leaves your machine only through the
+          connections <i>you</i> configure (listed under <a href="#embeds">outbound connections</a>).</p>
+        <h3>What the project authors receive</h3>
+        <p><b>Nothing.</b> The software makes no request to any server run by this project. The authors learn about your use only
+          if you open a GitHub issue.</p>
         <h3>Other people's data on your board</h3>
-        <p>Jira tickets naturally contain names of colleagues (assignees, reporters, reviewers, commenters). The
-          board only mirrors data your Jira account can already see, under your employer's existing Jira terms
-          and access controls. It adds no new collection — but the local copy is your responsibility: keep the
-          machine it runs on appropriately protected, and treat exports of
-          <code class="inl">jira-intern/data.json</code> like you would a Jira export.</p>
+        <p>Jira tickets name colleagues — assignees, reporters, reviewers, commenters. The board copies only what your own Jira
+          account can already see, under your employer's existing terms and access controls. It collects nothing new, but the
+          local copy is your responsibility: protect the machine it runs on, and treat a copy of
+          <code class="inl">jira-intern/data.json</code> like a Jira export.</p>
         <h3>Where processing happens</h3>
         <ul>
-          <li><b>Fetching &amp; rendering</b> — entirely local (your machine / your Docker VM).</li>
-          <li><b>AI briefs &amp; PR reports</b> — optional. With a <b>local</b> model (Ollama), ticket text never
-            leaves your machine. With a <b>cloud</b> model, the ticket text being summarised is sent to the
-            provider you selected, under your own API key and that provider's privacy terms. Set
-            Preferences&nbsp;→&nbsp;AI&nbsp;usage to <b>None</b> and no AI processing happens at all.</li>
+          <li><b>Fetching and showing tickets</b> — on your machine or its Docker VM.</li>
+          <li><b>AI briefs and PR report write-ups</b> — optional. With a <b>local</b> model (Ollama), ticket text never leaves
+            your machine. With a <b>cloud</b> model, the ticket text being summarised — and the short facts stored from Jenkins,
+            Checkmarx and Dynatrace — goes to the provider you chose, under your API key and that provider's privacy terms. Turn
+            off Preferences&nbsp;→&nbsp;Features&nbsp;→&nbsp;<b>AI</b> and nothing is sent to any model.</li>
         </ul>
-        <h3>Your rights, practically</h3>
-        <p>Because everything is a plain file on your disk, every data-protection right is a file operation you
-          can perform yourself — see <a href="#data">deleting your data</a>. Nothing needs to be requested from
-          anyone.</p>
+        <h3>Your rights, in practice</h3>
+        <p>Everything is a plain file on your disk, so every data-protection right is a file operation you can do yourself — see
+          <a href="#data">deleting your data</a>. There is nobody to ask.</p>
       </div>
 <h2 id="data">What data we collect, process and store</h2>
       <div class="card">
-        <p>"Collect" here always means <b>your instance fetching, with your tokens, onto your disk</b>. This is
-          the complete inventory — there is no other store.</p>
+        <p>“Collect” here always means <b>your copy fetching, with your tokens, onto your disk</b>. This is the complete list;
+          there is no other store.</p>
         <table>
           <tr><th>Data</th><th>Where it lives</th><th>Why</th><th>Sent anywhere?</th></tr>
           <tr>
-            <td>Jira tickets you can see: keys, titles, descriptions, statuses, comments, assignee/reporter
-              names, sprints, labels, links</td>
-            <td><code class="inl">jira-intern/data.json</code> / <code class="inl">data.js</code>,
-              per-ticket <code class="inl">cache/</code></td>
-            <td>Rendering your board, the Completed archive and the Raised-by-me view</td>
-            <td><span class="badge no">No</span> (only to a cloud AI provider if you enable one)</td>
+            <td>Jira tickets you can see: keys, titles, descriptions, statuses, comments, assignee and reporter names, sprints,
+              labels, links</td>
+            <td><code class="inl">jira-intern/data.json</code> and <code class="inl">data.js</code>, per-ticket
+              <code class="inl">cache/</code>, <code class="inl">.state.json</code></td>
+            <td>Showing your board, Shipped and Raised by me</td>
+            <td><span class="badge no">No</span> (only to a cloud AI provider, if you choose one)</td>
           </tr>
           <tr>
-            <td>Bitbucket code data: branch names, PR titles, reviewers, approval states</td>
-            <td>Same files, plus <code class="inl">reports/</code> for PR-readiness reports</td>
-            <td>PR badges and ship/no-ship reports</td>
+            <td>Bitbucket code data: branch names, pull request titles, reviewers, approval states</td>
+            <td>The same files, plus <code class="inl">reports/</code> for PR readiness reports</td>
+            <td>Pull request badges and ship / no-ship reports</td>
             <td><span class="badge no">No</span> (same AI exception)</td>
           </tr>
           <tr>
-            <td>Your credentials: Jira/Bitbucket/Confluence personal access tokens, optional Jenkins, Checkmarx and AI API keys</td>
-            <td><code class="inl">setup/.env</code>, written by the board's API keys dialog — <b>git-ignored</b>, kept out
-              of the Docker image, never served; the board shows saved keys only masked</td>
-            <td>Authenticating the fetches you run</td>
-            <td>Only to the matching service (your Jira, your Bitbucket, your chosen AI provider) over TLS —
-              never elsewhere, never logged, never committed</td>
+            <td>Proof from Jenkins, Checkmarx One and Dynatrace: build results, scan findings, a few facts per Dynatrace link, the
+              last lines of a failed build's console</td>
+            <td><code class="inl">jira-intern/data.json</code>; the Jenkins pipeline names found in
+              <code class="inl">.jenkins-discovery.json</code></td>
+            <td>The Proof section, card chips and report gates</td>
+            <td><span class="badge no">No</span> (same AI exception). Scrubbed of tokens, passwords, e-mail and IP addresses before it
+              is stored.</td>
+          </tr>
+          <tr>
+            <td>Your credentials: Jira, Atlassian Cloud, Bitbucket, Confluence, Jenkins, Checkmarx, Dynatrace and AI API keys</td>
+            <td><code class="inl">setup/.env</code>, written by the board's API keys dialog (file mode 600) — <b>git-ignored</b>, kept
+              out of the Docker image, never served. The board shows saved keys only masked.</td>
+            <td>Signing in to the services you use</td>
+            <td>Only to the service each key belongs to, over TLS. Never logged, never committed.</td>
           </tr>
           <tr>
             <td>Your identity settings: display name, account id, company URLs</td>
-            <td><code class="inl">~/.ai/config.json</code> — outside the repository</td>
-            <td>Matching "assigned to me" / "raised by me"</td>
+            <td><code class="inl">~/.ai/config.json</code>, outside the repository</td>
+            <td>Matching “assigned to me” and “raised by me”</td>
             <td><span class="badge no">No</span></td>
           </tr>
           <tr>
-            <td>Run logs (timestamps, ticket keys, fetch outcomes)</td>
-            <td><code class="inl">jira-intern/logs/</code>, <code class="inl">_STATUS.md</code></td>
-            <td>Troubleshooting your own runs</td>
+            <td>Run logs (times, ticket keys, fetch outcomes) and service health (state, time, HTTP status, host name — never a
+              key)</td>
+            <td><code class="inl">jira-intern/logs/</code>, <code class="inl">_STATUS.md</code>,
+              <code class="inl">.health/</code></td>
+            <td>Troubleshooting your own runs; the API keys dialog's status dots</td>
             <td><span class="badge no">No</span></td>
           </tr>
           <tr>
-            <td>UI preferences (theme, feature toggles, parallelism, archived keys)</td>
-            <td>Your browser's <code class="inl">localStorage</code> + <code class="inl">jira-intern/.settings.json</code></td>
+            <td>Preferences: appearance, feature switches, AI choices, job schedules, tickets you moved to Shipped</td>
+            <td>Your browser's <code class="inl">localStorage</code> (<a href="#cookies">keys below</a>) and
+              <code class="inl">jira-intern/.settings.json</code></td>
             <td>Remembering your choices</td>
             <td><span class="badge no">No</span></td>
           </tr>
         </table>
         <h3>Retention</h3>
-        <p>Nothing expires on its own — files persist until you delete them, so your Completed archive can span
-          years. That is a feature, and it is entirely under your control.</p>
+        <p>Nothing expires on its own. Files stay until you delete them, so Shipped can span years — under your control.</p>
         <h3>Deleting your data</h3>
         <ul>
-          <li>All fetched data: delete <code class="inl">jira-intern/data.json</code>,
-            <code class="inl">data.js</code>, <code class="inl">cache/</code>, <code class="inl">reports/</code>,
-            <code class="inl">logs/</code> (or <code class="inl">docker compose down</code> and remove the folder).</li>
-          <li>Credentials: remove each key in the API keys dialog (or delete <code class="inl">setup/.env</code>) and revoke the tokens in
-            Jira/Bitbucket — revocation kills any copy instantly.</li>
-          <li>Browser state: clear site data for <code class="inl">localhost:4321</code>.</li>
-          <li>AI models &amp; queues: <code class="inl">docker volume rm jira-ai-models</code>.</li>
+          <li>Fetched data: stop the board (<code class="inl">docker compose down</code>) and delete
+            <code class="inl">data.json</code>, <code class="inl">data.js</code>, <code class="inl">.state.json</code>,
+            <code class="inl">cache/</code>, <code class="inl">reports/</code>, <code class="inl">logs/</code> and
+            <code class="inl">.health/</code> in <code class="inl">jira-intern/</code> — or delete the whole folder.</li>
+          <li>Credentials: remove each key in the API keys dialog (or delete <code class="inl">setup/.env</code>), then revoke the
+            tokens in each service. Revoking makes every copy useless at once.</li>
+          <li>Browser data: clear the site data for <code class="inl">localhost:4321</code>.</li>
+          <li>AI: delete <code class="inl">jira-intern/models/</code> (downloaded local models) and
+            <code class="inl">jira-intern/.ai-queue/</code> (pending AI jobs).</li>
         </ul>
       </div>
 <h2 id="cookies">Cookie Policy</h2>
       <div class="card">
-        <p><b>This application sets no cookies. None.</b> There is no consent banner because there is nothing to
-          consent to: no advertising cookies, no analytics cookies, no third-party cookies, no fingerprinting.</p>
-        <p>What it uses instead is your browser's <b>localStorage</b> — plain key-value storage that never leaves
-          your browser, is never transmitted with requests, and is readable only by pages on the same origin
-          (your own <code class="inl">localhost</code>):</p>
+        <p><b>This application sets no cookies.</b> There is no consent banner because there is nothing to consent to: no
+          advertising, analytics or third-party cookies, and no fingerprinting.</p>
+        <p>It uses your browser's <b>localStorage</b> instead: key-value storage that stays in your browser, is never sent with a
+          request, and is readable only by pages from the same origin (your own <code class="inl">localhost</code>).</p>
         <table>
           <tr><th>Key</th><th>Holds</th><th>Lifetime</th></tr>
-          <tr><td><code class="inl">jb-settings</code></td><td>Theme policy, feature toggles, AI level, parallelism, toast prefs</td><td>Until you clear it</td></tr>
-          <tr><td><code class="inl">jb-archived</code></td><td>Ticket keys you manually moved to Completed</td><td>Pruned automatically as tickets leave the dump</td></tr>
-          <tr><td><code class="inl">jb-completed-show-context</code></td><td>The Completed view's "Mine only" toggle</td><td>Until you clear it</td></tr>
-          <tr><td><code class="inl">jb-guide-os</code></td><td>Which OS tab you picked in this help guide</td><td>Until you clear it</td></tr>
+          <tr><td><code class="inl">jb-settings</code></td><td>Your Preferences: appearance, notifications, feature switches, AI choices, job schedules</td><td>Until you clear it</td></tr>
+          <tr><td><code class="inl">jb-archived</code></td><td>Keys of tickets you moved to Shipped by hand</td><td>Pruned as those tickets leave the data</td></tr>
+          <tr><td><code class="inl">jb-completed-show-context</code></td><td>The Shipped view's <i>Mine only</i> / <i>Show context</i> choice</td><td>Until you clear it</td></tr>
+          <tr><td><code class="inl">jb-ac:&lt;ticket key&gt;</code></td><td>The acceptance criteria you ticked on that ticket</td><td>Until you clear it</td></tr>
+          <tr><td><code class="inl">jb-guide-os</code></td><td>The operating system tab you picked in this help guide</td><td>Until you clear it</td></tr>
         </table>
-        <p class="small">Clearing: browser settings → site data for <code class="inl">localhost:4321</code> →
-          remove. The board falls back to defaults on next load, losing nothing but preferences.</p>
+        <p class="small">Older versions used <code class="inl">jb-theme</code> and <code class="inl">jb-hidden</code>; the board moves
+          them into the keys above and deletes them. To clear everything: browser settings → site data for
+          <code class="inl">localhost:4321</code> → remove. The board then starts with its defaults and loses nothing but your
+          preferences.</p>
       </div>
 <h2 id="terms">Terms &amp; Conditions</h2>
       <div class="card">
         <h3>Licence</h3>
-        <p>My Jira Board is open-source software released under the <b>MIT License</b> (see the
-          <code class="inl">LICENSE</code> file in the repository). You may use, copy, modify and redistribute it,
-          provided the licence notice is preserved.</p>
+        <p>My Jira Board is open-source software under the <b>MIT License</b> (the <code class="inl">LICENSE</code> file in the
+          repository). You may use, copy, change and share it, provided the licence notice is kept.</p>
         <h3>No warranty</h3>
-        <p>The software is provided <b>“as is”, without warranty of any kind</b>, express or implied, including
-          merchantability, fitness for a particular purpose and non-infringement. In no event shall the authors be
-          liable for any claim, damages or other liability arising from the software or its use — the standard MIT
-          terms apply verbatim.</p>
+        <p>The software is provided <b>“as is”, without warranty of any kind</b>, express or implied, including merchantability,
+          fitness for a particular purpose and non-infringement. In no event shall the authors be liable for any claim, damages or
+          other liability arising from the software or its use — the standard MIT terms apply word for word.</p>
         <h3>Your responsibilities</h3>
         <ul>
-          <li><b>Follow your employer's policies.</b> The board mirrors company Jira/Bitbucket data using tokens
-            issued to you. Creating tokens, where you run the board, and who can reach the machine that hosts it
-            are governed by your organisation's security policies — comply with them.</li>
-          <li><b>Guard your tokens.</b> Keep <code class="inl">setup/.env</code> private (the board writes it
-            <code class="inl">chmod 600</code>), never commit it, keep the board on loopback (anyone who can reach it can
-            save a key), and revoke tokens you no longer need.</li>
-          <li><b>Cloud AI is your call.</b> Enabling a cloud model sends ticket text to that provider under your
-            key and their terms. If your employer forbids that, use a local model or AI level
-            <b>None</b>.</li>
-          <li><b>Don't expose it publicly.</b> The board is designed for <code class="inl">localhost</code>. If
-            you choose to bind it to a reachable interface, securing access is on you.</li>
+          <li><b>Follow your employer's policies.</b> The board copies company Jira and Bitbucket data with tokens issued to you.
+            Creating tokens, where you run the board and who can reach that machine are governed by your organisation's security
+            policies.</li>
+          <li><b>Guard your tokens.</b> Keep <code class="inl">setup/.env</code> private (the board writes it with file mode 600),
+            never commit it, and revoke tokens you no longer need.</li>
+          <li><b>Cloud AI is your decision.</b> A cloud model receives ticket text under your key and the provider's terms. If your
+            employer does not allow that, use a local model or switch AI off.</li>
+          <li><b>Keep it on this machine.</b> The board listens on <code class="inl">127.0.0.1</code> by default. If you open it to
+            your network (<code class="inl">BIND_IP</code> and <code class="inl">ALLOWED_HOSTS</code>), anyone who can reach it can
+            read your tickets, start jobs and replace your API keys — securing that is up to you.</li>
         </ul>
         <h3>Trademarks</h3>
-        <p>Jira, Confluence and Bitbucket are trademarks of Atlassian Pty Ltd. This is an independent, personal
-          project — <b>not affiliated with, endorsed by, or supported by Atlassian</b> (or any AI provider it can
-          optionally talk to).</p>
+        <p>Jira, Confluence and Bitbucket are trademarks of Atlassian Pty Ltd. Other product names belong to their owners. This is an
+          independent, personal project — <b>not affiliated with, endorsed by or supported by Atlassian</b>, or by any other vendor
+          or AI provider it can talk to.</p>
         <h3>Changes</h3>
-        <p>These documents live in the repository (<code class="inl">help/legal-privacy-and-accessibility.html</code>) and change only via
-          commits — the full history of every revision is in Git.</p>
+        <p>These policies live in the repository (<code class="inl">help/legal-privacy-and-accessibility.html</code>) and change only
+          through commits, so Git holds every past version.</p>
       </div>
 <h2 id="embeds">Third-party embeds &amp; outbound connections</h2>
       <div class="card">
-        <p><b>There are no third-party embeds.</b> No CDN scripts, no web fonts fetched from font services, no
-          iframes, no social widgets, no map or video embeds, no remote images. The board is a single
-          self-contained HTML file; this guide and these policies are plain local pages. If your machine is
-          offline, every page still renders.</p>
-        <h3>Outbound connections the software can make — complete list</h3>
+        <p><b>There are no third-party embeds.</b> No CDN scripts, no web fonts, no iframes, no social widgets, no maps, videos or
+          remote images. The board is one self-contained HTML file, and this guide is plain local pages. With your machine offline,
+          every page still opens.</p>
+        <h3>Every outbound connection the software can make</h3>
         <table>
           <tr><th>Destination</th><th>When</th><th>What is sent</th></tr>
-          <tr><td>Your company's Jira / Bitbucket / Confluence</td><td>Every fetch you run or schedule</td><td>Your token (auth header) + the queries for your tickets</td></tr>
-          <tr><td>Your company's Jenkins (only the job URLs you list in <code class="inl">jenkins.jobs</code>)</td><td>Every fetch, once a Jenkins user + API token are saved</td><td>Your user + token (basic-auth header) + the branch names of your tickets</td></tr>
-          <tr><td>Your Checkmarx One tenant (only the base URL you set)</td><td>Every fetch, once a Checkmarx API key is saved, and only for vulnerability-fix tickets with a pull request</td><td>Your API key (to the token URL, once per fetch) + the repository and branch names of those pull requests — never ticket text</td></tr>
-          <tr><td>Your chosen cloud AI provider (Cursor / Anthropic / Google)</td><td>Only if you enable a cloud model in Preferences</td><td>Your API key + the ticket text being summarised</td></tr>
-          <tr><td>ollama.com / huggingface.co</td><td>Only when you click to download a local model</td><td>A plain file download request</td></tr>
-          <tr><td>Docker Hub / npm registry</td><td>Build &amp; install time only</td><td>Standard package/image pulls</td></tr>
+          <tr><td>Your Jira, Bitbucket and Confluence (your company's servers, or your Atlassian Cloud site)</td><td>Every fetch, refresh, move and report you run or schedule</td><td>Your token (in a header) and the requests for your tickets</td></tr>
+          <tr><td>Your Jenkins — only the Projects folder you set and the job URLs in <code class="inl">jenkins.jobs</code></td><td>Every fetch, once a Jenkins user and API token are saved</td><td>Your user and token (in a header), folder and pipeline names, your tickets' branch names</td></tr>
+          <tr><td>Your Checkmarx One tenant — only the base URL you set</td><td>Every fetch, once an API key is saved, and only for vulnerability-fix tickets with a pull request</td><td>Your API key (to the token URL, once per fetch) and those pull requests' repository and branch names — never ticket text</td></tr>
+          <tr><td>Your Dynatrace tenants — only the ones you list</td><td>Every fetch, once a platform token is saved, and only for tickets that contain a link to a listed tenant</td><td>Your token (in a header) and read-only queries holding an id and time window taken from the link — never ticket text</td></tr>
+          <tr><td>Your chosen cloud AI provider (Claude, Cursor or Gemini)</td><td>Only with AI on and a cloud model chosen in Preferences</td><td>Your API key and the ticket text being summarised, with its stored proof facts</td></tr>
+          <tr><td>An agent CLI you installed yourself (Cursor, Claude or Codex)</td><td>Only on a run outside Docker, when the normal fetch fails</td><td>The fetch instructions, and the ticket data it reads through the MCP servers you set up</td></tr>
+          <tr><td>The service a key belongs to, including the AI providers' and GitHub's APIs</td><td>Only when you press <b>Test connection</b></td><td>That key, in one read-only request</td></tr>
+          <tr><td>Ollama's model library</td><td>Only when you download a local model from Preferences</td><td>A download request</td></tr>
+          <tr><td>Docker Hub and the npm registry</td><td>Only while installing and building</td><td>Standard image and package downloads</td></tr>
         </table>
-        <p class="small">The documentation contains ordinary <b>outbound links</b> (Docker, Git, Ollama, Hugging
-          Face, GitHub). Following a link is a normal page visit governed by that site's own policies — nothing is
-          loaded from them until you click.</p>
+        <p class="small">The guide also contains ordinary <b>links</b> (Docker, Git, Ollama, Hugging Face, GitHub). Following one is a
+          normal visit to that site, under its own policies; nothing is loaded from them until you click.</p>
       </div>
 <h2 id="a11y">Accessibility — alt text &amp; colour contrast</h2>
       <div class="card">
-        <p>The board aims for <b>WCAG 2.1 AA</b>. Accessibility work that is already in place:</p>
+        <p>The board aims for <b>WCAG 2.1 AA</b>. What is in place today:</p>
         <h3>Alt text &amp; semantics</h3>
         <ul>
-          <li>Informative graphics carry a text alternative — e.g. the setup guide's architecture diagram is an
-            SVG with <code class="inl">role="img"</code> and a full <code class="inl">aria-label</code>
-            description; purely decorative flourishes are marked <code class="inl">aria-hidden</code>.</li>
-          <li>Icon-only buttons (theme toggle, settings, close, expand) all carry
-            <code class="inl">aria-label</code>s; toggles expose <code class="inl">aria-pressed</code> /
-            <code class="inl">aria-expanded</code>, overlays use <code class="inl">role="dialog"</code> with
-            focus management, and busy buttons set <code class="inl">aria-busy</code>.</li>
-          <li>The board renders no raster images at all — everything is text, SVG and CSS, so nothing can be
-            missing alt text silently.</li>
+          <li>Graphics that carry information have a text alternative — for example, the guide's architecture diagram is an SVG
+            with <code class="inl">role="img"</code> and a full <code class="inl">aria-label</code>. Purely decorative graphics are
+            marked <code class="inl">aria-hidden</code>.</li>
+          <li>Icon-only buttons (theme, Preferences, API keys, the guide, close, expand) have <code class="inl">aria-label</code>s;
+            toggles expose <code class="inl">aria-pressed</code> or <code class="inl">aria-expanded</code>; windows use
+            <code class="inl">role="dialog"</code> and move focus; busy buttons set <code class="inl">aria-busy</code>.</li>
+          <li>The board shows no raster images — everything is text, SVG and CSS — so no image can lack alt text unnoticed.</li>
         </ul>
         <h3>Colour &amp; contrast</h3>
         <ul>
-          <li>Light and dark themes both target AA contrast for text (4.5:1 body, 3:1 large/bold text); muted
-            text is reserved for secondary information, never sole-source content.</li>
-          <li><b>Colour is never the only signal:</b> every status pill carries its label text, priorities pair
-            colour with a distinct glyph and tooltip, and PR states include text badges — so the board remains
-            usable with colour-vision deficiency.</li>
-          <li>Both themes honour your OS preference automatically and can be fixed or scheduled manually.</li>
+          <li>Light and dark themes both target AA contrast for text (4.5:1 for body text, 3:1 for large or bold text). Muted text
+            is kept for secondary information, never the only source of it.</li>
+          <li><b>Colour is never the only signal:</b> every status pill carries its label, priorities pair colour with a distinct
+            symbol and a tooltip, and pull request states have text badges — so the board stays usable with colour-vision
+            deficiency.</li>
+          <li>The theme follows your system setting, or can be fixed to light or dark, or switched by time of day
+            (Preferences → Appearance).</li>
         </ul>
         <h3>Text size</h3>
         <ul>
@@ -256,33 +263,30 @@
         </ul>
         <h3>Motion &amp; input</h3>
         <ul>
-          <li>Preferences → <b>Motion &amp; animations</b> off gives a calm, flat, still board: every transition, hover lift
-            and the light / dark reveal stop (equivalent to <code class="inl">prefers-reduced-motion</code>), and the glass
-            effects — blur, sheen, grain, background gradients — give way to plain opaque surfaces with the same colours.
-            Guide animations also respect the OS setting.</li>
-          <li>Keyboard: <code class="inl">/</code> focuses search, <code class="inl">r</code> refreshes,
-            <code class="inl">Esc</code> closes the top layer only; shortcuts never fire while typing and can be
-            switched off entirely.</li>
+          <li>Preferences → Features → <b>Motion &amp; animations</b> off gives a calm, flat, still board: transitions, hover lifts
+            and the light / dark reveal stop, whatever your system's reduce-motion setting, and the glass effects (blur, sheen,
+            grain, background gradients) give way to plain opaque surfaces in the same colours. The guide follows your system's
+            reduce-motion setting.</li>
+          <li><code class="inl">Esc</code> closes only the top window, and closes it at once, without an animation.</li>
+          <li>Keyboard shortcuts: <code class="inl">/</code> focuses search and <code class="inl">r</code> refreshes. They never fire
+            while you type or while a ticket is open, and Preferences → Features → <b>Keyboard shortcuts</b> turns them off.</li>
         </ul>
-        <div class="note warn"><b>Known gaps (honest list):</b> the kanban columns are not yet fully traversable
-          as a single keyboard grid, and some dense rail labels fall below AA at very small zoom levels. Found
-          something else? Please <a href="#contact">report it</a> — accessibility issues are treated as bugs,
-          not feature requests.</div>
+        <div class="note warn"><b>Known gaps:</b> the board's columns cannot yet be moved through as one keyboard grid, and some
+          small labels in dense list rows fall below AA at very small zoom levels. Found something else?
+          <a href="#contact">Report it</a> — accessibility problems are treated as bugs, not feature requests.</div>
       </div>
 <h2 id="contact">Contact us</h2>
       <div class="card">
-        <p>This is an open-source project — the repository is the front door, and issues are read by the
-          maintainer:</p>
+        <p>This is an open-source project. The repository is the front door, and the maintainer reads its issues:</p>
         <ul>
-          <li><b>Bug reports &amp; feature requests:</b>
-            <a href="https://github.com/yo-sayantan/AI-JIRA-Board/issues">github.com/yo-sayantan/AI-JIRA-Board/issues</a></li>
-          <li><b>Questions &amp; discussions:</b> open an issue with the <code class="inl">question</code> label.</li>
-          <li><b>Security concerns</b> (a leaked token pattern, a dependency CVE): please flag it as an issue
-            immediately — the repository is scanned before every commit, and reports are prioritised.</li>
-          <li><b>Privacy or accessibility feedback:</b> same channel; reference the section of this page.</li>
+          <li><b>Bugs and feature requests:</b> open an issue with the <b>Bug report</b> or <b>Feature request</b> form at
+            <a href="https://github.com/yo-sayantan/AI-JIRA-Board/issues">github.com/yo-sayantan/AI-JIRA-Board/issues</a>.</li>
+          <li><b>Questions, privacy or accessibility feedback:</b> the same place; name the section of this page it is about.</li>
+          <li><b>Security problems:</b> never post real ticket content, tokens, host names or tenant ids. If the details would expose
+            data, describe only the kind of problem and ask for a private channel; the maintainer will follow up.</li>
         </ul>
-        <p class="small">Running your own fork inside a company? Your internal operator (whoever deployed it) is
-          the right first contact for data questions about that instance — they hold its files.</p>
+        <p class="small">Using a copy that someone else runs inside a company? Ask whoever deployed it first — they hold its
+          files.</p>
       </div>
 
       

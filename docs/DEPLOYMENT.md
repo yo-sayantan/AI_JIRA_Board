@@ -9,22 +9,30 @@ with the key button in the header — it is stored in `setup/.env`.
 
 ## Option A — Docker (recommended)
 
-Self-contained: builds the app, runs the fetch on start, auto-refreshes every 15 minutes, and
-serves the board. Nothing to install but Docker.
+Self-contained: builds the app, runs the fetch on start, then refreshes on the schedules you set in
+Preferences → **Background jobs**, and serves the board. Needs Docker; Node.js (22.12+) on the host
+lets the script build the app there, which is the reliable path.
 
 ### One command
 
 ```bash
-docker compose up -d --build
+npm install                        # once, so the board can be built on your machine
+bash scripts/start-jira-board.sh
 ```
 
-Then open **http://localhost:4321/dist/index.html**. First run: the empty board shows **Add API
-keys first** — paste your Jira token there (or use the key button in the header), then **Refresh**.
+Then open **http://localhost:4321/dist/index.html** (on macOS the script opens it for you). First run:
+the empty board shows **Add API keys first** — paste your Jira token there (or use the key button in
+the header), then **Refresh**.
+
+No Node on the machine? `docker compose up -d --build` works too, but builds the app inside the image
+(see the pitfalls below).
 
 ### What that does
 
-`docker-compose.yml` builds the board image and starts **JIRA-Board**, **JIRA-AI-Ollama**, and
-**JIRA-AI-Intern**:
+The script builds `dist/` on the host, then `docker-compose.yml` builds the board image and starts
+**JIRA-Board** and **AI-Intern**, plus **AI-Ollama** when local AI is wanted (Preferences → Features →
+**AI-Ollama container** on and a model in `jira-intern/models/`; otherwise that container is created
+but left stopped):
 
 - Mounts `./setup` (the API keys, `setup/.env`) — read-write into JIRA-Board, because the API keys
   dialog writes it, and read-only into AI-Intern, which re-reads it on every cloud call. It is a
@@ -32,29 +40,34 @@ keys first** — paste your Jira token there (or use the key button in the heade
   the old inode. On a Linux host `./setup`, like `./jira-intern`, must be writable by uid 1000.
   Prefer environment variables? `env_file: setup/.env` or `-e JIRA_PERSONAL_TOKEN=…` still work and win
   over the file.
-- Reads refresh startup/interval policy from `config/jira-board.config.json → refresh`
-  (`REFRESH_ON_START` / `REFRESH_INTERVAL` can still override it).
-- Persists data on the host via the `./jira-intern` volume; models on `jira-ai-models`.
+- Fetches once on start (`config/jira-board.config.json → refresh.onStart`; a `REFRESH_ON_START` set in
+  the container's environment wins). Every later refresh is started by the board server's scheduler on the cadences in
+  Preferences → **Background jobs** (active tickets, whole board, PR reports) — there is no fixed
+  interval in the container.
+- Persists data on the host via the `./jira-intern` bind mount; local model weights live in
+  `./jira-intern/models` (AI-Ollama's store).
 
 ### Everyday commands
 
 ```bash
-docker compose logs -f            # watch fetch + server logs
-docker compose down               # stop
-docker compose up -d --build      # rebuild + redeploy after a code change
+docker compose logs -f              # watch fetch + server logs
+docker compose down                 # stop
+bash scripts/start-jira-board.sh    # rebuild + redeploy after a code change
 ```
 
 ### Deploy pitfalls (read once, save hours)
 
-- **Prefer `./scripts/start-jira-board.sh` over raw compose.** It builds `dist/` on the HOST and passes
+- **Prefer `bash scripts/start-jira-board.sh` over raw compose.** It builds `dist/` on the HOST and passes
   `--build-arg DIST_SOURCE=prebuilt`. Building inside the image needs `npm ci` over the Docker
   VM's network, which can silently skip optional native packages — TypeScript 7's platform
   binaries among them — and the build then dies with
   `Unable to resolve @typescript/typescript-linux-arm64`. The script falls back to the in-image
-  build only when the host has no Node toolchain.
+  build when the host has no `npm` or no `node_modules` (run `npm install` once), or when the host
+  build fails — look for `✓ Host build OK` in its output.
 - **Never add `--pull`** to the image build: Docker Hub pulls can crawl from the VM, and the base
-  image is already cached. If BuildKit hides a build error, rerun with
-  `docker build --progress=plain .` to see the real message.
+  image is already cached (`PULL=1 bash scripts/start-jira-board.sh` re-pulls on purpose). If BuildKit
+  hides a build error, rerun with `docker build --progress=plain -f docker/Dockerfile .` to see the
+  real message.
 - **The data mount follows the deploy directory.** Compose bind-mounts `./jira-intern` and `./setup`, so your
   tickets and API keys live in whatever checkout you last deployed from — and a git worktree or a fresh clone has none
   of it (data.json, the cache and `setup/.env` are git-ignored). `scripts/start-jira-board.sh` now carries the **data**
@@ -63,12 +76,13 @@ docker compose up -d --build      # rebuild + redeploy after a code change
   `data.json`, `data.js`, `.state.json`, the dot-settings files, `cache/`, `reports/`, `tickets/`, `assets/` and
   `.health/`. It never overwrites a file, never copies a lock or a half-finished run, a log or the model store, and
   **never copies `setup/.env`** (credentials are the owner's to duplicate): when the keys are missing it prints the one
-  `cp` to run, or add them again with the key button. Without the keys every refresh stops with "Add the Jira token with
-  the key button". To do it by hand: `docker inspect JIRA-Board --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}'`
+  `cp` to run, or add them again with the key button. Without the keys every refresh stops with "Intern could not run —
+  no Jira token yet. Add it with the key button in the header." To do it by hand: `docker inspect JIRA-Board --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}'`
   shows where the current data is.
 
-> **After changing any code in `src/`** you must rebuild (`--build`) — the app is baked into the
-> image at build time. Changing only *data* does not need a rebuild; the container refetches.
+> **After changing any code in `src/`** you must rebuild — run `bash scripts/start-jira-board.sh`
+> again; the app is baked into the image at build time. Changing only *data* does not need a
+> rebuild; the container refetches.
 
 ### macOS: the double-click launcher
 
@@ -77,7 +91,7 @@ rebuilds, redeploys the same container on the same port, waits for health, and o
 Clicking it repeatedly is always safe.
 
 ```bash
-./scripts/start-jira-board.sh
+bash scripts/start-jira-board.sh
 ```
 
 To make it a Desktop shortcut, use [`setup/Start Jira Board.command.template`](../setup/Start%20Jira%20Board.command.template).
@@ -142,8 +156,8 @@ bash jira-intern/local-runner/pr-reports-backfill.sh --force        # rebuild ev
 
 Output: `jira-intern/reports/<KEY>.json` (+ `reports/index.js` for `file://`). **Git-ignored** — real
 PR/Jira content never leaves the machine. Docker writes the deterministic base in JIRA-Board, then
-enqueues enrichment for JIRA-AI-Intern when Preferences is not None. Download a local model from
-Preferences, or `docker exec JIRA-AI-Ollama ollama pull qwen2.5-coder:7b`.
+enqueues enrichment for AI-Intern while AI is on (Preferences → Features → **AI**). Download a local
+model from Preferences, or, with the container running, `docker exec AI-Ollama ollama pull qwen2.5-coder:7b`.
 
 ---
 
@@ -152,7 +166,7 @@ Preferences, or `docker exec JIRA-AI-Ollama ollama pull qwen2.5-coder:7b`.
 | Symptom | Fix |
 |---|---|
 | Board loads but is empty | No dump yet. Run a fetch (Option A refetches on boot; or run `run-intern.sh`). |
-| "no JIRA_PERSONAL_TOKEN found — skipping fetch" / "no API keys yet" | No Jira token saved yet. Add it with the key button in the board header (stored in `setup/.env`), then Refresh. Check `./setup` is mounted (`docker inspect JIRA-Board`). |
+| "no Jira key found (JIRA_PERSONAL_TOKEN or ATLASSIAN_TOKEN) — skipping fetch" / "no API keys yet" / the toast "Intern could not run — no Jira token yet" | No Jira token saved yet. Add it with the key button in the board header (stored in `setup/.env`), then Refresh. Check `./setup` is mounted (`docker inspect JIRA-Board`). |
 | Saving a key fails ("could not write setup/.env") | `./setup` is not writable by the container's uid 1000 (Linux hosts): `sudo chown -R 1000 setup`. |
 | No build chips / "Jenkins unreachable — builds carried forward" | Jenkins keys saved? `jenkins.jobs` set in `~/.ai/config.json`? The container must reach the Jenkins host (VPN, DNS, a private CA in `~/.ai/ca-bundle.pem`). See [`INTEGRATIONS.md`](INTEGRATIONS.md#jenkins-multibranch-pipelines-json-api). |
 | The run notes / key window say "Checkmarx: … carried forward — …" (`unreachable`, `auth-failed`, `budget-exhausted`) or "Checkmarx not configured — missing …" | Check `CHECKMARX_API_KEY` + `CHECKMARX_BASE_URL` (https), and `CHECKMARX_AUTH_URL` when the IAM host differs. Only vulnerability-fix tickets with a PR are asked. Targets all "Not found"? `python3 jira-intern/checkmarx.py diagnose <KEY>` shows what Checkmarx returned. |
@@ -161,7 +175,7 @@ Preferences, or `docker exec JIRA-AI-Ollama ollama pull qwen2.5-coder:7b`.
 | `Name or service not known` for your Jira host | Docker DNS (common on VPN). Uncomment the `dns:` block in `docker-compose.yml` and recreate. See [DNS](#dns). |
 | A report's CI row says "`<host>` could not be resolved from the AI-Intern container" (formerly `<urlopen error [Errno -3] Temporary failure in name resolution>`) | Docker's DNS flapped inside **AI-Intern** — the container that builds the AI-enriched report. Retry once; if it repeats, pin the DNS server your VPN uses: see [DNS](#dns). |
 | Container exits immediately | `docker logs JIRA-Board` — usually a bad token or unreachable host. |
-| Changed `src/` but UI looks old | Rebuild the image: `docker compose up -d --build`. |
+| Changed `src/` but UI looks old | Rebuild and redeploy: `bash scripts/start-jira-board.sh` (builds on the host, then the image). |
 
 ### DNS
 

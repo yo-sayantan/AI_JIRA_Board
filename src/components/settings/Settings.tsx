@@ -1330,7 +1330,7 @@ function FactTile({ label, value, hint, warn = false }: { label: string; value: 
       <span className="flex items-center justify-between gap-1">
         <span className="truncate text-[0.78125rem] font-semibold tabular-nums text-[var(--ink)]">{value}</span>
         {warn && (
-          <span role="img" aria-label="Above $10" className="shrink-0 text-[0.8125rem] leading-none text-[#dc2626] dark:text-[#f87171]">
+          <span role="img" aria-label="Costly model" className="shrink-0 text-[0.8125rem] leading-none text-[#dc2626] dark:text-[#f87171]">
             ⚠
           </span>
         )}

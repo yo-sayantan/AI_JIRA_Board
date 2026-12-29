@@ -11,6 +11,16 @@ code does now, so a reader can check them against the tree.
   hold text — the Shipped and Raised rails (date, env, assignee, status), their key and points columns, the taken pills and
   the Refresh button — widen with it; at Large / Very large (125% / 150%) the px versions spilled over their neighbours or
   cut the label off. The PDF report keeps its print sizes. `src/tests/dynamicType.test.ts` fails on a px text size outside it.
+- **The Setup & Deployment Guide, checked against the code and restyled.** Every page of `help/` was re-verified: the
+  quick start now deploys before it asks for the token (the key button exists only once the board runs); Node 22.12+ and
+  Python 3.11+ (were 20 / 3.9); a Jira token is not read-only (a drag writes to Jira); `brew install --cask docker-desktop`,
+  the nvm load line, `npm ci` before the host build, `docker build -f docker/Dockerfile`; the AI-Intern / AI-Ollama names,
+  `./jira-intern/models` instead of the old volume, no "None" AI level or effort dropdown, Dynatrace's 6 h empty-answer
+  cache, the missing `jb-ac:<KEY>` browser-storage row. New: deploying from another folder (keys are never copied), where
+  to look first (each refresh exit code and its message), company certificates, updating. The same facts were fixed in
+  `docs/` (DEPLOYMENT, SETUP, SECURITY, RUNTIME, AI-PIPELINE, OVERVIEW) and the README. The guide wears the board's flow
+  gradient, its muted text and links read at AA (were 3.5:1 / 3.25:1), it uses the platform font, and its hover lifts are
+  pointer-only. The costly-model text says $15 everywhere (Max level, the ⚠ label, the guide's price fallback).
 - **API: honest status codes, machine-readable errors.** Every error body now carries a `code` next to its `error` text
   (`not_found`, `conflict`, `too_many_requests` … — `server/http.mjs::ERROR_CODES`), so a client branches on the code, not
   the wording. A refused move answers **409** (`move_blocked`, or `move_in_progress` when the ticket is already moving)

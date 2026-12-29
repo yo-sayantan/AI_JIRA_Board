@@ -30,17 +30,19 @@
     <header class="hero page">
       <div class="logo">🐳</div>
       <span class="step-of">Step 5 of 9</span><h1>Deploy with Docker</h1>
-      <p class="sub">The start script, the one command, managing the containers, environment knobs.</p>
+      <p class="sub">The start script, plain Docker Compose, managing the containers, environment variables.</p>
     </header>
 
     <div class="layout">
       <aside class="toc" aria-label="On this page">
         <p class="toc-h">On this page</p>
-        <a href="#deploy">Deploy — the recommended way</a>
+        <a href="#deploy">Deploy with the start script</a>
+        <a href="#new-folder">Deploy from another folder</a>
+        <a href="#compose">Plain Docker Compose</a>
         <a href="#by-hand">Build and run by hand</a>
         <a href="#manage">Manage the containers</a>
-        <a href="#knobs">Environment knobs</a>
-        <a href="#launcher">Desktop launcher</a>
+        <a href="#knobs">Environment variables</a>
+        <a href="#launcher">Desktop launcher (macOS)</a>
         <p class="toc-h">Guide pages</p>
         <a href="00-start-here.html">00 · Start here</a>
         <a href="01-requirements.html">01 · Requirements — what to install</a>
@@ -58,99 +60,149 @@
       </aside>
 
       <main class="content">
-      <h2 id="deploy">Deploy — the recommended way</h2>
+      <h2 id="deploy">Deploy with the start script</h2>
       <div class="card">
-        <h3>The start script (macOS / Linux, and Git Bash on Windows)</h3>
-        <pre><button class="copy">Copy</button>bash scripts/start-jira-board.sh</pre>
-        <p>Then open <a href="http://localhost:4321/dist/index.html">http://localhost:4321/dist/index.html</a>
-          <span class="ok">✓</span></p>
-        <p class="small">It starts Docker if needed, builds the board on <b>your</b> machine (<code class="inl">npm run build</code>),
-          packages that build into the image (<code class="inl">DIST_SOURCE=prebuilt</code>), frees port 4321, redeploys,
-          waits until the board is healthy and opens it. Safe to run again and again — it never stacks containers or
-          drifts ports. It needs Node.js 22+ for the build step.</p>
-        <div class="note"><b>First run:</b> the board is empty and shows <b>Add API keys first</b>. Paste your Jira
-          token there (or use the key button in the header), <b>Save</b>, then <b>Refresh</b>. The key is saved in
-          <code class="inl">setup/.env</code> and works from the next fetch — no restart.</div>
+        <h3>One command (macOS, Linux, Git Bash on Windows)</h3>
+        <pre><button class="copy">Copy</button>npm install                       <span class="cmt"># once, so the board can be built on your machine</span>
+bash scripts/start-jira-board.sh</pre>
+        <p>Then open <a href="http://localhost:4321/dist/index.html">http://localhost:4321/dist/index.html</a>.
+          On macOS the script opens it for you.</p>
+        <p class="small">What the script does, in order:</p>
+        <ol class="small">
+          <li>Starts Docker Desktop if it is not running (macOS only — on Linux and Windows, start Docker first).</li>
+          <li>Removes the board's old containers and any other container publishing port 4321, and stops a leftover
+            <code class="inl">npm run serve</code> of this board. If some other program holds the port, the script exits
+            and names it.</li>
+          <li>Builds the board on your machine (<code class="inl">npm run build</code>) and packages that build into the
+            image (<code class="inl">DIST_SOURCE=prebuilt</code>). You should see
+            <code class="inl">✓ Host build OK</code>. Without Node or <code class="inl">node_modules</code>, or if the host
+            build fails, it builds inside the image instead.</li>
+          <li>Starts <b>JIRA-Board</b> (the board and the fetch) and <b>AI-Intern</b> (AI jobs). <b>AI-Ollama</b> starts
+            only when Preferences → Features → <b>AI-Ollama container</b> is on and
+            <code class="inl">jira-intern/models/</code> holds a model; otherwise you see
+            <code class="inl">AI-Ollama left stopped (toggle off in Preferences, or no model in jira-intern/models/)</code>.</li>
+          <li>Waits until the board answers (<code class="inl">✓ Board is up</code>), then prints the URL, port and log
+            command.</li>
+        </ol>
+        <p class="small">Run it again after any change — it replaces the containers and keeps the same port every time.
+          The host build needs Node.js 22.12 or newer, and because <code class="inl">npm run build</code> runs the test
+          suites first, Python 3 as well.</p>
+        <div class="note"><b>First run:</b> the board is empty and shows <b>Add API keys first</b>. Click it, paste your
+          Jira token, <b>Save</b>, then <b>Run the intern</b>. The key is saved in
+          <code class="inl">setup/.env</code> and used from the next fetch — no restart.</div>
       </div>
+
+      <h2 id="new-folder">Deploy from another folder</h2>
       <div class="card">
-        <h3>Without Node on the machine — plain Docker Compose</h3>
-        <pre><button class="copy">Copy</button>docker compose up -d --build</pre>
-        <p class="small">This builds the app inside the image instead. It works, but over a slow or flaky Docker network
-          <code class="inl">npm ci</code> can silently skip the TypeScript compiler's platform binary and the build dies —
-          see <a href="09-troubleshooting-and-faq.html#faq-typescript-binary">the FAQ</a>. Compose starts project
-          <code class="inl">JIRA-Project</code> with the <code class="inl">JIRA-Board</code> container, mounts
-          <code class="inl">./setup</code> (where the API keys dialog saves your keys), fetches once on boot, then on
-          the schedule set in Preferences.</p>
+        <h3>The data lives in the folder you deploy from</h3>
+        <p class="small">The containers read and write <code class="inl">jira-intern/</code> and
+          <code class="inl">setup/</code> in the folder you ran the script from. A fresh clone or a git worktree has
+          neither your data nor your keys (both are git-ignored).</p>
+        <ul class="small">
+          <li><b>Data is copied for you.</b> When the new folder has no <code class="inl">jira-intern/data.json</code>, the
+            script copies the board data from the folder the running board uses (or the repo's main checkout). It never
+            overwrites a file and never copies locks, logs or models.</li>
+          <li><b>Keys are never copied.</b> If <code class="inl">setup/.env</code> is missing, the script prints the
+            <code class="inl">cp</code> command to copy it yourself. Run it, or add the keys again with the key button.
+            Without a Jira token every refresh stops and asks for it.</li>
+        </ul>
+        <p class="small">To see which folder the running board uses:</p>
+        <pre><button class="copy">Copy</button>docker inspect JIRA-Board --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}'</pre>
+      </div>
+
+      <h2 id="compose">Plain Docker Compose</h2>
+      <div class="card">
+        <h3>No Node on the machine</h3>
+        <pre><button class="copy">Copy</button>docker compose up -d --build              <span class="cmt"># board + AI-Intern + AI-Ollama</span>
+docker compose up -d --build jira-board   <span class="cmt"># the board only, no AI</span></pre>
+        <p class="small">This builds the board inside the image. It works, but over a slow Docker network
+          <code class="inl">npm ci</code> can silently skip the TypeScript compiler's platform package and the build fails —
+          see <a href="09-troubleshooting-and-faq.html#faq-typescript-binary">the FAQ</a>. The Compose project is
+          <code class="inl">jira-project</code>. The board fetches once when it starts, then on the schedule in
+          Preferences → <b>Background jobs</b>. If AI-Ollama is not wanted, the board stops it again.</p>
       </div>
 
       <h2 id="by-hand">Build and run by hand</h2>
       <div class="card">
-        <h3>Build the image, then run it</h3>
-        <pre><button class="copy">Copy</button><span class="cmt"># build the board on this machine, then package it (what the start script does)</span>
-npm run build
+        <h3>What the start script runs</h3>
+        <pre><button class="copy">Copy</button>npm run build
 docker compose build --build-arg DIST_SOURCE=prebuilt
-docker compose up -d
-
-<span class="cmt"># or plain docker, without compose (the Dockerfile lives in docker/)</span>
+docker compose up -d</pre>
+        <h3>Plain docker, without Compose (board only)</h3>
+        <pre><button class="copy">Copy</button><span class="cmt"># after npm run build</span>
 docker build -f docker/Dockerfile --build-arg DIST_SOURCE=prebuilt -t jira-board:latest .
 docker run -d --name JIRA-Board -p 127.0.0.1:4321:4321 \
   -v "$(pwd)/setup:/app/setup" \
   -v "$HOME/.ai:/home/node/.ai:ro" \
   -v "$(pwd)/jira-intern:/app/jira-intern" \
   jira-board:latest</pre>
-        <p class="small">Mount the <b>folder</b> <code class="inl">setup/</code> (read-write — the key dialog writes
-          <code class="inl">setup/.env</code> there), not the file itself: a save replaces the file, and a single-file
-          mount would keep pointing at the old one. On a Linux host, <code class="inl">setup/</code> and
-          <code class="inl">jira-intern/</code> must be writable by uid 1000. Windows PowerShell equivalents for the volume
-          flags: <code class="inl">-v "${PWD}\setup:/app/setup"</code> and
+        <p class="small">Mount the <b>folder</b> <code class="inl">setup/</code>, read-write, not the
+          <code class="inl">.env</code> file: the key dialog saves by replacing the file, and a single-file mount would keep
+          pointing at the old one. On a Linux host, <code class="inl">setup/</code> and
+          <code class="inl">jira-intern/</code> must be writable by uid 1000
+          (<code class="inl">sudo chown -R 1000:1000 setup jira-intern</code>). In Windows PowerShell write the volumes as
+          <code class="inl">-v "${PWD}\setup:/app/setup"</code> and
           <code class="inl">-v "${PWD}\jira-intern:/app/jira-intern"</code>.</p>
-        <div class="note warn"><b>Never add <code class="inl">--pull</code></b> to a build here: it re-downloads the base
-          image every time, and Docker Hub can crawl from the Docker VM.</div>
+        <div class="note warn"><b>Do not add <code class="inl">--pull</code></b> to a build: it downloads the base images
+          again, and Docker Hub can be very slow from the Docker VM. To refresh them on purpose, run the start script with
+          <code class="inl">PULL=1</code>.</div>
       </div>
 
       <h2 id="manage">Manage the containers</h2>
       <div class="card">
         <h3>Everyday commands</h3>
-        <pre><button class="copy">Copy</button>docker compose logs -f          <span class="cmt"># watch fetch + server logs</span>
-docker compose ps               <span class="cmt"># is it running?</span>
-docker compose restart          <span class="cmt"># restart without rebuilding</span>
-docker compose down             <span class="cmt"># stop and remove</span>
-bash scripts/start-jira-board.sh  <span class="cmt"># rebuild + redeploy after a code change</span></pre>
-        <pre><button class="copy">Copy</button>docker exec -it JIRA-Board sh   <span class="cmt"># shell inside the container</span>
-docker stats JIRA-Board         <span class="cmt"># resource usage</span>
-docker image prune -f           <span class="cmt"># clean old layers</span></pre>
-        <div class="note warn"><b>Changed anything in <code class="inl">src/</code>?</b> Redeploy with the start
-          script — the app is baked into the image. Changing only <i>data</i> needs no
-          rebuild; the container refetches on its own.</div>
+        <pre><button class="copy">Copy</button>docker compose ps                    <span class="cmt"># the three containers and their state</span>
+docker logs -f JIRA-Board            <span class="cmt"># fetch and server logs</span>
+docker logs -f AI-Intern             <span class="cmt"># AI jobs and model downloads</span>
+docker compose restart jira-board    <span class="cmt"># restart the board without rebuilding</span>
+docker compose down                  <span class="cmt"># stop and remove all three</span>
+bash scripts/start-jira-board.sh     <span class="cmt"># rebuild and redeploy after a code change</span></pre>
+        <pre><button class="copy">Copy</button>docker exec -it JIRA-Board sh        <span class="cmt"># a shell inside the board container</span>
+docker stats JIRA-Board AI-Intern    <span class="cmt"># CPU and memory use</span>
+docker image prune -f                <span class="cmt"># remove old image layers</span></pre>
+        <div class="note warn"><b>Changed code in <code class="inl">src/</code>?</b> Redeploy with the start script — the
+          app is built into the image. New <i>data</i> needs no rebuild: the board fetches on its schedule, or when you
+          press <b>Refresh board</b>.</div>
       </div>
 
-      <h2 id="knobs">Environment knobs</h2>
+      <h2 id="knobs">Environment variables</h2>
       <div class="card">
-        <h3>Variables</h3>
+        <h3>Set them in front of the start script or <code class="inl">docker compose</code></h3>
         <table>
           <tr><th>Variable</th><th>Default</th><th>What it does</th></tr>
-          <tr><td><code class="inl">PORT</code></td><td>4321</td><td>Host port the board is published on.</td></tr>
-          <tr><td><code class="inl">REFRESH_ON_START</code></td><td>1</td><td>Fetch once when the container boots.</td></tr>
-                    <tr><td><code class="inl">SKIP_SUMMARY</code></td><td>1</td><td>No LLM in the <b>fetch</b> container. Report enrichment and briefs run in <code class="inl">AI-Intern</code>.</td></tr>
-          <tr><td><code class="inl">AI_INTERN_URL</code></td><td>http://jira-ai:4322</td><td>Where the board proxies intern health, jobs, and model pulls.</td></tr>
+          <tr><td><code class="inl">PORT</code></td><td>4321</td><td>Host port the board is published on. The same port every run.</td></tr>
+          <tr><td><code class="inl">BIND_IP</code></td><td>127.0.0.1</td><td>Host address the port is published on. The default allows this machine only; <code class="inl">0.0.0.0</code> opens it to other devices.</td></tr>
+          <tr><td><code class="inl">ALLOWED_HOSTS</code></td><td>empty</td><td>With <code class="inl">BIND_IP=0.0.0.0</code>: the host names other devices use, comma-separated. Any other name is refused.</td></tr>
+          <tr><td><code class="inl">DOCKER_GID</code></td><td>0</td><td>Linux hosts: the group of <code class="inl">/var/run/docker.sock</code>, so the board can start and stop AI-Ollama.</td></tr>
+          <tr><td><code class="inl">PULL</code></td><td>off</td><td>Start script only: <code class="inl">PULL=1</code> downloads the base images again. Slow.</td></tr>
+          <tr><td><code class="inl">KEEP_OPEN</code></td><td>off</td><td>Start script only: <code class="inl">KEEP_OPEN=1</code> waits for Enter before the window closes. The Desktop launcher sets it.</td></tr>
         </table>
-        <pre><button class="copy">Copy</button>PORT=8080 bash scripts/start-jira-board.sh   <span class="cmt"># run on a different port</span></pre>
+        <pre><button class="copy">Copy</button>PORT=8080 bash scripts/start-jira-board.sh
+BIND_IP=0.0.0.0 ALLOWED_HOSTS=my-mac.local,192.168.1.20 bash scripts/start-jira-board.sh
+DOCKER_GID=$(stat -c %g /var/run/docker.sock) bash scripts/start-jira-board.sh   <span class="cmt"># Linux</span></pre>
+        <p class="small">The fetch on start follows <code class="inl">refresh.onStart</code> in your config (on by default).
+          A company certificate authority goes in <code class="inl">~/.ai/ca-bundle.pem</code> — see
+          <a href="09-troubleshooting-and-faq.html">page 09</a>; the other TLS switches are explained in the comments of
+          <code class="inl">docker-compose.yml</code>.</p>
       </div>
 
-      <h2 id="launcher">Desktop launcher</h2>
+      <h2 id="launcher">Desktop launcher (macOS)</h2>
       <div class="card">
-        <h3>One-click launcher (macOS / Linux)</h3>
-        <p class="small">Starts Docker if needed, frees the port, rebuilds, redeploys, waits for health, and opens
-          the board. Safe to run repeatedly — it never stacks containers or drifts ports.</p>
-        <pre><button class="copy">Copy</button>./scripts/start-jira-board.sh</pre>
-        <p class="small">For a Desktop shortcut, copy
-          <code class="inl">setup/Start Jira Board.command.template</code> to your Desktop, set
-          <code class="inl">REPO_DIR</code> inside it, then <code class="inl">chmod +x</code> it and double-click.</p>
+        <h3>Deploy with a double-click</h3>
+        <p class="small">The launcher runs the start script with <code class="inl">KEEP_OPEN=1</code>, so the Terminal
+          window stays open and shows the result.</p>
+        <ol class="small">
+          <li>Copy the template to your Desktop:
+            <pre><button class="copy">Copy</button>cp "setup/Start Jira Board.command.template" ~/Desktop/"Start Jira Board.command"</pre></li>
+          <li>Open the copy and set <code class="inl">REPO_DIR</code> to the full path of this folder.</li>
+          <li>Make it runnable:
+            <pre><button class="copy">Copy</button>chmod +x ~/Desktop/"Start Jira Board.command"</pre></li>
+          <li>Double-click it. The first time, macOS may ask you to confirm: right-click it and choose <b>Open</b>.</li>
+        </ol>
       </div>
 
-      
       <div class="note">Board up? Next: <a href="06-ai-local-models.html">AI with local models</a> or
-        <a href="07-ai-cloud-models-and-prices.html">cloud models</a> (both optional). Something went wrong?
+        <a href="07-ai-cloud-models-and-prices.html">cloud models</a> (both optional). Something went wrong? See
         <a href="09-troubleshooting-and-faq.html">Troubleshooting and FAQ</a>.</div>
       <nav class="pager" aria-label="Previous and next page">
         <a class="prev" href="04-configure-token-and-settings.html"><small>← Previous · 04</small><b>Configure your token and settings</b></a>
