@@ -8,8 +8,54 @@ const gzipAsync = promisify(gzip)
 /** On every response: no MIME sniffing of what we serve, and no Referer leaking out of the board. */
 export const SECURITY_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
 
-export function json(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SECURITY_HEADERS }).end(JSON.stringify(obj))
+/**
+ * A stable, machine-readable name for each error status — every error body carries one as `code`, next to the human `error`
+ * text, so a client branches on the code and never on wording (api-design: error responses with codes and messages).
+ * The flat `{ ok: false, error, code }` shape stays: an internal API distinguished by status code (the skill's option B).
+ */
+export const ERROR_CODES = {
+  400: 'bad_request',
+  403: 'forbidden',
+  404: 'not_found',
+  405: 'method_not_allowed',
+  409: 'conflict',
+  413: 'payload_too_large',
+  415: 'unsupported_media_type',
+  429: 'too_many_requests',
+  500: 'internal_error',
+  502: 'bad_gateway',
+  503: 'service_unavailable',
+}
+/** Seconds to wait before retrying, sent as Retry-After: a full queue drains in seconds; the AI intern restarts in about ten. */
+export const RETRY_AFTER = { 429: 5, 503: 10 }
+
+export function json(res, code, obj, headers = {}) {
+  const isError = code >= 400 && obj && typeof obj === 'object' && !Array.isArray(obj)
+  const body = isError && obj.code === undefined ? { ...obj, code: ERROR_CODES[code] ?? 'error' } : obj
+  const retry = RETRY_AFTER[code] === undefined ? {} : { 'Retry-After': String(RETRY_AFTER[code]) }
+  res
+    .writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...retry, ...headers })
+    .end(JSON.stringify(body))
+}
+
+/** The methods a known API path answers (HEAD rides on GET), for a 405's Allow header. [] = no such path. */
+export function allowedMethods(routeNames, path) {
+  const methods = routeNames.filter((n) => n.slice(n.indexOf(' ') + 1) === path).map((n) => n.slice(0, n.indexOf(' ')))
+  if (methods.includes('GET')) methods.push('HEAD')
+  return [...new Set(methods)]
+}
+
+/**
+ * A ticket move's HTTP status, from transition.py's verdict: moved (or already there) 200; refused by the QA lane or a PR / QA
+ * gate, or the same ticket already being moved, 409 Conflict (the ticket's state does not allow it now); Jira unreachable or
+ * offering no such transition, 502 Bad Gateway (the upstream failed). The verdict body is unchanged — the board reads it on
+ * any status.
+ */
+export function moveStatus(verdict) {
+  if (verdict.ok) return { status: 200 }
+  if (verdict.blocked) return { status: 409, code: 'move_blocked' }
+  if (verdict.busy) return { status: 409, code: 'move_in_progress' }
+  return { status: 502, code: 'upstream_error' }
 }
 
 // How far past `limit` readBody keeps draining before it gives up on the connection instead.
