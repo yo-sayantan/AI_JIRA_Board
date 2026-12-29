@@ -97,6 +97,9 @@ def load(path: Path = CONFIG_PATH) -> dict:
             "costly": entry.get("costly") if isinstance(entry.get("costly"), bool) else None,
             "efforts": [e for e in EFFORT_CHOICES if e in efforts],
             "note": str(entry.get("note")) if entry.get("note") else None,
+            # What the model is good at / weak at on this board's jobs — one short line each, shown in Preferences.
+            "goodFor": _line(entry.get("goodFor")),
+            "watchOut": _line(entry.get("watchOut")),
         })
     out = {
         "costlyOutputUsd": threshold,
@@ -107,6 +110,12 @@ def load(path: Path = CONFIG_PATH) -> dict:
     }
     _CACHE.update(mtime=mtime, path=str(path), val=out)
     return out
+
+
+def _line(value, limit: int = 160) -> str | None:
+    """One display line from the file: a trimmed string, capped, or None."""
+    text = " ".join(str(value).split()) if isinstance(value, str) else ""
+    return (text[: limit - 1] + "…" if len(text) > limit else text) or None
 
 
 def entries(provider: str, cfg: dict | None = None) -> list:
@@ -192,6 +201,8 @@ def publish(provider: str, catalog: list | None = None, cfg: dict | None = None)
             "price": price,
             "priceName": price_name,
             "note": entry["note"] or table_note,
+            "goodFor": entry.get("goodFor"),
+            "watchOut": entry.get("watchOut"),
             "efforts": efforts,
             "costly": bool(costly),
             "inCatalog": in_catalog,

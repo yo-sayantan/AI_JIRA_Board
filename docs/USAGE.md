@@ -89,7 +89,7 @@ The report opens as a tabbed overlay. Tabs are **colour-coded by relevance** so 
 | **Verdict** | the verdict's colour | Decision + next action (owner → action → due sprint), 5 at-a-glance tiles, the **gate checklist** (approvals, comments, changes requested, merged, QA sub-task, dependencies, fixVersion, release branch, CI, security scan — the first *Fail* is the reason for the verdict), release-gate warning when triggered. When Dynatrace links, a Checkmarx scan or a failed Jenkins build say something about the ticket, an **Issue insight** callout sits right after the Decision: 2–4 plain sentences on what the issue was |
 | **Evidence** | worst row wins | Evidence chain — *Source · Observed · Conclusion*, one row per fact (a Dynatrace link, the deciding lines of a failed build's console, each Jenkins build, each Checkmarx target); every PR (cards, or a worst-first table when >4); timeline |
 | **Open scope** | red / amber / green | What still blocks closure with an **Owner** column (UNASSIGNED in red), ≤3 next actions, status-consistency warning (e.g. closed in Jira but PR never merged) |
-| **AI assessment** | violet | Only after the AI pass: per-file change classification (Required / Neutral / Risky), review focus, production proof (Dynatrace), deployment & rollback facts, risks, the ticket-specific release gate |
+| **AI assessment** | violet | Only after the AI pass: per-file change classification (Required / Neutral / Risky), review focus, production proof (Dynatrace), deployment & rollback (how to undo it), risks, the ticket-specific release gate, and a **QA test plan** — the checks the tester should run, each with how and what it covers (its own slide in the PDF) |
 | **Sources** | grey | Every link (the ticket's Dynatrace links included), run metadata, fingerprint |
 
 Verdicts: *Ready to merge · Merge-ready, scope open · Awaiting approvals · Blocked (unresolved comments /
@@ -102,18 +102,30 @@ or **not verified** (a gap — shown, never hidden). A gate that does not apply 
 on a ticket that is not a vulnerability fix) reads **Not required**: grey, and left out of "gates passed X of Y".
 A ring shows the 0–100 readiness score.
 
+**Daily kit — your meetings, prepared.** The **Daily kit** button in the header opens four tabs: **Stand-up** (what moved since
+your last working day, today's focus, blockers), **Review prep** (which PRs can merge, which need your changes, which wait
+on reviewers, what still blocks Done), **Sprint demo** (what to show, in order, from the acceptance criteria) and **Release
+notes** (pick this sprint, 14 or 30 days). Each is ready at once from the board; **Write with AI** turns it into a spoken
+stand-up, a review plan, a demo script or paste-ready notes, and **Copy** puts it on your clipboard. Click a ticket key to open
+it.
+
+**Next step on every card.** Once a ticket has an AI brief, its card shows the brief's next step under the title — one
+concrete action like *Ask a second reviewer on #412* or *Raise the QA ticket* (hover for the full line). Switch it off in
+Preferences → Features → **Next step on cards**.
+
 **How reports are produced.** Two passes, so a report always exists once a PR appears:
 1. *Deterministic base* — `jira-intern/pr_report.py`, from the fetched ticket data. No AI, no network.
 2. *AI enrichment* — **JIRA-AI-Intern** (Ollama locally, or Cloud AI) merges structured JSON
    (business impact, per-file notes when a file list exists, risks). Preferences **None** stops after
    the base. **Max** is the longest timeout (`full`). Cloud AI is Claude or Cursor; the intern
    reads `ANTHROPIC_API_KEY`, `CURSOR_API_KEY`, or `GEMINI_API_KEY` only from `setup/.env` — add them with the key button.
-   The list keeps to current, company-approved models, mostly cheap ones (output per 1M tokens) — **Low** (up to $1): Claude
-   Haiku 5.5, GPT-6 Luna, Gemini 3.1 Flash-Lite (Gemini key) · **Moderate** (up to $5): Composer 2.5, Gemini 3.8 Flash, GPT-6.1
-   Terra · **High** (up to $10): Grok 4.7, Claude Sonnet 5.6 (Sonnet 5.5 with an Anthropic key), GPT-6.2 Sol · **Max**: Claude
-   Opus 5.6 / 5.5, Gemini 4 Argon, and Cursor's **Auto** router (no fixed price, so Max only). Composer and Grok come out of
-   Cursor's included pool; the others bill at the API list price. Cursor's "Older models", models outside the approved list and
-   the $40–50 tier are not offered.
+   The list covers every price level, cheapest first (output per 1M tokens) — **Low** (up to $1): Claude Haiku 5.5, GPT-6 Luna,
+   Gemini 3.1 Flash-Lite · **Moderate** (up to $5): Composer 2.5, Gemini 3.8 Flash, GPT-6.1 Terra · **High** (up to $10): Grok 4.7,
+   Gemini 4 Hydrogen, Gemini Helium, Claude Sonnet 5.6 / 5.5, GPT-6.2 Sol · **Max**: Cursor's **Auto** router, Gemini 4 Neon / Argon
+   / Carbon, Claude Opus 5.6 / 5.5, GPT-6.3 Astra, Claude Fable 5.2. Under the dropdown, a **Good for / Watch out** line says what
+   the chosen model does well on this board's jobs and where it falls short (`goodFor` / `watchOut` in the file). Composer and Grok
+   come out of Cursor's included pool; the others bill at the API list price. Cursor's "Older models", models without US data
+   residency and speed / long-context modes are not offered.
    The models in the dropdown are the ones in `ai-intern/cloud-models.json` — add or delete a row there and it follows. Effort is **Auto** (default — the model's own), **Low**, **Medium** or **High**, as listed for each model; a **costly** model (⚠, output at or above the file's `costlyOutputUsd`, $15 by default) is fixed at **Medium** and its effort dropdown is shown disabled. An effort the model cannot take as a parameter is passed as guidance in the prompt. Local models see on-disk
    intern data plus live Jira/Bitbucket (MCP tokens). CI is read from the ticket's Jenkins builds when it has them,
    the Checkmarx gate from the vulnerability results the fetch stored for a vulnerability-fix ticket, and the

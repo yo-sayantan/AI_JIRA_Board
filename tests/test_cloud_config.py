@@ -70,6 +70,28 @@ class Loading(unittest.TestCase):
         self.assertIn("not valid JSON", cfg["problems"][0])
 
 
+class Fit(unittest.TestCase):
+    def test_every_shipped_model_says_what_it_is_good_for_and_where_it_falls_short(self):
+        for e in cc.load()["models"]:
+            self.assertTrue(e["goodFor"], f"{e['provider']} {e['name']}: goodFor")
+            self.assertTrue(e["watchOut"], f"{e['provider']} {e['name']}: watchOut")
+            self.assertLessEqual(len(e["goodFor"]), 160)
+
+    def test_the_lines_reach_preferences_and_are_capped(self):
+        long = "x" * 400
+        models, _ = cc.publish("claude", cfg=cfg_from({"models": [{"provider": "claude", "id": "a", "name": "A", "goodFor": "  Briefs\n and stand-ups ", "watchOut": long}]}))
+        self.assertEqual(models[0]["goodFor"], "Briefs and stand-ups")
+        self.assertEqual(len(models[0]["watchOut"]), 160)
+        self.assertTrue(models[0]["watchOut"].endswith("…"))
+
+    def test_the_list_offers_every_level(self):
+        # cheap models for every day, a few for hard reviews: Low / Moderate / High each have choices through Cursor
+        cursor = [e for e in cc.load()["models"] if e["provider"] == "cursor" and e["outputUsd"] is not None]
+        self.assertGreaterEqual(sum(1 for e in cursor if e["outputUsd"] <= 1), 2)
+        self.assertGreaterEqual(sum(1 for e in cursor if 1 < e["outputUsd"] <= 5), 3)
+        self.assertGreaterEqual(sum(1 for e in cursor if 5 < e["outputUsd"] <= 10), 3)
+
+
 class Costly(unittest.TestCase):
     MODELS = [
         {"provider": "claude", "id": "cheap", "name": "Cheap", "outputUsd": 14.99},
@@ -231,7 +253,8 @@ class WorkerUse(unittest.TestCase):
         self.assertIn("GEMINI_API_KEY", out["gemini"]["error"])
         luna = next(m for m in out["cursor"]["models"] if m["id"] == "gpt-6-luna")
         self.assertEqual((luna["inCatalog"], luna["costly"], luna["efforts"]), (True, False, ALL))
-        self.assertEqual({m["id"] for m in out["claude"]["models"]}, {"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"})
+        self.assertEqual({m["id"] for m in out["claude"]["models"]}, {e["id"] for e in cc.load()["models"] if e["provider"] == "claude"})
+        self.assertIn("claude-haiku-5-5", {m["id"] for m in out["claude"]["models"]})
         # Most of the file's Cursor models are not in this one-model catalog: still listed, and nothing is said about it.
         self.assertIsNone(out["cursor"]["error"])
         self.assertEqual(len(out["cursor"]["models"]), _file_count("cursor"))

@@ -42,7 +42,7 @@ import { fitToHeight } from './printFit'
  * deck that is cast or skimmed.
  */
 
-type Audience = 'Leadership' | 'PM / Scrum Master' | 'Architect / Tech lead' | 'Everyone'
+type Audience = 'Leadership' | 'PM / Scrum Master' | 'Architect / Tech lead' | 'QA' | 'Everyone'
 
 const RAG: Record<ReportTone, string> = {
   success: 'Green',
@@ -396,6 +396,7 @@ function planDeck(report: PrReport, tabs: ReportTab[]): Deck {
   const prodProof = take(titled(/production proof/i, 'callout'))
   const deployment = take<ReportKvBlock>(titled(/deploy/i, 'kv'))
   const risks = take<ReportTableBlock>(titled(/risk/i, 'table'))
+  const qaPlan = take<ReportTableBlock>(titled(/qa test plan/i, 'table'))
   const links = take((b) => b.kind === 'links')
   const runMeta = take<ReportKvBlock>(titled(/run metadata|metadata/i, 'kv'))
 
@@ -512,6 +513,19 @@ function planDeck(report: PrReport, tabs: ReportTab[]): Deck {
       contTitle: 'Risks (continued)',
       audience: ['Architect / Tech lead', 'Leadership'],
       blocks: [tableDef('risk-table', risks, r, { status: false })],
+    })
+  }
+
+  // What QA should test (the AI's test plan: one check per acceptance criterion, risky file and risk)
+  if (qaPlan && qaPlan.rows.length) {
+    const checks = qaPlan.rows.filter((row) => row.tone !== 'neutral').length
+    section({
+      id: 'qa-plan',
+      section: 'QA',
+      title: checks ? `${checks} check${checks === 1 ? '' : 's'} for QA` : 'QA test plan',
+      contTitle: 'QA test plan (continued)',
+      audience: ['QA', 'Architect / Tech lead'],
+      blocks: [tableDef('qa-plan-table', qaPlan, r, { status: false })],
     })
   }
 

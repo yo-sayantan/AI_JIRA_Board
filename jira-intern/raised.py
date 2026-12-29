@@ -176,6 +176,8 @@ def fetch_raised(prior_rows):
             row["aiSummaryAt"] = prior.get("aiSummaryAt")
             if prior.get("aiSummaryEvidence"):
                 row["aiSummaryEvidence"] = prior["aiSummaryEvidence"]
+            if prior.get("aiNextStep"):
+                row["aiNextStep"] = prior["aiNextStep"]
         rows.append(row)
     # Parallel pages can interleave if Jira's result set shifts mid-fetch — re-sort so the
     # list is always strictly newest-raised first.

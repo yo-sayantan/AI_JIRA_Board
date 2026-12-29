@@ -56,6 +56,9 @@ may do — nothing else:
      kv — deployment: fixVersion, environment, merge commit, deploy time, rollback method (git revert | feature
      flag | config | unknown), migration present (yes|no),
      table — "Risks" [Risk | Why | Mitigation / rollback] from the diff and environment,
+     table — "QA test plan" [Check | How | Covers], ≤8 checks for the QA ticket's tester: one per acceptance criterion,
+     one per risky file / risk (its failure path), one regression check; "how" names the real endpoint, screen, config or
+     environment from the data,
      callout — "Release gate": the ONE ticket-specific proof that the fix is live (endpoint + expected response,
      metric back to baseline, log signature gone). Never "merge = done".
   2. FILL the two gate rows "CI green" and "Security scan (Checkmarx) clean" in the verdict tab's Gate checklist:

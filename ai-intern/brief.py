@@ -48,9 +48,19 @@ STAGE = {
         "If In Review but no PR is found, say that plainly.",
     ),
     "qa": (
-        "QA — being verified",
+        "Ready for QA — waiting for a tester",
         "what to verify (acceptance criteria / expected behaviour); the PR and whether it is merged; "
         "the QA ticket or sub-task and its state; environment / fix-version / deployment facts; known risks to test.",
+    ),
+    "qaip": (
+        "QA In Progress — being tested now",
+        "what the tester is checking (acceptance criteria); the merged PR and the build / environment it is on; "
+        "any failed build or open defect; what still has to pass before Done (no open PR, QA ticket closed).",
+    ),
+    "next": (
+        "Up next (Next Sprint) — queued, not started",
+        "what is being asked and why; whether scope and acceptance are clear enough to start; size (story points) and "
+        "dependencies that must land first. Keep it tight: it is a planning view, not a status report.",
     ),
     "blocked": (
         "Blocked",
@@ -65,8 +75,32 @@ STAGE = {
 DEFAULT_STAGE = ("In flight", "scope, current state of the work, code state if any, and what is left.")
 
 
+_QA_READY = ("qa", "ready for qa", "ready4qa", "awaiting qa", "qa ready", "ready for testing", "ready for test", "to test", "to be tested")
+_QA_WAITING_WORDS = {"ready", "awaiting", "pending", "queued", "moved", "handed", "for"}
+
+
+def _qa_in_progress(status) -> bool:
+    """Mirrors src/lib/columns.ts::isQaInProgress: any QA-column status that is not a waiting word."""
+    s = str(status or "").strip().lower()
+    if not s or s in _QA_READY:
+        return False
+    return not any(w in _QA_WAITING_WORDS for w in re.split(r"[^a-z0-9]+", s))
+
+
+def stage_key(ticket) -> str:
+    """The lane a brief is written for: the column, with QA split into Ready / In Progress and a To Do ticket in a future
+    sprint read as Next Sprint (the board's own rules — `qaip` and `next` are lanes, never a stored column)."""
+    t = ticket or {}
+    column = t.get("column") or ""
+    if column == "qa" and _qa_in_progress(t.get("status")):
+        return "qaip"
+    if column == "todo" and re.search(r"\(future\b", str(t.get("sprint") or ""), re.I):
+        return "next"
+    return column
+
+
 def stage_of(ticket) -> tuple[str, str]:
-    return STAGE.get((ticket or {}).get("column") or "", DEFAULT_STAGE)
+    return STAGE.get(stage_key(ticket), DEFAULT_STAGE)
 
 
 def needs_brief(ticket, evidence_fp: str | None = None) -> bool:
@@ -211,6 +245,22 @@ _EVIDENCE_PROMPT = (
 )
 
 
+NEXT_STEP_LABEL = "Next step"
+_NEXT_STEP_RE = re.compile(r"<li>\s*<b>\s*Next step\s*:?\s*</b>\s*:?\s*(.{0,1000}?)</li>", re.I | re.S)
+NEXT_STEP_MAX = 180
+
+
+def next_step(html: str) -> str:
+    """The brief's "Next step" bullet as one plain line for the card ("" when there is none). Mirrors
+    src/lib/format.ts::nextStepOf, which reads it from older briefs that predate the stored field."""
+    m = _NEXT_STEP_RE.search(html or "")
+    if not m:
+        return ""
+    text = _html.unescape(re.sub(r"<[^>]{0,1000}>", "", m.group(1)))
+    text = " ".join(text.split()).strip(" .")
+    return (text[: NEXT_STEP_MAX - 1].rstrip() + "…") if len(text) > NEXT_STEP_MAX else text
+
+
 def system_prompt(ticket, has_evidence: bool = False) -> str:
     label, focus = stage_of(ticket)
     return (
@@ -222,9 +272,13 @@ def system_prompt(ticket, has_evidence: bool = False) -> str:
         "FORMAT — raw HTML only: p, b, i, ul, li, code, a. No headings, no code fences, no JSON, no markdown.\n"
         "1. One lead <p> of 2–3 sentences: what the ticket is, why it matters, and exactly where it stands NOW.\n"
         "2. Then a <ul> of 3–7 bullets, each <li><b>Label:</b> detail</li>, chosen for the stage above. Typical labels: Scope, "
-        "Acceptance, Code, Pull request, Reviews, Changed files, Sub-tasks, Blockers, Risks, Open questions, Next step. "
+        "Acceptance, Code, Pull request, Reviews, Changed files, Sub-tasks, Blockers, Risks, Open questions. "
         "Include a bullet only when the data supports it — never pad. If something the stage normally has is MISSING "
         "(In Review with no PR; In Progress with no branch), state that plainly: it is a finding.\n"
+        f"   The LAST bullet is always <li><b>{NEXT_STEP_LABEL}:</b> …</li> — ONE concrete action the owner (or a named person "
+        "from the data) can take today, at most 20 words, naming the PR number, ticket key or build it concerns: \"Ask a "
+        "second reviewer on #412\", \"Raise the QA ticket\", \"Re-run the dev pipeline (build #87 failed)\". The board shows "
+        "this line on the ticket's card. Never \"monitor\", \"follow up\" or \"continue working\".\n"
         "3. Length follows the data: 60–110 words for a new ticket with little in it; 150–300 for a WIP, In Review, QA or "
         "Blocked ticket with a branch, PRs, commits or comments. Quote real numbers exactly (PR #, approvals 2/2, 3 unresolved "
         "comments, 14 files). Name the most important changed files (code, config, build) and what the commits say was done.\n\n"

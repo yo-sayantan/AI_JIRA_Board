@@ -74,6 +74,8 @@
 //   GET  /api/ai-status                    200 intern status + { queuedKeys:[K], queued }
 //   GET  /api/ai-models                    200 intern /api/models, or { ok:false, down:true, catalog, installed, ollamaOk:false }
 //   GET  /api/cloud-models                 200 intern /api/cloud-models
+//   GET  /api/digests                      200 intern { digests: { standup|review|demo|release: {state, html, generatedAt, …} } }
+//   POST /api/digests         body: {kind, facts}                202 queued · 400 bad kind / facts · 403 AI off
 //   POST /api/ai-models/pull  body: { model, useHostOllama? }   intern reply · 400 'aborted' · 413 · 415
 //   POST /api/ai-jobs         body: job object                   intern reply · 400 'aborted' · 413 · 415
 //
@@ -378,6 +380,12 @@ const routes = {
   'POST /api/ai-jobs': async (req, res) => {
     if ((await readBoardSettings()).aiEnabled === false) return json(res, 403, { ok: false, error: 'AI is switched off in Preferences' })
     return proxyAi(req, res, '/api/jobs')
+  },
+  // The Daily kit: the last AI write-up per kind, and "Write with AI" (the board's facts → a digest job).
+  'GET /api/digests': (req, res) => proxyAi(req, res, '/api/digests'),
+  'POST /api/digests': async (req, res) => {
+    if ((await readBoardSettings()).aiEnabled === false) return json(res, 403, { ok: false, error: 'AI is switched off in Preferences' })
+    return proxyAi(req, res, '/api/digests')
   },
 
   // One call carries everything the board polls for: run state, queues, reports, AI intern.

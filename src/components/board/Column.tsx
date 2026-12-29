@@ -4,7 +4,7 @@ import { HOLD_COLUMN, NEXT_SPRINT_SECTION, QA_IN_PROGRESS, columnMode, columnWid
 import { MOVE_OK, checkMove, readinessOf, type MoveCheck, type TicketLookup } from '../../lib/moveRules'
 import type { Ticket } from '../../types'
 import { DRAG_MIME, TicketCard } from './TicketCard'
-import { futureSprintOf, sprintWhen } from '../../lib/format'
+import { futureSprintOf, nextStepOf, sprintWhen } from '../../lib/format'
 import { CalendarIcon, ColumnIcon, PauseIcon } from '../common/Icons'
 import { SubSection } from './SubSection'
 import { CardList } from './CardList'
@@ -62,6 +62,7 @@ export const Column = memo(function Column({
   showQaInProgress = true,
   lookup,
   readiness = false,
+  nextSteps = false,
 }: {
   meta: ColumnMeta
   tickets: Ticket[]
@@ -93,6 +94,8 @@ export const Column = memo(function Column({
   lookup?: TicketLookup
   /** Draw the In Review / Done readiness dots on cards. */
   readiness?: boolean
+  /** Show each card's AI next step under its title. */
+  nextSteps?: boolean
 }) {
   // QA's cards split in two spaces: waiting for QA (the column's own box) and picked up by QA.
   const inProgress = meta.key === 'qa' ? tickets.filter((t) => isQaInProgress(t.status)) : []
@@ -210,6 +213,7 @@ export const Column = memo(function Column({
       moving={movingKeys?.has(t.key)}
       readyRev={r ? (r.rev ? r.rev.reason : undefined) : undefined}
       readyDone={r ? r.done.reason : undefined}
+      nextStep={nextSteps && t.column !== 'done' ? nextStepOf(t) : null}
     />
     )
   }

@@ -87,8 +87,10 @@ Lifecycle:
    (title, state, reviewers, newest commits, last review comments) plus changed files.
    The system prompt is **stage-aware** (`brief.STAGE`): To Do → the ask, acceptance, dependencies;
    In Progress → built so far, remaining, blockers; In Review → PR state, approvals vs required, where
-   to look; QA → what to verify, merge state; Blocked/On hold → why and what unblocks. A new ticket
-   with little data stays 60–110 words; a WIP / review / QA ticket with code runs 150–300.
+   to look; Ready for QA / QA In Progress → what to verify, merge state, the build it is on; Next Sprint → is it ready to
+   start; Blocked/On hold → why and what unblocks. A new ticket with little data stays 60–110 words; a WIP / review / QA
+   ticket with code runs 150–300. The **last bullet is always `Next step:`** — one concrete action (≤ 20 words, naming the
+   PR #, ticket key or build: "Ask a second reviewer on #412"), never "monitor" or "follow up".
 5. Output is cleaned by `_clean_brief` (fences, `{"html": …}` wrappers, plain text → `<p>`) and then
    checked by `brief.scrub`: a ticket key in none of the packs is removed with its link, and "epic" is
    dropped in front of any key that is not the ticket's Epic Link — a parent ticket is never an epic. A link in the
@@ -97,12 +99,16 @@ Lifecycle:
    `brief.enforce_evidence` then makes the Evidence section trustworthy (below).
 6. **Cap: 8 briefs per pass** — a full board fills in over a few scheduled passes.
 7. `write_briefs` merges into the CURRENT data.json (not the stale start-of-job copy), only where
-   `lastUpdate` still matches, stamping both the `tickets[]` and `raised[]` copies of a key.
+   `lastUpdate` still matches, stamping both the `tickets[]` and `raised[]` copies of a key — with **`aiNextStep`**, the
+   brief's `Next step` bullet as one plain line (`brief.next_step`, ≤ 180 characters; removed when the new brief has none).
 
 Frontend: rendered via `SafeHtml` (sanitising), with `unwrapBrief` (`src/lib/format.ts`) as a
 second healing layer so even a bad stored brief never displays as raw JSON. Hidden entirely when
 Preferences → AI briefs is off. The daily fetch and the raised fetch both **carry briefs forward**
-so a refresh never wipes them (`carry_ai_fields`, `fetch_raised`'s prior-map).
+so a refresh never wipes them (`carry_ai_fields`, `fetch_raised`'s prior-map) — `aiNextStep` included. The board shows the
+next step under each card's title (`TicketCard.tsx::NextStepLine`, Preferences → **Next step on cards**, needs AI on):
+`format.ts::nextStepOf` reads `aiNextStep`, else the `Next step` bullet of an older brief, so existing briefs show it
+without being regenerated.
 
 ### Evidence from linked systems (briefs) and the Issue insight (reports)
 
@@ -150,8 +156,12 @@ about the facts.
    exists at every AI level, and with AI off.
 2. Unless AI is off (Preferences → Features → AI), an `enrich-report` job is enqueued. The worker adds the AI-only blocks:
    per-file change assessment (Required/Neutral/Risky), review focus, risks, business impact,
-   ticket-specific release gate — each block tagged with provenance `ai` so the UI renders it
-   distinctly from `derived` facts.
+   ticket-specific release gate, a **QA test plan** (`testPlan` → table "QA test plan" [Check | How | Covers], ≤ 8 checks:
+   one per acceptance criterion, one per risky file / risk on its failure path, one regression check — "how" names the real
+   endpoint, screen, config or environment; "No test plan inferred" when nothing supports one) and the **rollback** method
+   (`rollback` → the Deployment card's Rollback row: revert PR #N with its migration / config, a flag or config key from the
+   packs, a redeploy — or "unknown" with the reason) — each block tagged with provenance `ai` so the UI renders it
+   distinctly from `derived` facts. The PDF deck gives the test plan its own slide, "N checks for QA".
 3. Staleness is a **PR fingerprint** (ids/states/approvals hash, plus each Jenkins build's env, branch,
    number and result when the ticket has builds): a report regenerates only when the underlying PRs —
    or a newer build — actually changed, and `--if-needed` runs (auto after a ticket refresh) are
@@ -224,6 +234,31 @@ sentence (`src/lib/reportFailure.ts`) — e.g. "Jira shows no pull request for i
 the ticket, then try again" — and groups a bulk run's failures into one toast.
 
 
+## Feature 4 — the Daily kit (`digest`)
+
+Purpose: the meetings around the work — a **stand-up**, **review prep**, a **sprint demo** script and **release notes** —
+from the board's own data, in the header's **Daily kit**.
+
+1. The board builds each kit's facts in the browser (`src/lib/digest.ts::buildDigest`, pure): stand-up = what moved since the
+   last working day (status changes, PR activity, builds, new comments), today's focus (review first, each with its brief's
+   next step), blockers with their latest comment, watch-outs (failing builds, changes requested, open Checkmarx findings);
+   review prep = open PRs as ready to merge / needs your changes / waiting on reviewers, build and scan problems, Done-gate
+   gaps (`moveRules.readinessOf`); demo = what the active sprint (else 14 days) finished, with acceptance criteria as "Show:"
+   points, plus what is in QA and review; release notes = my completed tickets (never taken / context rows) in a period
+   (sprint · 14 · 30 days) grouped new / fixed / operations. The panel shows them at once — no AI, demo mode and `file://`
+   included.
+2. **Write with AI** posts the same facts (`factsForAi`: ≤ 25 items a section, ≤ 200-character details — under the 64 KB
+   proxy limit) to `POST /api/digests`. The worker stores them (`digests/<kind>.facts.json`), queues a `digest` job (one per
+   kind — the queue de-duplicates on `kind`) and records `state: queued`.
+3. `run_digest`: system = the house guide + `ai-intern/prompts/digest-<kind>.md` (format, length, voice — first-person spoken
+   stand-up; review groups Merge now / Your move / Chase reviewers / Before Done; a demo script for a non-technical audience;
+   paste-ready release notes); user = the facts inside `<untrusted_data>` (titles and comments are other people's text).
+   The answer is cleaned like a brief (`_clean_brief`, `brief.scrub`: only keys and links present in the facts survive, only
+   the safe tags) and written to `digests/<kind>.json` (`done`, or `failed` with the error — the last good write-up is kept).
+4. The panel polls `GET /api/digests` every 3 s while a kind is queued or running (4 minutes at most), cross-fades the write-up
+   in, says when it was written from an earlier day's board, and **Copy** puts either version on the clipboard as plain text.
+   Runs only while AI is on, at the level and model chosen in Preferences, one at a time with briefs and pulls.
+
 ## Feature 3 — model management (`pull-model`)
 
 Preferences' download icon enqueues a pull; the worker streams Ollama's progress (bytes/percent)
@@ -232,14 +267,26 @@ polls that fast). Host-vs-container choice decides where the weights land (`~/.o
 `./jira-intern/models`, which `docker-compose.yml` binds to AI-Ollama's `/root/.ollama`). GGUF files you downloaded by hand become visible only after
 `ollama create <tag>` with the catalog's exact tag — the guide documents both paths.
 
+## The house guide (`ai-intern/prompts/house-guide.md`)
+
+Every AI task — briefs, PR-report enrichment and the Daily kit — gets the house guide **before** its own instructions
+(`worker.py::with_guide`): who reads the output; the lanes and what each means; the gates the board enforces (In Review
+needs a PR, Done needs no open PR + a PR + a QA ticket, the QA lane, ready-to-merge at the required approvals); the code
+facts (per-repo PR numbers, sub-tasks never get the parent's code, a parent is never an epic); what Jenkins, Checkmarx and
+Dynatrace evidence means; how to write (exact numbers, nothing invented, a real next step); and the untrusted-data rule.
+`{requiredApprovals}` and `{prOptionalTypes}` are filled from `app.requiredApprovals` and `jira-intern/move_rules.json`,
+so the guide always states the board's own settings. It is re-read when the file changes — edit it and the next job
+follows. A test checks that every lane in `move_targets.json` is in it.
+
 ## Prompts
 
 | Prompt file | Consumed by | Purpose |
 |---|---|---|
+| `ai-intern/prompts/house-guide.md` | every AI task, before its own prompt (`with_guide`) | How this board works — lanes, gates, approvals, evidence, writing rules, safety. |
 | `jira-intern/prompts/intern-prompt.md` | LLM-agent **fallback** for the daily fetch (`run-intern.sh` when the Python fast path fails) | Restates the whole data contract in prose; preservation rules for `completed[]`/`raised[]`. |
 | `jira-intern/prompts/intern-completed-prompt.md` | agent fallback for the archive | Same, for history. |
 | `jira-intern/prompts/pr-readiness-prompt.md` | `enrich-report` jobs | Evidence-chain rules, block vocabulary, release-gate logic — mirrors `src/lib/reportTypes.ts`. |
-| `ai-intern/prompts/enrich.txt` | `enrich-report` jobs (the worker's JSON-out prompt) | The JSON keys the model returns (`verdictSummary`, `businessImpact`, `issueInsight`, `reviewFocus`, `risks`, `files`, …) and the untrusted-data rule; `issueInsight` is empty without EVIDENCE. |
+| `ai-intern/prompts/enrich.txt` | `enrich-report` jobs (the worker's JSON-out prompt, after the house guide) | The JSON keys the model returns (`testPlan`, `rollback`, `verdictSummary`, `businessImpact`, `issueInsight`, `reviewFocus`, `risks`, `files`, …) and the untrusted-data rule; `issueInsight` is empty without EVIDENCE. |
 
 The **primary** fetch path is always the deterministic Python; the agent prompts are the fallback
 when scripts fail (auth drift, Jira quirks). Keep prompts in sync with `src/types.ts` — the
