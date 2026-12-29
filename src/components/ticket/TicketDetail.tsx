@@ -35,7 +35,7 @@ import {
   FlaskIcon,
 } from '../common/Icons'
 import { lift, onFill, readable, tint } from '../../lib/tone'
-import { COLLAPSE, DRAWER, DRAWER_EXIT, DRAWER_RETURN, FILL, flickDismisses } from '../../lib/motion'
+import { COLLAPSE, DRAWER, DRAWER_EXIT, DRAWER_RETURN, FILL, flickDismisses, PRESSED } from '../../lib/motion'
 
 /**
  * The one-click path from a ticket to its management-grade verdict. Three states: a report exists
@@ -335,7 +335,7 @@ export function TicketDetail({
               <motion.button
                 type="button"
                 whileHover={refreshing ? undefined : { rotate: 30 }}
-                whileTap={{ scale: 0.9 }}
+                whileTap={PRESSED}
                 onClick={() => !refreshing && onRefreshTicket(ticket.key)}
                 disabled={refreshing}
                 aria-label={refreshing ? 'Refreshing this ticket' : 'Refresh this ticket'}

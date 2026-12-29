@@ -84,5 +84,63 @@ class ProseFollowsTextSize(unittest.TestCase):
         self.assertRegex(INDEX, r"\n\.prose-mini \{\s*font-size: 13\.5px;")
 
 
+class ResponseAndType(unittest.TestCase):
+    """apple-design §1 and §15 in styles/index.css."""
+    BASE = INDEX[INDEX.index("/* ── Response on pointer-down"):INDEX.index("/* Settings → \"Motion & animations\" off.")]
+
+    def test_every_press_answers_at_once(self):
+        self.assertIn("@layer base {", self.BASE)  # a component's own pressed state still wins
+        self.assertIn("touch-action: manipulation;", self.BASE)
+        self.assertRegex(self.BASE, r":where\(button, \[role='button'\], summary\):not\(:disabled\):not\(\[draggable='true'\]\):active \{\s*opacity: 0\.8;")
+        # No transition here: it would replace every button's own transition list, and the press must not wait.
+        self.assertNotIn("transition", self.BASE.split("@layer base {", 1)[1])
+
+    def test_the_platform_font_leads(self):
+        font = re.search(r"--font-sans: ([^;]+);", INDEX).group(1)
+        self.assertTrue(font.startswith("ui-sans-serif, system-ui"), font)
+        self.assertNotIn("Inter", font)
+        self.assertIn("font-optical-sizing: auto;", INDEX[INDEX.index("body {"):INDEX.index("}", INDEX.index("body {"))])
+
+
+
+STYLES = {os.path.basename(f): open(f, encoding="utf-8").read() for f in sorted(__import__("glob").glob(os.path.join(ROOT, "src", "styles", "*.css")))}
+
+
+def without_comments(css):
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+
+class NeverShip(unittest.TestCase):
+    """The animate skill's "never ship" rules, for the stylesheets. src/lib/motion.test.ts scans the .tsx files; vitest reads a
+    .css file as an empty string, so the stylesheet half of those checks lives here."""
+
+    def test_reads_every_stylesheet(self):
+        self.assertGreaterEqual(len(STYLES), 4)
+        for name, css in STYLES.items():
+            self.assertGreater(len(css), 100, name)
+
+    def test_no_transition_all_no_ease_in_no_scale_zero(self):
+        for name, css in STYLES.items():
+            code = without_comments(css)
+            self.assertNotRegex(code, r"transition(-property)?:\s*all\b", name)
+            self.assertNotRegex(code, r"\bease-in\b(?!-out)", name)
+            self.assertNotRegex(code, r"scale\(0\)|\bscale:\s*0\s*[;}]", name)
+
+    def test_hover_movement_is_pointer_only(self):
+        # A :hover rule that moves something must sit inside @media (hover: hover) and (pointer: fine) — a tap fires a false
+        # hover and would leave it stuck — unless it is a Motion-off reset that moves nothing back (translate/scale: none).
+        for name, css in STYLES.items():
+            code = without_comments(css)
+            for m in re.finditer(r"([^{}]*:hover[^{}]*)\{([^{}]*)\}", code):
+                body = m.group(2)
+                moves = re.search(r"\b(translate|transform|scale|rotate)\s*:\s*(?!none\b)[^\s;]", body)
+                if not moves:
+                    continue
+                before = code[:m.start()]
+                media = [mm for mm in re.finditer(r"@media[^{]*\{", before)
+                         if before[mm.end():].count("{") >= before[mm.end():].count("}")]
+                self.assertTrue(any("hover: hover" in mm.group(0) for mm in media), f"{name}: {m.group(1).strip()[-60:]}")
+
+
 if __name__ == "__main__":
     unittest.main()

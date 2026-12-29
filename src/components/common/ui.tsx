@@ -6,7 +6,7 @@ import { priorityMeta, typeMeta, prMeta, branchStatusMeta } from '../../lib/form
 import { APP_CONFIG } from '../../lib/appConfig'
 import { PriorityIcon, TypeIcon, PrStateIcon, CopyIcon, CheckIcon, ICON_SCALE } from './Icons'
 import { fillFor, lift, onFill, readable, tint } from '../../lib/tone'
-import { EASE_OUT, PRESS, PRESS_SCALE } from '../../lib/motion'
+import { EASE_OUT, PRESS, PRESSED } from '../../lib/motion'
 
 export function Pill({
   children,
@@ -182,7 +182,7 @@ export function CopyButton({ text, label = 'Copy', className = '', icon, title }
   return (
     <motion.button
       type="button"
-      whileTap={{ scale: PRESS_SCALE }}
+      whileTap={PRESSED}
       transition={PRESS}
       onClick={(e) => {
         e.preventDefault()

@@ -4,7 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* The platform's own UI font first (SF Pro on a Mac, Segoe UI on Windows): it ships optical sizes and tracking tables,
+     and the board is one offline file that loads no web font — 'Inter' first meant Inter on machines that happened to
+     have it installed and the system font everywhere else (apple-design §15). */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
   /* Liquid Glass shapes are rounder (styles/glass.css). */
   --radius-lg: 0.625rem;
@@ -81,6 +84,7 @@ body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
 }
 
 a {
@@ -123,9 +127,15 @@ label:focus-within > input:focus-visible {
 }
 .jb-raise:not(:disabled):hover,
 .jb-raise:focus-visible {
-  translate: 0 -2px;
   outline-color: color-mix(in srgb, var(--hue, var(--ink)) 45%, transparent);
   filter: brightness(1.03) drop-shadow(0 1px 1px rgba(15, 23, 42, 0.14)) drop-shadow(0 6px 8px color-mix(in srgb, var(--hue, #0f172a) 28%, transparent));
+}
+/* The 2px lift is for a fine pointer's hover only: a tap on a touch screen fires a false hover that would leave the button
+   stuck up, and keyboard focus gets the outline and shadow but no movement — a key press is a command (animate skill, step 7). */
+@media (hover: hover) and (pointer: fine) {
+  .jb-raise:not(:disabled):hover {
+    translate: 0 -2px;
+  }
 }
 /* The header's utility buttons: on hover a light wash of the colour of what they do (--hue). */
 .jb-hue:not(:disabled):hover,
@@ -215,12 +225,13 @@ select.jb-field:disabled {
   box-shadow: var(--shadow);
 }
 
-/* Board cards: border and status tint ease in on their own clock, slower than the lift,
-   so the column color brightens after the card has started to rise. */
+/* Board cards: border and status tint ease in on their own clock, slower than the lift (a 0.15 s spring),
+   so the column color brightens after the card has started to rise. Cards are hovered all day, so it stays quick —
+   under half a second — or sweeping the pointer across a column leaves a trail of cards still lighting up (animate skill, step 1/5). */
 .ticket-card {
   --card-accent: var(--muted);
   border-color: var(--line);
-  transition: border-color 0.7s ease, background-color 0.7s ease;
+  transition: border-color 0.35s ease, background-color 0.35s ease;
 }
 .ticket-card:hover {
   border-color: color-mix(in srgb, var(--card-accent) 46%, var(--line));
@@ -313,13 +324,13 @@ select.jb-field:disabled {
   opacity: 0.85;
 }
 .ticket-card-wash {
-  transition: opacity 0.7s ease;
+  transition: opacity 0.35s ease;
 }
 .ticket-card-glow {
-  transition: opacity 0.9s ease;
+  transition: opacity 0.45s ease;
 }
 .ticket-card-edge {
-  transition: opacity 0.55s ease 0.08s;
+  transition: opacity 0.3s ease 0.05s;
 }
 .ticket-card:hover .ticket-card-wash {
   opacity: 1;
@@ -486,7 +497,7 @@ select.jb-field:disabled {
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 .pulse-attention {
-  animation: pulse-ring 2.2s ease-out infinite;
+  animation: pulse-ring 2.2s var(--ease-out) infinite;
 }
 
 @keyframes shimmer {
@@ -499,7 +510,7 @@ select.jb-field:disabled {
   100% { transform: translateX(320%); }
 }
 .ai-pull-indet {
-  animation: ai-pull-indet 1.2s ease-in-out infinite;
+  animation: ai-pull-indet 1.2s var(--ease-in-out) infinite;
 }
 
 /* Empty board glyphs are positioned from the section center in FunEmptyBoard. */
@@ -539,7 +550,6 @@ select.jb-field:disabled {
    shadow, a mid warm one and a wide soft glow, so the depth reads as light under the pill, not a flat smear. */
 .gold-sheen:hover {
   filter: brightness(1.06) saturate(1.12);
-  translate: 0 -1px;
   box-shadow:
     0 1px 2px rgba(180, 83, 9, 0.45),
     0 4px 10px -2px rgba(217, 119, 6, 0.42),
@@ -547,6 +557,11 @@ select.jb-field:disabled {
     0 0 0 1px rgba(253, 230, 138, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.78),
     inset 0 -2px 4px rgba(180, 83, 9, 0.18);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gold-sheen:hover {
+    translate: 0 -1px;
+  }
 }
 /* The reflection: a still glossy highlight over the top half, as light catches a polished curved surface.
    Under the label (z-1), above the gold; static, so reduce-motion and the Motion switch keep it. */
@@ -707,6 +722,21 @@ select.jb-field:disabled {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ── Response on pointer-down (apple-design §1) ──────────────────────────────────────────────────────────────────────
+   Every press answers the instant it lands. framer-motion buttons already shrink (PRESSABLE); the plain ones — row
+   toggles, close ✕, inline links — dim instead, at once, with no transition (a shrink would look wrong on a full-width
+   row, and a transition here would override each button's own). Cards are left out: a press there starts a drag.
+   `touch-action: manipulation` drops the double-tap-to-zoom wait, so a tap on a phone commits immediately.
+   In the base layer, so any component that styles its own pressed state still wins. */
+@layer base {
+  :where(button, [role='button'], a[href], summary) {
+    touch-action: manipulation;
+  }
+  :where(button, [role='button'], summary):not(:disabled):not([draggable='true']):active {
+    opacity: 0.8;
   }
 }
 

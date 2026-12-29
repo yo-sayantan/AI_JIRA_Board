@@ -6,7 +6,7 @@ import type { ColumnKey, Ticket } from '../../types'
 import { MegaphoneIcon, MoveIcon, TrophyIcon, TicketGlyph } from '../common/Icons'
 import { TAKEN_COLOR as TAKEN } from '../../lib/taken'
 import { lift, readable, selectedText, tint } from '../../lib/tone'
-import { PRESS, PRESS_SCALE } from '../../lib/motion'
+import { LIFT, PRESS, PRESSED } from '../../lib/motion'
 
 // Identity of the Raised-by-me view — indigo, deliberately not a red/alarm family.
 const RAISED = '#6366f1'
@@ -87,8 +87,8 @@ export const Stats = memo(function Stats({
         return (
           <motion.button
             key={c.key}
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: PRESS_SCALE }}
+            whileHover={LIFT}
+            whileTap={PRESSED}
             transition={PRESS}
             type="button"
             aria-pressed={isActive}
@@ -119,8 +119,8 @@ export const Stats = memo(function Stats({
               "still needs fixing" is the number this view exists for. */}
           {raisedCount != null && (
             <motion.button
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: PRESS_SCALE }}
+              whileHover={LIFT}
+              whileTap={PRESSED}
               transition={PRESS}
               onClick={onOpenRaised}
               title={`Tickets you raised (sub-tickets excluded) — ${raisedCount.open} of ${raisedCount.total} still open. See each one's status, who holds it now, and every hand-off.`}
@@ -139,8 +139,8 @@ export const Stats = memo(function Stats({
           {/* Where the tickets taken from me live: in Completed, with a pill each. Quiet flat chip in the taken orange. */}
           {completedCount != null && takenCount && takenCount.total > 0 && (
             <motion.button
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: PRESS_SCALE }}
+              whileHover={LIFT}
+              whileTap={PRESSED}
               transition={PRESS}
               onClick={() => onOpenCompleted?.({ taken: true })}
               title={`${takenCount.total} ticket${takenCount.total === 1 ? ' was' : 's were'} assigned to you and then taken away (un-assigned, reassigned, called off or its PR declined) — ${takenCount.worked} of them after you had worked on ${takenCount.worked === 1 ? 'it' : 'them'}. They are listed in Shipped with the reason.`}
@@ -157,7 +157,7 @@ export const Stats = memo(function Stats({
 
           {completedCount != null && (
             <motion.button
-              whileTap={{ scale: PRESS_SCALE }}
+              whileTap={PRESSED}
               transition={PRESS}
               onClick={() => onOpenCompleted?.()}
               title="View everything you've shipped"
