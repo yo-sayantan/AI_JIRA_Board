@@ -1275,7 +1275,12 @@ function CloudModelPicker({
           {!models.length && <option value="">{!ready ? 'Loading models…' : loadError ? 'Model list not loaded' : hasKey ? 'No models in cloud-models.json' : 'No key yet'}</option>}
           {groupByProvider(models).map(([group, rows]) => {
             const options = rows.map((m) => (
-              <option key={m.id} value={m.id} title={fits(m) ? m.id : `Outside ${levelLabel} (${levelPriceText(level)}) — needs a higher level`} disabled={!fits(m)}>
+              <option
+                key={m.id}
+                value={m.id}
+                title={fits(m) ? [m.id, m.goodFor && `Good for: ${m.goodFor}`, m.watchOut && `Watch out: ${m.watchOut}`].filter(Boolean).join('\n') : `Outside ${levelLabel} (${levelPriceText(level)}) — needs a higher level`}
+                disabled={!fits(m)}
+              >
                 {m.price?.output != null ? `${m.label} · ${usd(m.price.output)}/M out${isPricey(m) ? '  ⚠' : ''}` : m.label === m.id ? m.label : `${m.label} · ${m.id}`}
               </option>
             ))
@@ -1316,6 +1321,39 @@ function CloudModelPicker({
         {hint}
       </p>
     </>
+  )
+}
+
+const GOOD = '#16a34a'
+const WATCH = '#d97706'
+
+/**
+ * What the chosen cloud model is good at on this board's jobs, and where it falls short (cloud-models.json goodFor /
+ * watchOut). One fixed-height strip, so choosing a model never moves the panel; the full text is in the tooltip.
+ */
+function ModelFit({ model }: { model: CloudModelChoice | null }) {
+  const good = model?.goodFor ?? null
+  const watch = model?.watchOut ?? null
+  const full = [good && `Good for: ${good}`, watch && `Watch out: ${watch}`].filter(Boolean).join('\n')
+  return (
+    <div className={STRIP} title={full || undefined} data-model-fit>
+      {good || watch ? (
+        <>
+          {good && (
+            <span className="min-w-0 flex-[3] truncate">
+              <b style={{ color: lift(GOOD) }}>Good for</b> <span className="text-[var(--ink-soft)]">{good}</span>
+            </span>
+          )}
+          {watch && (
+            <span className="min-w-0 flex-[2] truncate">
+              <b style={{ color: lift(WATCH) }}>Watch out</b> {watch}
+            </span>
+          )}
+        </>
+      ) : (
+        <span className="truncate">{model ? 'No notes for this model in cloud-models.json.' : 'Pick a model to see what it is good for.'}</span>
+      )}
+    </div>
   )
 }
 
@@ -1415,6 +1453,7 @@ function AiFacts({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-3 gap-1.5">{tiles}</div>
+      {settings.aiBackend === 'cloud' && <ModelFit model={cloudModel} />}
       <div className={STRIP} title={`AI-Intern: ${activity}`}>
         <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: down ? '#dc2626' : running ? AI : '#16a34a' }} />
         <span className="shrink-0 font-semibold text-[var(--ink-soft)]">Intern</span>
