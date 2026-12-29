@@ -122,6 +122,11 @@ h3 { font-size: 16.5px; margin: 0; }
 .card h3 + h3, .card p + h3, .card ul + h3, .card table + h3 { margin-top: 18px; }
 p { margin: 8px 0; color: var(--soft); }
 p.small, .small { font-size: 13.5px; color: var(--muted); }
+/* A cloud model's goodFor / watchOut line under its name (help.js::fitLine). */
+.fit { margin-top: 2px; font-size: 12.5px; line-height: 1.45; font-weight: 400; }
+.fit .good { color: #15803d; font-weight: 600; }
+.fit .watch { color: #b45309; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .fit .good { color: #4ade80; } .fit .watch { color: #fbbf24; } }
 ul, ol { color: var(--soft); padding-left: 20px; margin: 8px 0; }
 li { margin: 4px 0; }
 a { color: var(--brand2); }

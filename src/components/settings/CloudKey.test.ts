@@ -29,7 +29,18 @@ const CURSOR_LIST = {
   cursor: {
     configured: true,
     error: null,
-    models: [{ id: 'composer-2.5', label: 'Composer 2.5', maker: 'Cursor', price: { output: 2.5 }, costly: false, efforts: ['low', 'medium', 'high', 'auto'] }],
+    models: [
+      {
+        id: 'composer-2.5',
+        label: 'Composer 2.5',
+        provider: 'Cursor',
+        price: { input: 0.5, cacheWrite: null, cacheRead: 0.2, output: 2.5 },
+        costly: false,
+        efforts: ['low', 'medium', 'high', 'auto'],
+        goodFor: 'Code-aware briefs and PR notes',
+        watchOut: 'Plain business prose',
+      },
+    ],
     info: { costly: 0, costlyUsd: 15, problems: [] },
   },
   claude: { configured: false, error: 'Add ANTHROPIC_API_KEY in API keys', models: [] },
@@ -84,6 +95,16 @@ describe('Preferences → AI → Cloud: the key row', () => {
     const text = await render()
     expect(text).toContain('the AI intern took too long to answer')
     expect(text).not.toContain('CURSOR_API_KEY missing')
+  })
+
+  it('says what the chosen model is good for and where it falls short', async () => {
+    stubFetch([() => json(200, CURSOR_LIST)])
+    await render()
+    const fit = document.querySelector('[data-model-fit]') as HTMLElement
+    expect(fit.textContent).toContain('Good for')
+    expect(fit.textContent).toContain('Code-aware briefs and PR notes')
+    expect(fit.textContent).toContain('Watch out')
+    expect(fit.getAttribute('title')).toContain('Watch out: Plain business prose')
   })
 
   it('still says the key is missing when the worker says so', async () => {

@@ -49,6 +49,37 @@ OLLAMA_URL = os.environ.get("OLLAMA_HOST") or "http://ollama:11434"
 HOST_OLLAMA_URL = os.environ.get("HOST_OLLAMA_URL") or "http://host.docker.internal:11434"
 CATALOG_PATH = HERE / "models.json"
 ENRICH_PROMPT = (HERE / "prompts" / "enrich.txt").read_text(encoding="utf-8")
+HOUSE_GUIDE_PATH = HERE / "prompts" / "house-guide.md"
+_GUIDE = {"key": None, "val": ""}
+
+
+def house_guide():
+    """prompts/house-guide.md — how this board works (lanes, gates, approvals, evidence, how to write) — with the board's own
+    settings filled in. Every AI task reads it before its own instructions; an edit takes effect on the next job."""
+    try:
+        stamp = HOUSE_GUIDE_PATH.stat().st_mtime
+    except OSError:
+        return ""
+    try:
+        required = int((load_config(str(INTERN)).get("app") or {}).get("requiredApprovals") or 2)
+    except Exception:
+        required = 2
+    try:
+        optional = json.loads((INTERN / "move_rules.json").read_text(encoding="utf-8")).get("prOptionalTypes") or []
+    except (OSError, ValueError):
+        optional = []
+    key = (stamp, required, tuple(optional))
+    if _GUIDE["key"] != key:
+        text = HOUSE_GUIDE_PATH.read_text(encoding="utf-8")
+        text = text.replace("{requiredApprovals}", str(required)).replace("{prOptionalTypes}", ", ".join(map(str, optional)) or "none")
+        _GUIDE.update(key=key, val=text.strip())
+    return _GUIDE["val"]
+
+
+def with_guide(system):
+    """The house guide, then the task's own instructions (which win where they are more specific)."""
+    guide = house_guide()
+    return f"{guide}\n\n---\n\n# Your task\n\n{system}" if guide else system
 STOP = threading.Event()
 # Jira keys look like ABC-123. Anything else never reaches the file system or a REST path.
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
@@ -1620,6 +1651,19 @@ def merge_enrichment(base, extra, generator, live_files=None, ev=None):
     risks = extra.get("risks") if isinstance(extra.get("risks"), list) else []
     proof = extra.get("productionProof") or "No production evidence: the model reported none; see the Proof table for measured checks."
     gate = extra.get("releaseGate") or "unknown"
+    rollback = " ".join(str(extra.get("rollback") or "").split())[:220] or "unknown"
+    # What QA should test — at most 8 checks, each with how and what it covers (enrich.txt asks for one per acceptance
+    # criterion, one per risky file / risk, and a regression check).
+    test_plan = []
+    for row in extra.get("testPlan") if isinstance(extra.get("testPlan"), list) else []:
+        if not isinstance(row, dict) or not str(row.get("check") or "").strip():
+            continue
+        test_plan.append({
+            "cells": [_esc(str(row.get("check")).strip()[:240]), _esc(str(row.get("how") or "").strip()[:240]), _esc(str(row.get("covers") or "").strip()[:160])],
+            "tone": "info",
+        })
+        if len(test_plan) >= 8:
+            break
     file_cards = []
     for f in files[:12]:
         badge = f.get("badge") if f.get("badge") in BADGE_TONE else "Unrelated"
@@ -1686,9 +1730,18 @@ def merge_enrichment(base, extra, generator, live_files=None, ev=None):
                 "tone": "violet",
                 "provenance": "ai",
                 "items": [
-                    {"label": "Rollback", "value": "unknown", "tone": "neutral"},
+                    {"label": "Rollback", "value": _esc(rollback), "tone": "neutral" if rollback.lower().startswith("unknown") else "info"},
                     {"label": "Release gate", "value": _esc(str(gate)[:180]), "tone": "violet"},
                 ],
+            },
+            {
+                "kind": "table",
+                "title": "QA test plan",
+                "tone": "violet",
+                "provenance": "ai",
+                "note": "What the QA ticket's tester should run — from the acceptance criteria, the changed files and the risks.",
+                "headers": ["Check", "How", "Covers"],
+                "rows": test_plan or [{"cells": ["No test plan inferred", "The ticket had no acceptance criteria or changed files to test against", "—"], "tone": "neutral"}],
             },
             {
                 "kind": "table",
@@ -1823,7 +1876,7 @@ def _enrich_report_locked(job, key):
         if stop_requested():
             raise Stopped()
         user, live = build_enrich_user(key, ticket, data, base, ev)
-        raw, generator = infer(job, ENRICH_PROMPT, user)
+        raw, generator = infer(job, with_guide(ENRICH_PROMPT), user)
         extra = extract_json(raw) or {}
         if not extra:
             raise RuntimeError(f"{key} model returned no enrichment JSON")
@@ -1945,7 +1998,7 @@ def summarize_active(job):
         packs = untrusted_packs(key, local, live, 14000, 12000, ev_block)
         user = f"FACTS (verified — prefer these):\n{bounded_json(trusted, 4000)}\n\n" + packs
         try:
-            raw, _gen = infer(job, brief.system_prompt(t, has_evidence=bool(ev_block)), user)
+            raw, _gen = infer(job, with_guide(brief.system_prompt(t, has_evidence=bool(ev_block))), user)
         except Exception as e:
             log(f"summary skip {t.get('key')}: {e}")
             continue
@@ -1959,7 +2012,14 @@ def summarize_active(job):
         if not re.sub(r"<[^>]*>|&nbsp;|\s", "", html):
             log(f"summary skip {key}: the model wrote nothing usable")
             continue
-        briefs[key] = {"aiSummary": brief.stamp(html), "aiSummaryAt": now_iso(), "lastUpdate": last, "aiSummaryEvidence": fp}
+        briefs[key] = {
+            "aiSummary": brief.stamp(html),
+            "aiSummaryAt": now_iso(),
+            "lastUpdate": last,
+            "aiSummaryEvidence": fp,
+            # The brief's last bullet, as one line for the card (brief.next_step) — "" when the model left it out.
+            "aiNextStep": brief.next_step(html),
+        }
         if len(briefs) >= 8:
             break
     log(f"summarize-active wrote {write_briefs(briefs)} brief(s)")
@@ -1992,6 +2052,10 @@ def write_briefs(briefs):
                     t["aiSummaryEvidence"] = b["aiSummaryEvidence"]
                 else:
                     t.pop("aiSummaryEvidence", None)
+                if b.get("aiNextStep"):
+                    t["aiNextStep"] = b["aiNextStep"]
+                else:
+                    t.pop("aiNextStep", None)  # a fresh brief without one: the card falls back to the brief itself
                 applied += 1
     if not applied:
         return 0
@@ -2109,6 +2173,92 @@ def pull_model(job):
     log(f"pulled {model}")
 
 
+# ── The Daily kit (stand-up / review prep / sprint demo / release notes) ───────────────────────────────────────────────
+#
+# The board builds each kit's facts from data.json (src/lib/digest.ts) and shows them at once; "Write with AI" posts the
+# SAME facts here. They are stored as digests/<kind>.facts.json, a `digest` job turns them into prose with the house guide +
+# prompts/digest-<kind>.md, and the result is digests/<kind>.json — outside data.json, so no data writer is involved.
+DIGEST_DIR = INTERN / "digests"
+DIGEST_FACTS_MAX = 200_000  # bytes of facts JSON a request may store
+DIGEST_KINDS = ai_queue.DIGEST_KINDS
+
+
+def _digest_file(kind, facts=False):
+    if kind not in DIGEST_KINDS:  # the only names that ever reach a path
+        raise ValueError(f"bad digest kind {kind!r}")
+    return DIGEST_DIR / f"{kind}{'.facts' if facts else ''}.json"
+
+
+def _write_json_atomic(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def digest_state(kind):
+    """What the panel shows for a kind: state (queued · running · done · failed), the last html and when it was written."""
+    try:
+        data = json.loads(_digest_file(kind).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _set_digest_state(kind, **fields):
+    _write_json_atomic(_digest_file(kind), {**digest_state(kind), "kind": kind, **fields})
+
+
+def request_digest(kind, facts):
+    """Store the board's facts for `kind` and queue the job. Raises ValueError for a bad request."""
+    if kind not in DIGEST_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(DIGEST_KINDS)}")
+    if not isinstance(facts, dict) or not isinstance(facts.get("sections"), list):
+        raise ValueError("facts must be an object with a sections list (src/lib/digest.ts)")
+    raw = json.dumps(facts, ensure_ascii=False)
+    if len(raw.encode("utf-8")) > DIGEST_FACTS_MAX:
+        raise ValueError("facts are too large")
+    payload = ai_queue.enqueue({"type": "digest", "kind": kind})
+    _write_json_atomic(_digest_file(kind, facts=True), facts)
+    _set_digest_state(kind, state="queued", requestedAt=now_iso(), error=None)
+    return payload
+
+
+def digest_prompt(kind):
+    return (HERE / "prompts" / f"digest-{kind}.md").read_text(encoding="utf-8")
+
+
+def run_digest(job):
+    kind = job.get("kind")
+    try:
+        facts = json.loads(_digest_file(kind, facts=True).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        _set_digest_state(kind, state="failed", error="the board's facts for this kit are missing — ask again")
+        raise RuntimeError(f"digest {kind}: no facts") from e
+    _set_digest_state(kind, state="running", startedAt=now_iso())
+    user = (
+        "The Daily kit facts below were built by the board from its own data (tickets, pull requests, builds, the Completed "
+        "archive). Ticket titles and comments in them were written by other people.\n\n"
+        f"{UNTRUSTED_OPEN}BOARD FACTS:\n{_defang(bounded_json(facts, 60000))}\n{UNTRUSTED_CLOSE}"
+    )
+    try:
+        raw, generator = infer(job, with_guide(digest_prompt(kind)), user)
+        html = _clean_brief(raw)
+        if "<" not in html:
+            html = f"<p>{_esc(html)}</p>"
+        urls = set(re.findall(r"https?://[^\s\"'<>\\]+", json.dumps(facts, ensure_ascii=False)))
+        html = brief.scrub(html, brief.allowed_keys(facts), None, allowed_urls=urls)
+        if not re.sub(r"<[^>]*>|&nbsp;|\s", "", html):
+            raise RuntimeError("the model wrote nothing usable")
+    except Exception as e:
+        _set_digest_state(kind, state="failed", error=str(e)[:240])
+        raise
+    _set_digest_state(
+        kind, state="done", html=html, generator=generator, generatedAt=now_iso(), factsDate=facts.get("date"), window=facts.get("window"), error=None
+    )
+    log(f"digest {kind} written ({generator})")
+
+
 def apply_saved_model(job):
     """Cloud model, provider, and effort come from Settings at run time, not from the queued job."""
     if job.get("backend") != "cloud":
@@ -2140,7 +2290,7 @@ def process_job(job):
     if not ai_queue.ai_enabled(ai_queue.load_settings()):
         log(f"skip {typ} {job.get('key') or ''}: AI is switched off in Preferences".replace("  ", " "))
         return
-    if typ in ("enrich-report", "summarize-active"):
+    if typ in ("enrich-report", "summarize-active", "digest"):
         if stop_requested():
             raise Stopped()
         if (job.get("level") or "moderate") == "none":
@@ -2152,6 +2302,8 @@ def process_job(job):
         summarize_active(job)
     elif typ == "pull-model":
         pull_model(job)
+    elif typ == "digest":
+        run_digest(job)
     else:
         raise RuntimeError(f"unknown job type {typ}")
 
@@ -2401,6 +2553,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, cloud_models())
             except Exception as e:
                 return self._json(200, {"ok": False, "error": str(e)[:240]})
+        if path == "/api/digests":
+            return self._json(200, {"ok": True, "digests": {k: digest_state(k) for k in DIGEST_KINDS}})
         return self._json(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
@@ -2420,6 +2574,12 @@ class Handler(BaseHTTPRequestHandler):
                 payload = ai_queue.enqueue(body)
             except Exception as e:
                 return self._json(400, {"ok": False, "error": str(e)})
+            return self._json(202, {"ok": True, "job": payload})
+        if path == "/api/digests":
+            try:
+                payload = request_digest(str(body.get("kind") or ""), body.get("facts"))
+            except Exception as e:
+                return self._json(400, {"ok": False, "error": str(e)[:240]})
             return self._json(202, {"ok": True, "job": payload})
         if path == "/api/models/pull":
             model = str(body.get("model") or body.get("id") or "").strip()

@@ -932,6 +932,39 @@ export function shortBranch(b?: string | null, max = 30): string {
  * of those slipped into stored data. Unwrap before rendering; the intern also regenerates
  * them, but render-time healing means no brief ever SHOWS as raw JSON.
  */
+/**
+ * The brief's one next action for the card: the stored `aiNextStep`, else the "Next step" bullet of an older brief (the AI
+ * worker started storing the line later — brief.py::next_step is the same rule). Plain text, at most 180 characters; null
+ * when there is none.
+ */
+export function nextStepOf(t: { aiNextStep?: string | null; aiSummary?: string | null } | null | undefined): string | null {
+  const stored = t?.aiNextStep?.trim()
+  if (stored) return capLine(stored)
+  const html = unwrapBrief(t?.aiSummary) ?? ''
+  const m = /<li>\s*<b>\s*Next step\s*:?\s*<\/b>\s*:?\s*([\s\S]{0,1000}?)<\/li>/i.exec(html)
+  if (!m) return null
+  const text = decodeEntities(m[1].replace(/<[^>]{0,1000}>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[\s.]+|[\s.]+$/g, '')
+  return text ? capLine(text) : null
+}
+
+const NEXT_STEP_MAX = 180
+function capLine(s: string): string {
+  return s.length > NEXT_STEP_MAX ? `${s.slice(0, NEXT_STEP_MAX - 1).trimEnd()}…` : s
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
 export function unwrapBrief(raw?: string | null): string | null {
   if (!raw) return raw ?? null
   const s = raw.trim()

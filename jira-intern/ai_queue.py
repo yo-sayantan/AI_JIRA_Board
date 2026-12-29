@@ -21,7 +21,9 @@ QUEUE_DIR = os.path.join(HERE, ".ai-queue")
 STATUS_FILE = os.path.join(HERE, ".ai-status.json")
 SETTINGS_FILE = os.path.join(HERE, ".settings.json")
 
-VALID_TYPES = ("enrich-report", "summarize-active", "pull-model")
+VALID_TYPES = ("enrich-report", "summarize-active", "pull-model", "digest")
+# The Daily kit's kinds (src/lib/digest.ts DigestKind) — a digest job names one.
+DIGEST_KINDS = ("standup", "review", "demo", "release")
 VALID_BACKENDS = ("local", "cloud")
 # "none" is the retired spelling of "AI off" — still accepted from an old job file or CLI call.
 VALID_LEVELS = ("none", "low", "moderate", "high", "full")
@@ -75,6 +77,9 @@ def enqueue(job):
         value = str(job.get(field) or "").strip()
         if value and not MODEL_RE.match(value):
             raise ValueError(f"bad {field} {value!r} — lower-case letters, digits, . _ - and an optional :tag")
+    kind = job.get("kind") if jtype == "digest" else None
+    if jtype == "digest" and kind not in DIGEST_KINDS:
+        raise ValueError(f"bad digest kind {kind!r} — one of {', '.join(DIGEST_KINDS)}")
     settings = load_settings()
     if not ai_enabled(settings):
         raise ValueError("AI is switched off in Preferences (Features → AI)")
@@ -83,6 +88,7 @@ def enqueue(job):
         "id": job.get("id") or f"{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}",
         "type": jtype,
         "key": key,
+        "kind": kind,
         "modelTag": job.get("modelTag") or job.get("model"),
         "level": job.get("level") or settings.get("aiLevel") or "moderate",
         "backend": backend,
@@ -105,7 +111,7 @@ def enqueue(job):
         payload["level"] = "moderate"
     # Dedup against pending AND claimed (.running) jobs — a key the intern is enriching right
     # now used to be re-queued and enriched twice.
-    same = ("type", "key", "modelTag")
+    same = ("type", "key", "kind", "modelTag")
     for queued in list_jobs(include_running=True):
         if all(queued.get(f) == payload[f] for f in same):
             queued.pop("_path", None)

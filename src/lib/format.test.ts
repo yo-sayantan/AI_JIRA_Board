@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardBranches, dtf, priorityMeta, isAssignedToMe, primaryPrOf, releaseEnvOf, compareFutureSprints, parseSprint, sprintWhen, buildMeta, buildsOf, cardBuilds, fmtDuration, envLabel, buildTestsText, buildTooltip, pipelineKindMeta, envBuildCount, vulnFixesOf, vulnStatusMeta, vulnKindLabel, vulnSummary, vulnTooltip, vulnScanLine, consoleTailLines, unwrapBrief, dynatraceOf, dynatraceKindLabel, dynatraceStatusMeta, dynatraceWindowLabel, dynatraceSummary, dynatraceFailedSpans, dynatraceStaleLine, DYNATRACE_MAX_ITEMS } from './format'
+import { cardBranches, dtf, priorityMeta, isAssignedToMe, primaryPrOf, releaseEnvOf, compareFutureSprints, parseSprint, sprintWhen, buildMeta, buildsOf, cardBuilds, fmtDuration, envLabel, buildTestsText, buildTooltip, pipelineKindMeta, envBuildCount, vulnFixesOf, vulnStatusMeta, vulnKindLabel, vulnSummary, vulnTooltip, vulnScanLine, consoleTailLines, unwrapBrief, dynatraceOf, dynatraceKindLabel, dynatraceStatusMeta, dynatraceWindowLabel, dynatraceSummary, dynatraceFailedSpans, dynatraceStaleLine, DYNATRACE_MAX_ITEMS, nextStepOf } from './format'
 import type { DynatraceEvidence, DynatraceItem, JenkinsBuild, VulnFixes, VulnFixItem } from '../types'
 
 describe('priorityMeta', () => {
@@ -462,3 +462,29 @@ describe('unwrapBrief · evidence section', () => {
     expect(unwrapBrief(JSON.stringify({ html }))).toBe(html)
   })
 })
+
+describe('nextStepOf — the brief\'s one next action for the card', () => {
+  it('prefers the stored line', () => {
+    expect(nextStepOf({ aiNextStep: '  Ask a second reviewer on #412 ', aiSummary: '<li><b>Next step:</b> other</li>' })).toBe('Ask a second reviewer on #412')
+  })
+  it('reads the Next step bullet of an older brief (same rule as brief.py::next_step)', () => {
+    const html = '<div data-brief="2"><p>x</p><ul><li><b>Code:</b> a</li><li><b>Next step:</b> Ask a second reviewer on <code>#412</code> &amp; merge.</li></ul></div>'
+    expect(nextStepOf({ aiSummary: html })).toBe('Ask a second reviewer on #412 & merge')
+    expect(nextStepOf({ aiSummary: '<li><b>Next step</b>: Raise the QA ticket</li>' })).toBe('Raise the QA ticket')
+  })
+  it('is null when there is none, and caps a long one', () => {
+    expect(nextStepOf({ aiSummary: '<ul><li><b>Code:</b> a</li></ul>' })).toBeNull()
+    expect(nextStepOf({})).toBeNull()
+    expect(nextStepOf(null)).toBeNull()
+    const long = nextStepOf({ aiNextStep: 'word '.repeat(100) })!
+    expect(long.length).toBeLessThanOrEqual(180)
+    expect(long.endsWith('…')).toBe(true)
+  })
+  it('is fast on hostile input', () => {
+    const t0 = performance.now()
+    nextStepOf({ aiSummary: '<li><b>Next step:</b>' + '<'.repeat(200_000) })
+    nextStepOf({ aiSummary: '<li>'.repeat(50_000) })
+    expect(performance.now() - t0).toBeLessThan(1000)
+  })
+})
+

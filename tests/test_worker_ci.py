@@ -4,6 +4,7 @@
 The AI-Intern container once reported "PR #79: <urlopen error [Errno -3] Temporary failure in name resolution>"
 in the CI row of a report: Docker's DNS had flapped. The message now names the host and points at
 docs/DEPLOYMENT.md → DNS. Nothing here touches the network."""
+import json
 import os
 import socket
 import ssl
@@ -82,3 +83,31 @@ class CiNetworkErrors(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HouseGuide(unittest.TestCase):
+    """prompts/house-guide.md: how the board works, read by every AI task before its own instructions."""
+
+    def test_the_guide_fills_in_the_boards_own_settings(self):
+        g = worker.house_guide()
+        self.assertIn("House guide", g)
+        self.assertNotIn("{requiredApprovals}", g)
+        self.assertNotIn("{prOptionalTypes}", g)
+        self.assertIn("Support", g)  # jira-intern/move_rules.json prOptionalTypes
+        for column in ("`todo`", "`prog`", "`blocked`", "`hold`", "`rev`", "`qa`", "`done`"):  # types.ts ColumnKey
+            self.assertIn(column, g)
+
+    def test_every_lane_the_board_has_is_in_the_guide(self):
+        # move_targets.json names the lanes; qaip and next are derived (QA status / future sprint), the rest are columns
+        with open(os.path.join(ROOT, "jira-intern", "move_targets.json"), encoding="utf-8") as f:
+            lanes = json.load(f)
+        g = worker.house_guide()
+        names = {"qaip": "QA In Progress", "next": "Next Sprint"}
+        for lane in lanes:
+            self.assertIn(names.get(lane, f"`{lane}`"), g, lane)
+
+    def test_the_task_comes_after_the_guide(self):
+        out = worker.with_guide("TASK TEXT")
+        self.assertLess(out.index("House guide"), out.index("TASK TEXT"))
+        self.assertIn("# Your task", out)
+
