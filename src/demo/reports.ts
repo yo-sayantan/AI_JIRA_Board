@@ -97,6 +97,20 @@ function build(now: number): PrReport[] {
             ],
           },
           { kind: 'list', title: 'Review notes', items: [{ text: 'Expiry is read from config, so the 15-minute default can be tightened without a deploy.', tone: 'info' }, { text: 'The old unauthenticated route is deleted in the same commit — no dual path is left behind.', tone: 'success' }] },
+          {
+            kind: 'table',
+            title: 'QA test plan',
+            tone: 'violet',
+            provenance: 'ai',
+            note: 'What the QA ticket’s tester should run — from the acceptance criteria, the changed files and the risks.',
+            headers: ['Check', 'How', 'Covers'],
+            rows: [
+              { cells: ['A fresh download link works for its owner', 'Export a report, open the link within 15 minutes as the same user', 'AC 1: signed, user-scoped links'], tone: 'info' },
+              { cells: ['The link stops working after 15 minutes', 'Open the same link after the expiry (or lower the expiry in config on the test environment)', 'AC 2: 15-minute expiry · signing/links.ts'], tone: 'info' },
+              { cells: ['Another user cannot reuse the link', 'Open the link signed in as a second user — expect 403', 'Risk: cross-user reuse · api/exports.ts'], tone: 'info' },
+              { cells: ['The old static download path is gone', 'Request the old /exports/<id>/file URL — expect 404', 'Regression: the deleted unauthenticated route'], tone: 'info' },
+            ],
+          },
         ],
       },
       {

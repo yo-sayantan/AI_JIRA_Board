@@ -1651,6 +1651,19 @@ def merge_enrichment(base, extra, generator, live_files=None, ev=None):
     risks = extra.get("risks") if isinstance(extra.get("risks"), list) else []
     proof = extra.get("productionProof") or "No production evidence: the model reported none; see the Proof table for measured checks."
     gate = extra.get("releaseGate") or "unknown"
+    rollback = " ".join(str(extra.get("rollback") or "").split())[:220] or "unknown"
+    # What QA should test — at most 8 checks, each with how and what it covers (enrich.txt asks for one per acceptance
+    # criterion, one per risky file / risk, and a regression check).
+    test_plan = []
+    for row in extra.get("testPlan") if isinstance(extra.get("testPlan"), list) else []:
+        if not isinstance(row, dict) or not str(row.get("check") or "").strip():
+            continue
+        test_plan.append({
+            "cells": [_esc(str(row.get("check")).strip()[:240]), _esc(str(row.get("how") or "").strip()[:240]), _esc(str(row.get("covers") or "").strip()[:160])],
+            "tone": "info",
+        })
+        if len(test_plan) >= 8:
+            break
     file_cards = []
     for f in files[:12]:
         badge = f.get("badge") if f.get("badge") in BADGE_TONE else "Unrelated"
@@ -1717,9 +1730,18 @@ def merge_enrichment(base, extra, generator, live_files=None, ev=None):
                 "tone": "violet",
                 "provenance": "ai",
                 "items": [
-                    {"label": "Rollback", "value": "unknown", "tone": "neutral"},
+                    {"label": "Rollback", "value": _esc(rollback), "tone": "neutral" if rollback.lower().startswith("unknown") else "info"},
                     {"label": "Release gate", "value": _esc(str(gate)[:180]), "tone": "violet"},
                 ],
+            },
+            {
+                "kind": "table",
+                "title": "QA test plan",
+                "tone": "violet",
+                "provenance": "ai",
+                "note": "What the QA ticket's tester should run — from the acceptance criteria, the changed files and the risks.",
+                "headers": ["Check", "How", "Covers"],
+                "rows": test_plan or [{"cells": ["No test plan inferred", "The ticket had no acceptance criteria or changed files to test against", "—"], "tone": "neutral"}],
             },
             {
                 "kind": "table",

@@ -153,8 +153,12 @@ about the facts.
    exists at every AI level, including None.
 2. Unless level is None, an `enrich-report` job is enqueued. The worker adds the AI-only blocks:
    per-file change assessment (Required/Neutral/Risky), review focus, risks, business impact,
-   ticket-specific release gate — each block tagged with provenance `ai` so the UI renders it
-   distinctly from `derived` facts.
+   ticket-specific release gate, a **QA test plan** (`testPlan` → table "QA test plan" [Check | How | Covers], ≤ 8 checks:
+   one per acceptance criterion, one per risky file / risk on its failure path, one regression check — "how" names the real
+   endpoint, screen, config or environment; "No test plan inferred" when nothing supports one) and the **rollback** method
+   (`rollback` → the Deployment card's Rollback row: revert PR #N with its migration / config, a flag or config key from the
+   packs, a redeploy — or "unknown" with the reason) — each block tagged with provenance `ai` so the UI renders it
+   distinctly from `derived` facts. The PDF deck gives the test plan its own slide, "N checks for QA".
 3. Staleness is a **PR fingerprint** (ids/states/approvals hash, plus each Jenkins build's env, branch,
    number and result when the ticket has builds): a report regenerates only when the underlying PRs —
    or a newer build — actually changed, and `--if-needed` runs (auto after a ticket refresh) are
@@ -254,7 +258,7 @@ follows. A test checks that every lane in `move_targets.json` is in it.
 | `jira-intern/prompts/intern-prompt.md` | LLM-agent **fallback** for the daily fetch (`run-intern.sh` when the Python fast path fails) | Restates the whole data contract in prose; preservation rules for `completed[]`/`raised[]`. |
 | `jira-intern/prompts/intern-completed-prompt.md` | agent fallback for the archive | Same, for history. |
 | `jira-intern/prompts/pr-readiness-prompt.md` | `enrich-report` jobs | Evidence-chain rules, block vocabulary, release-gate logic — mirrors `src/lib/reportTypes.ts`. |
-| `ai-intern/prompts/enrich.txt` | `enrich-report` jobs (the worker's JSON-out prompt) | The JSON keys the model returns (`verdictSummary`, `businessImpact`, `issueInsight`, `reviewFocus`, `risks`, `files`, …) and the untrusted-data rule; `issueInsight` is empty without EVIDENCE. |
+| `ai-intern/prompts/enrich.txt` | `enrich-report` jobs (the worker's JSON-out prompt, after the house guide) | The JSON keys the model returns (`testPlan`, `rollback`, `verdictSummary`, `businessImpact`, `issueInsight`, `reviewFocus`, `risks`, `files`, …) and the untrusted-data rule; `issueInsight` is empty without EVIDENCE. |
 
 The **primary** fetch path is always the deterministic Python; the agent prompts are the fallback
 when scripts fail (auth drift, Jira quirks). Keep prompts in sync with `src/types.ts` — the

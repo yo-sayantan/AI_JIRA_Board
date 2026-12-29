@@ -5,6 +5,12 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **The PR report tells QA what to test and how to roll back.** The enrichment prompt (after the house guide) asks for a
+  `testPlan` — up to 8 checks, one per acceptance criterion, one per risky file or risk on its failure path, and a regression
+  check, each with *how* (the real endpoint, screen, config or environment) and *what it covers* — and a `rollback`: revert
+  PR #N with its migration / config, a flag, a redeploy, or "unknown" with the reason. They land in the AI assessment tab as a
+  **QA test plan** table and the Deployment card's Rollback row (it always said "unknown" before); the PDF deck gives the
+  plan its own slide, "N checks for QA". The demo report DEMO-230 shows one.
 - **A house guide for the AI, and a next step on every card.** `ai-intern/prompts/house-guide.md` tells every AI task how this
   board works — lanes, move gates, required approvals, QA tickets, sub-task and epic rules, what Jenkins / Checkmarx / Dynatrace
   evidence means, how to write and the untrusted-data rule — with the board's own settings filled in; the worker puts it
