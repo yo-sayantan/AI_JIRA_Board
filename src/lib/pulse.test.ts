@@ -189,10 +189,12 @@ describe('the board', () => {
   const demo = bundledDemoDump(Date.parse('2026-10-08T09:00:00Z'))
   const demoNow = Date.parse('2026-10-08T09:00:00Z')
 
-  it('sorts the most in need first and counts the pulse strip', () => {
+  it('sorts your own work first, most in need first, and counts the pulse strip from it', () => {
     const { tickets, counts } = buildPulse(demo, { now: demoNow, requiredApprovals: 2 })
     const order = ['blocked', 'at-risk', 'on-track', 'not-started', 'done']
-    const ranks = tickets.map((p) => order.indexOf(p.health))
+    const own = tickets.filter((p) => p.counted)
+    expect(tickets.slice(0, own.length)).toEqual(own) // QA and nested tickets come after
+    const ranks = own.map((p) => order.indexOf(p.health))
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
     expect(counts.blocked).toBeGreaterThan(0)
     expect(counts.errors).toBeGreaterThan(0)
@@ -204,6 +206,36 @@ describe('the board', () => {
     expect(byKey.get('DEMO-244')?.bounces).toBe(1) // QA failed — reopened
     expect(byKey.get('DEMO-210')?.signals.some((s) => s.code === 'dt-failed')).toBe(true) // the export timeout in Dynatrace
     expect(byKey.get('DEMO-248')?.signals.some((s) => s.code === 'comment' && s.kind === 'blocker')).toBe(true) // test env down
+  })
+
+  it('a ticket, its QA sub-task and its link form one thread, led by your ticket; the QA ticket does not rank it', () => {
+    const data: JiraData = {
+      tickets: [
+        t({ key: 'D-1', column: 'rev', status: 'In Review', updateLog: [{ when: '2026-10-07', text: 'In Review' }], related: [{ key: 'D-5', relation: 'relates to', status: 'In Progress' }], subtasks: [t({ key: 'D-3', title: 'Docs', column: 'done', status: 'Done' })] }),
+        t({ key: 'D-2', title: 'QA - D-1 checks', type: 'Sub-Task', column: 'blocked', status: 'Blocked', parentKey: 'D-1' }),
+        t({ key: 'D-5', updateLog: [{ when: '2026-10-07', text: 'In Progress' }] }),
+        t({ key: 'Q-9', title: 'QA: something else', column: 'qa', status: 'QA' }),
+        t({ key: 'X-1', column: 'blocked', status: 'Blocked' }),
+      ],
+      completed: [],
+    }
+    const { threads, counts, tickets } = buildPulse(data, { now: NOW })
+    expect(threads.map((th) => [th.id, th.rank, th.linked.map((l) => `${l.pulse.key}:${l.relation}`)])).toEqual([
+      ['X-1', 'blocked', []],
+      ['D-1', 'on-track', ['D-5:relates to', 'D-2:QA sub-task', 'D-3:Sub-task']],
+      ['Q-9', null, []],
+    ])
+    // D-3 is nested only (not on the board): shown with its parent, never counted
+    expect(tickets.find((p) => p.key === 'D-3')).toMatchObject({ onBoard: false, counted: false })
+    expect(counts.blocked).toBe(1) // X-1 — not the QA ticket D-2
+    expect(attentionCount(data, { now: NOW })).toBe(1)
+    expect(tickets.filter((p) => matchesFilter(p, 'qa')).map((p) => p.key).sort()).toEqual(['D-2', 'Q-9'])
+    expect(tickets.filter((p) => matchesFilter(p, 'blocked')).map((p) => p.key)).toEqual(['X-1'])
+  })
+
+  it('Jira mention markup reads as a name, not an account id', () => {
+    const p = pulseOf(t({ comments: [{ author: 'Sam', when: '2026-10-07T10:00:00Z', body: 'Hi [~accountid:5b10a2844c20165700ede21g], and [~jsmith] — thanks' }] }), { now: NOW })
+    expect(p.comments[0].text).toBe('Hi @someone, and @jsmith — thanks')
   })
 
   it('the header badge counts blocked and failing tickets', () => {

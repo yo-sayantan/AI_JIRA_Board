@@ -104,7 +104,9 @@ A ring shows the 0–100 readiness score.
 
 **Daily kit — every ticket's story, and your meetings, prepared.** The **Daily kit** button in the header (the red number on
 it counts tickets that are blocked or failing) opens on six numbers — in flight, blocked, errors, struggling, reviews,
-done; click one to see just those tickets — and five tabs. **Tracker** shows a card per ticket, the ones in trouble first:
+done; click one to see just those tickets — and five tabs. **Tracker** shows a card per ticket, the ones in trouble first,
+with connected tickets (sub-tasks, the QA ticket, linked tickets) side by side in one group; QA tickets you raised for QA
+ride with the ticket they test and never jump to the top:
 where it is and for how long, whether it went back a lane or was carried over, what is in its way (a blocker, a failing build
 or Dynatrace error, a comment saying it is stuck, review comments to answer), the newest comment, and a **Say** line you can
 copy as your update for that ticket. **Stand-up** (what moved since

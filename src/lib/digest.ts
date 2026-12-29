@@ -1,7 +1,7 @@
 import type { CompletedTicket, JiraData, PullRequest } from '../types'
 import { buildsOf, effectiveType, nextStepOf, parseSprint, prListOf, type SprintInfo } from './format'
 import { readinessOf, type TicketLookup } from './moveRules'
-import { HEALTH_META, failingBuilds, isOpenPr, isStatusEntry, laneOf as lane, plural, prName, pulseOf, stillVulnerable, stripHtml, type TicketPulse } from './pulse'
+import { HEALTH_META, buildPulse, failingBuilds, isOpenPr, isStatusEntry, laneOf as lane, plural, prName, pulseOf, stillVulnerable, stripHtml, type PulseThread, type TicketPulse } from './pulse'
 
 /**
  * The Daily kit — the meetings around the work, built from the board's own data: a ticket tracker, a stand-up, review prep,
@@ -27,6 +27,8 @@ export interface DigestItem {
   detail?: string
   tone?: DigestTone
   url?: string | null
+  /** The tracker only: the ticket this one is connected to and listed under (its parent, the ticket it tests, a link). */
+  linkedTo?: string
 }
 
 export interface DigestSection {
@@ -53,7 +55,7 @@ export interface DigestFacts {
   sprint: { name: string; start: string | null; end: string | null } | null
   requiredApprovals: number
   window?: { from: string; to: string; label: string }
-  sections: Array<{ title: string; items: Array<{ key?: string; title: string; detail?: string }> }>
+  sections: Array<{ title: string; items: Array<{ key?: string; title: string; detail?: string; linkedTo?: string }> }>
 }
 
 export interface DigestOptions {
@@ -170,6 +172,11 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
       }
     }
   }
+  // A QA ticket raised for QA is worth a mention, but after the owner's own work — never on top.
+  const qaLast = (items: DigestItem[]) => {
+    const qa = new Set(tickets.filter((t) => pulses.get(t.key)!.qa).map((t) => t.key))
+    return [...items.filter((i) => !qa.has(i.key ?? '')), ...items.filter((i) => qa.has(i.key ?? '')).map((i) => ({ ...i, detail: `QA ticket · ${i.detail ?? ''}` }))]
+  }
   return {
     title: 'Stand-up',
     subtitle: `Since ${since} · ${plural(focus.length, 'ticket')} in flight`,
@@ -177,8 +184,8 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
     sections: [
       { id: 'yesterday', title: 'Since the last working day', empty: 'Nothing moved on your tickets since then.', items: cap(moved) },
       { id: 'today', title: 'Today’s focus', empty: 'Nothing in flight — pick up the next To Do.', items: cap(focus) },
-      { id: 'blockers', title: 'Blockers', empty: 'No blockers.', items: cap(blockers) },
-      { id: 'watch', title: 'Watch out', empty: 'No failing builds, errors, open scan findings, changes requested or stuck tickets.', items: cap(watch) },
+      { id: 'blockers', title: 'Blockers', empty: 'No blockers.', items: cap(qaLast(blockers)) },
+      { id: 'watch', title: 'Watch out', empty: 'No failing builds, errors, open scan findings, changes requested or stuck tickets.', items: cap(qaLast(watch)) },
     ],
   }
 }
@@ -307,24 +314,39 @@ function trackerDetail(p: TicketPulse): string {
   return [where, ...issues, p.next ? `Next: ${p.next}` : ''].filter(Boolean).join(' · ')
 }
 
+const toneOf = (h: TicketPulse['health']): DigestTone => (h === 'blocked' ? 'bad' : h === 'at-risk' ? 'warn' : h === 'done' ? 'ok' : 'info')
+
+/** One item per ticket, thread by thread: the lead, then each ticket connected to it, marked as listed under the lead. */
+function threadItems(threads: PulseThread[]): DigestItem[] {
+  return threads.flatMap((th) => [
+    { key: th.lead.key, title: th.lead.title, url: th.lead.url, detail: trackerDetail(th.lead), tone: toneOf(th.lead.health) },
+    ...th.linked.map(({ pulse, relation }) => ({
+      key: pulse.key,
+      title: pulse.title,
+      url: pulse.url,
+      detail: [relation, trackerDetail(pulse)].join(' · '),
+      tone: toneOf(pulse.health),
+      linkedTo: th.lead.key,
+    })),
+  ])
+}
+
 function tracker(data: JiraData, now: number, required: number): Pick<Digest, 'title' | 'subtitle' | 'sections'> {
-  const pulses = (data.tickets ?? []).map((t) => pulseOf(t, { now, requiredApprovals: required }))
-  const group = (health: TicketPulse['health']) =>
-    pulses
-      .filter((p) => p.health === health)
-      .sort((a, b) => b.stage - a.stage || a.key.localeCompare(b.key))
-      .map((p) => ({ key: p.key, title: p.title, url: p.url, detail: trackerDetail(p), tone: (health === 'blocked' ? 'bad' : health === 'at-risk' ? 'warn' : health === 'done' ? 'ok' : 'info') as DigestTone }))
-  const blocked = group('blocked')
-  const risk = group('at-risk')
+  const { threads, counts, tickets } = buildPulse(data, { now, requiredApprovals: required })
+  const group = (rank: PulseThread['rank']) => threadItems(threads.filter((th) => th.rank === rank))
+  const own = tickets.filter((p) => p.counted).length
+  const risk = tickets.filter((p) => p.counted && p.health === 'at-risk').length
+  const qa = tickets.filter((p) => p.qa).length
   return {
     title: 'Ticket tracker',
-    subtitle: `${plural(pulses.length, 'ticket')} · ${blocked.length} blocked · ${risk.length} at risk`,
+    subtitle: `${plural(own, 'ticket')} of yours · ${counts.blocked} blocked · ${risk} at risk${qa ? ` · ${plural(qa, 'QA ticket')}` : ''}`,
     sections: [
-      { id: 'blocked', title: HEALTH_META.blocked.label, empty: 'Nothing is blocked.', items: cap(blocked) },
-      { id: 'risk', title: 'At risk — errors and struggles', empty: 'No failing builds, errors, bounce-backs or stuck tickets.', items: cap(risk) },
+      { id: 'blocked', title: HEALTH_META.blocked.label, empty: 'Nothing of yours is blocked.', items: cap(group('blocked')) },
+      { id: 'risk', title: 'At risk — errors and struggles', empty: 'No failing builds, errors, bounce-backs or stuck tickets.', items: cap(group('at-risk')) },
       { id: 'track', title: HEALTH_META['on-track'].label, empty: 'Nothing else in flight.', items: cap(group('on-track')) },
       { id: 'next', title: 'Not started', empty: 'No To Do tickets.', items: cap(group('not-started')) },
       { id: 'done', title: HEALTH_META.done.label, empty: 'Nothing in Done on the board.', items: cap(group('done')) },
+      { id: 'qa', title: 'QA tickets — raised for QA', empty: 'No QA ticket stands on its own.', items: cap(group(null)) },
     ],
   }
 }
@@ -356,7 +378,7 @@ export function buildDigest(kind: DigestKind, data: JiraData, opts: DigestOption
       sprint: sp ? { name: sp.name, start: sp.start, end: sp.end } : null,
       requiredApprovals: required,
       ...(built.window ? { window: built.window } : {}),
-      sections: built.sections.map((s) => ({ title: s.title, items: s.items.map(({ key, title, detail }) => ({ key, title, detail })) })),
+      sections: built.sections.map((s) => ({ title: s.title, items: s.items.map(({ key, title, detail, linkedTo }) => ({ key, title, detail, ...(linkedTo ? { linkedTo } : {}) })) })),
     },
   }
 }
@@ -367,7 +389,7 @@ export function digestText(d: Pick<Digest, 'title' | 'subtitle' | 'sections'>): 
   for (const s of d.sections) {
     lines.push(s.title)
     if (!s.items.length) lines.push(`- ${s.empty}`)
-    for (const it of s.items) lines.push(`- ${it.key ? `${it.key} ` : ''}${it.title}${it.detail ? ` — ${it.detail}` : ''}`)
+    for (const it of s.items) lines.push(`${it.linkedTo ? '  ↳ ' : '- '}${it.key ? `${it.key} ` : ''}${it.title}${it.detail ? ` — ${it.detail}` : ''}`)
     lines.push('')
   }
   return lines.join('\n').trimEnd() + '\n'
@@ -380,7 +402,7 @@ export function factsForAi(facts: DigestFacts): DigestFacts {
     ...facts,
     sections: facts.sections.map((s) => ({
       title: s.title,
-      items: s.items.slice(0, 25).map((i) => ({ key: i.key, title: i.title.slice(0, 160), detail: i.detail?.slice(0, 200) })),
+      items: s.items.slice(0, 25).map((i) => ({ key: i.key, title: i.title.slice(0, 160), detail: i.detail?.slice(0, 200), ...(i.linkedTo ? { linkedTo: i.linkedTo } : {}) })),
     })),
   }
 }

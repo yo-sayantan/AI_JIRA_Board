@@ -341,12 +341,19 @@ wraps inside its table cell instead of running into the next column.
 ## Daily kit
 
 The header's **Daily kit** (Preferences → Features → **Daily kit**) tracks every ticket and prepares the meetings around the
-work from the board's data. Its chip wears the lanes it summarises (In Progress blue → In Review purple → Done green, a
+work from the board's data. Its icon-only chip (the name is its label and tooltip) wears the lanes it summarises (In Progress blue → In Review purple → Done green, a
 hairline rim and a faint wash — `.jb-kit-chip`, `pulse.ts::KIT_LANES`) with a three-ticket glyph (`KitIcon`), and a rose
 badge counts the tickets that are blocked or have something failing (`pulse.ts::attentionCount`). The panel opens on a
 **pulse strip** — six numbers (in flight, blocked, errors, struggling, reviews, done), each a shortcut to the tracker
 filtered to it — above five tabs.
-**Tracker** (the first tab): one card per ticket, grouped blocked → at risk → on track → not started → done. Each card shows
+**Tracker** (the first tab): one card per ticket, in **threads** — a ticket with its sub-tasks (also those only nested under
+it), its QA ticket and the tickets it links to on the board (never the epic) side by side under "Connected · n tickets", so
+one update covers one piece of work (`pulse.ts::threadsOf`). Threads are grouped blocked → at risk → on track → not started →
+done by the **owner's own** tickets; a QA ticket (`moveRules.isQaTicket` — raised for QA to work on) rides with the ticket it
+tests, carries a QA tag, never ranks the list and never counts in the strip or the badge, and QA tickets with no ticket of
+the owner's on the board sit last under **QA tickets**. A card alone on its row fills the width and splits into two columns
+(where it stands | what is in its way — a container query); connected cards share the row. This reorganisation is the
+kit's alone: the board's lanes and cards are unchanged. Each card shows
 the To Do → Done track with where the ticket is (a stopped one's segment turns rose; hover for the status history), how many
 working days it has been there, how often it went back a lane and how many sprints it was carried over; then what is in its
 way, most serious first — **blockers** (Blocked / On Hold, an open "is blocked by" link, a recent comment that says it is

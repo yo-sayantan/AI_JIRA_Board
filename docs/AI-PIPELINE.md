@@ -239,8 +239,9 @@ the ticket, then try again" — and groups a bulk run's failures into one toast.
 Purpose: where every ticket stands and the meetings around the work — a **ticket tracker**, a **stand-up**, **review prep**,
 a **sprint demo** script and **release notes** — from the board's own data, in the header's **Daily kit**.
 
-1. The board builds each kit's facts in the browser (`src/lib/digest.ts::buildDigest`, pure): tracker = every ticket grouped
-   blocked / at risk / on track / not started / done, each with its lane and working days there, the two or three most
+1. The board builds each kit's facts in the browser (`src/lib/digest.ts::buildDigest`, pure): tracker = every ticket in
+   threads (a ticket, then each connected ticket with `linkedTo`), grouped blocked / at risk / on track / not started / done
+   by the owner's own tickets, QA-only threads last, each with its lane and working days there, the two or three most
    serious things in its way and its next step (`src/lib/pulse.ts::pulseOf` — status history, comments classified by bounded
    word lists, PRs, builds, Checkmarx, Dynatrace, "is blocked by" links); stand-up = what moved since the
    last working day (status changes, PR activity, builds, new comments), today's focus (review first, each with its brief's
