@@ -22,7 +22,9 @@ Return a single JSON object with exactly these keys:
   "files": [{"path": "path or unknown", "badge": "Required|Neutral cleanup|Risky|Unrelated", "body": "what changed", "detail": "blast radius"}],
   "productionProof": "No production evidence: <reason>",
   "releaseGate": "the one proof that the fix is live, or unknown",
-  "evidenceRows": [{"cells": ["Source", "Observed", "Conclusion"], "tone": "info"}]
+  "evidenceRows": [{"cells": ["Source", "Observed", "Conclusion"], "tone": "info"}],
+  "testPlan": [{"check": "what QA verifies, one behaviour", "how": "steps, data or environment to use", "covers": "the acceptance criterion, risk or file it proves"}],
+  "rollback": "how to undo this change in production if it misbehaves, from the data, or unknown"
 }
 
 Rules:
@@ -36,5 +38,14 @@ Rules:
 - Include each selected path once. Do not use the 12 slots merely for the first 12 files in source order.
 - issueInsight rewords what EVIDENCE says (its "insight" and section summaries) for a manager. Use ONLY facts, numbers, names and
   ids that appear in EVIDENCE — never add a number, a cause, a service, a time or an id; no advice. A rewording that adds anything is discarded.
+- testPlan is what the QA ticket's tester runs, 3–8 checks, most important first:
+  1. one check per acceptance criterion (say which in "covers": "AC 2: …");
+  2. a check for each Risky or Required file's behaviour and for each risk you listed (the failure path, not only the happy path);
+  3. a regression check for the nearest behaviour the change could break (named from the files or the ticket, never generic).
+  "how" names real data from the packs — the endpoint, screen, job, config key, environment or build the change is on. Never
+  "test thoroughly" or "verify it works". No acceptance criteria and no files: return the checks the ticket text supports, or [].
+- rollback: the concrete way back, from the data — revert PR #N (and its migration / config change if the files show one), a
+  feature flag or config key named in the packs, or redeploy the previous build. One sentence, <= 30 words. "unknown" when the
+  data cannot tell; say why (e.g. "unknown — the PR includes a schema migration with no down step in the changed files").
 - Never change the verdict id, label, tone, or score — those are not in your output.
 - Empty arrays are allowed. Do not wrap the JSON in markdown.
