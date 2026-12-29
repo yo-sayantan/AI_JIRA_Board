@@ -178,7 +178,7 @@ export function DailyKit({
             role="dialog"
             aria-modal="true"
             aria-label="Daily kit"
-            className="jb-dialog-panel relative flex max-h-full w-full max-w-[1180px] flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--bg)] shadow-2xl"
+            className="jb-dialog-panel relative flex max-h-full w-full max-w-[92rem] lg:w-[88vw] flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--bg)] shadow-2xl"
           >
             <span className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${KIT_LANES.join(', ')})` }} aria-hidden />
 
@@ -348,16 +348,32 @@ export function DailyKit({
             {/* body */}
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               {showing === 'ai' ? (
-                <motion.div key={result?.generatedAt ?? 'ai'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={COLLAPSE} data-kit-ai className="mx-auto max-w-[46rem]">
-                  <div className="mb-3 flex items-center gap-2 text-[0.65625rem] font-bold uppercase tracking-[0.08em]" style={{ color: lift(AI) }}>
+                /* A card the width of the panel, like the board's sections — never a narrow column floating in the
+                   middle. On a wide card the text flows in two columns, so the lines stay a readable length. */
+                <motion.div
+                  key={result?.generatedAt ?? 'ai'}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={COLLAPSE}
+                  data-kit-ai
+                  className="@container flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-[var(--surface-solid)]"
+                  style={{ borderColor: tint(AI, 0.3) }}
+                >
+                  <div
+                    className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.1em]"
+                    style={{ color: lift(AI), borderColor: tint(AI, 0.2), background: tint(AI, 0.06) }}
+                  >
                     <SparkleIcon size={12} color="currentColor" />
-                    AI write-up
-                    <span className="font-semibold normal-case tracking-normal text-[var(--muted)]">
+                    AI write-up · {meta.label}
+                    <span className="ml-auto font-semibold normal-case tracking-normal text-[var(--muted)]">
                       {result?.generatedAt ? `${relTime(result.generatedAt)}` : ''}
                       {result?.generator ? ` · ${result.generator}` : ''}
                     </span>
                   </div>
-                  <SafeHtml html={result?.html ?? ''} className="text-[0.875rem] leading-relaxed text-[var(--ink-soft)]" />
+                  <SafeHtml
+                    html={result?.html ?? ''}
+                    className="px-5 py-4 text-[0.875rem] leading-relaxed text-[var(--ink-soft)] @[56rem]:columns-2 @[56rem]:gap-x-12 [&>*]:break-inside-avoid [&_h3]:break-after-avoid [&_h4]:break-after-avoid"
+                  />
                 </motion.div>
               ) : kind === 'tracker' ? (
                 <Tracker threads={pulse.threads} tickets={pulse.tickets} filter={filter} onFilter={setFilter} onOpen={onOpen} />

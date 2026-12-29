@@ -14,7 +14,9 @@ code does now, so a reader can check them against the tree.
   tracker too (`digest-tracker.md`). Connected tickets — sub-tasks, the QA ticket, issue links — sit side by side in one
   thread (and are copied and sent to the AI as one); QA tickets ride with the ticket they test and never rank the list or
   count; one full-width card per row with nothing cut, opening and closing (Expand / Collapse all), each with **Talking
-  points** — what to cover, point by point, copied as a list. Jira mentions and wiki markup (images, links, `{{code}}`) read
+  points** — what to cover, point by point, copied as a list. The panel takes most of the screen (88% of its width, at most
+  92rem), and a very wide card gives its comments a column of their own. The AI write-up is a card the panel's width, like the
+  board's sections, its text in two columns when wide — not a narrow column floating in the middle. Jira mentions and wiki markup (images, links, `{{code}}`) read
   as text.
   The header chip is new and icon-only: a three-ticket glyph in the lane colours, a lane-gradient rim, and a badge counting
   your own blocked or failing tickets.
