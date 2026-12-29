@@ -106,7 +106,7 @@ export function invalidateAiStatus() {
   statusCache.at = 0
 }
 
-/** JIRA-AI-Intern health, current jobs and installed models — shared across concurrent callers. */
+/** AI-Intern health, current jobs and installed models — shared across concurrent callers. */
 export function aiStatus() {
   if (statusCache.value && Date.now() - statusCache.at < STATUS_TTL_MS) return Promise.resolve(statusCache.value)
   statusCache.inflight ??= fetchAiStatus()

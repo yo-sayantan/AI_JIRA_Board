@@ -40,7 +40,8 @@ MCP servers are **optional**. Ticket briefs and report enrichment run in **AI-In
 
 Start the board (Docker — [`DEPLOYMENT.md`](DEPLOYMENT.md) — or `npm run serve`) and open it. A new
 install has no data yet, so it shows **Add API keys first**; otherwise use the **key button** in the
-header (it carries an amber dot while the Jira token is missing). Expand **Jira**, paste the token,
+header (it carries an amber dot while no Jira key is saved — the Jira token, or the Atlassian Cloud
+token + email with a `*.atlassian.net` Site URL). Expand **Jira**, paste the token,
 **Save**. Then **Refresh**.
 
 **Where the Jira token comes from:** Jira → your avatar → **Profile** → **Personal Access

@@ -63,7 +63,7 @@ async function refreshReports() {
 async function tick() {
   const [settings, state] = await Promise.all([readBoardSettings(), readState()])
   const now = new Date().toISOString()
-  // Settings → Features → Background jobs. While it is off nothing is started on a schedule. `pausedAt` is written once
+  // Preferences → Features → Background jobs. While it is off nothing is started on a schedule. `pausedAt` is written once
   // per switch-off; on switch-on every last-run stamp restarts from now, so the jobs that fell due meanwhile do not all
   // fire in the same minute (the same reason startScheduler seeds the stamps).
   if (settings.jobsEnabled === false) {
