@@ -58,6 +58,7 @@ jira-intern/.pr_overrides.json
 jira-intern/*.bak
 # Company content that only ever lives on the host (also git-ignored).
 jira-intern/reports
+jira-intern/digests
 jira-intern/jira-export.xml
 jira-intern/models
 jira-intern/status.html

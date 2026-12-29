@@ -5,6 +5,13 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **The Daily kit: stand-up, review prep, sprint demo and release notes.** A header button (Preferences → Features → Daily
+  kit) opens four kits built from the board (`src/lib/digest.ts`): what moved since the last working day, today's focus and
+  blockers; open PRs to merge, fix or chase and Done-gate gaps; what the sprint finished and what to show; release notes for
+  this sprint / 14 / 30 days. They show at once — no AI, demo mode and `file://` included. **Write with AI** posts the same
+  facts to the AI intern (`POST /api/digests` → a `digest` job, one per kind) which writes them up with the house guide and
+  `ai-intern/prompts/digest-<kind>.md`, scrubbed like a brief, into `jira-intern/digests/<kind>.json` (git- and
+  docker-ignored); the panel polls, cross-fades the write-up in, and **Copy** puts either version on the clipboard.
 - **The PR report tells QA what to test and how to roll back.** The enrichment prompt (after the house guide) asks for a
   `testPlan` — up to 8 checks, one per acceptance criterion, one per risky file or risk on its failure path, and a regression
   check, each with *how* (the real endpoint, screen, config or environment) and *what it covers* — and a `rollback`: revert

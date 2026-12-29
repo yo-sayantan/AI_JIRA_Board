@@ -338,6 +338,18 @@ scoped to `.jb-pdf.jb-deck-light`); **Colourful** is the original deck — a col
 gradients, a dark title slide. Palettes: `PALETTE` in `PrReportPrint.tsx`; the deck is never glass (paper). A state chip
 wraps inside its table cell instead of running into the next column.
 
+## Daily kit
+
+The header's **Daily kit** (Preferences → Features → **Daily kit**) prepares the meetings around the work from the board's
+data: **Stand-up** (since the last working day — Friday on a Monday: what moved, today's focus with each ticket's next step,
+blockers with the latest comment, watch-outs), **Review prep** (open PRs: ready to merge, needs your changes, waiting on
+reviewers; failing builds and open scan findings; Done-gate gaps such as a missing QA ticket), **Sprint demo** (what the
+active sprint finished, with its acceptance criteria as what to show, plus QA and review) and **Release notes** (completed
+work in this sprint / 14 / 30 days, grouped new · fixed · operations). The kit from the board shows at once — demo mode and
+`file://` included; **Write with AI** has the AI intern write it up (house guide + `ai-intern/prompts/digest-<kind>.md`, only
+the facts shown, scrubbed like a brief) and **Copy** puts it on the clipboard for Teams, email or Confluence. Ticket keys
+open the ticket. `src/lib/digest.ts`, `components/kit/DailyKit.tsx`, `worker.py::run_digest`; [AI-PIPELINE.md](AI-PIPELINE.md).
+
 ## AI briefs
 
 Per-ticket summary at the top of the drawer (and in Raised row peeks). Written by the AI

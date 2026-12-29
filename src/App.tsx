@@ -24,6 +24,8 @@ import { ArchivedUndo, DemoBanner, NoMatches } from './components/board/BoardNot
 import { EmptyState } from './components/board/EmptyState'
 import { FunEmptyBoard } from './components/board/FunEmptyBoard'
 import { CompletedOverlay } from './components/completed/Completed'
+import { DailyKit } from './components/kit/DailyKit'
+import { APP_CONFIG } from './lib/appConfig'
 import { RaisedOverlay } from './components/raised/Raised'
 import { TicketDetail } from './components/ticket/TicketDetail'
 import { PrReportOverlay } from './components/reports/PrReport'
@@ -91,6 +93,9 @@ export default function App() {
     [refreshKeyHealth],
   )
   const [completedOpen, setCompletedOpen] = useState(false)
+  const [kitOpen, setKitOpen] = useState(false)
+  const openKit = useCallback(() => setKitOpen(true), [])
+  const closeKit = useCallback(() => setKitOpen(false), [])
   // Opened from the "taken from you" chip: Completed starts filtered to the tickets taken from me.
   const [completedTaken, setCompletedTaken] = useState(false)
   const [raisedOpen, setRaisedOpen] = useState(false)
@@ -125,9 +130,9 @@ export default function App() {
     drawers.closeAll()
     toast('Demo board reset — every ticket is back where it started.', 'success')
   }, [clearToasts, moves, resetDemo, drawers.closeAll, toast])
-  const overlayOpen = drawers.open || completedOpen || raisedOpen || settingsOpen || keysOpen || !!reports.openReport
+  const overlayOpen = drawers.open || completedOpen || kitOpen || raisedOpen || settingsOpen || keysOpen || !!reports.openReport
   useScrollLock(overlayOpen)
-  useShortcuts(features.shortcuts && !drawers.open && !completedOpen && !raisedOpen && !settingsOpen && !keysOpen && !reports.openReport, jobs.refreshBoard)
+  useShortcuts(features.shortcuts && !drawers.open && !completedOpen && !kitOpen && !raisedOpen && !settingsOpen && !keysOpen && !reports.openReport, jobs.refreshBoard)
 
   useEffect(() => {
     if (saveFailed) toast('Preferences did not reach the server — your changes are saved in this browser only.', 'error')
@@ -268,6 +273,7 @@ export default function App() {
         onArchiveRefresh={jobs.rebuildArchive}
         onStopArchive={jobs.stopArchive}
         onOpenSettings={openSettings}
+        onOpenDailyKit={features.dailyKit ? openKit : undefined}
         onOpenKeys={served ? openKeys : undefined}
         keysMissing={keysMissing}
         keysBadge={keyBadge}
@@ -386,6 +392,27 @@ export default function App() {
 
       <ErrorBoundary label="Shipped" overlay onClose={closeCompleted}>
         <CompletedOverlay open={completedOpen} onClose={closeCompleted} items={data.completed} onOpen={drawers.openTicket} pauseEsc={drawers.open} showTaken={completedTaken} />
+      </ErrorBoundary>
+
+      <ErrorBoundary label="the Daily kit" overlay onClose={closeKit}>
+        <DailyKit
+          open={kitOpen}
+          onClose={closeKit}
+          data={data}
+          lookup={byKey}
+          requiredApprovals={APP_CONFIG.requiredApprovals}
+          onOpen={drawers.openTicket}
+          pauseEsc={drawers.open}
+          ai={
+            demo
+              ? { available: false, reason: 'Demo mode is on — the AI is not asked about sample data. The kit below is built from the demo board.' }
+              : !served
+                ? { available: false, reason: 'Open the board through its server (npm run serve or the Docker deploy) to use the AI.' }
+                : !settings.aiEnabled
+                  ? { available: false, reason: 'AI is switched off — turn it on in Preferences → Features → AI.' }
+                  : { available: true }
+          }
+        />
       </ErrorBoundary>
 
       <ErrorBoundary label="Raised by me" overlay onClose={closeRaised}>
