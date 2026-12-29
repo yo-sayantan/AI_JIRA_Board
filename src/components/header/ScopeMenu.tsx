@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { currentYear, dateInputDaysAgo } from '../../lib/format'
 import { APP_CONFIG } from '../../lib/appConfig'
 import { fillFor, readable, tint } from '../../lib/tone'
-import { FILL, POPOVER, PRESS } from '../../lib/motion'
+import { FILL, LIFT, POPOVER, PRESS } from '../../lib/motion'
 
 export type MenuScope = { scope: 'all' } | { scope: 'year'; year: number } | { scope: 'since'; since: string } | { scope: 'key'; key: string }
 
@@ -267,7 +267,7 @@ function MenuItem({ color, label, hint, onClick, disabled }: { color: string; la
       onClick={onClick}
       disabled={disabled}
       role="menuitem"
-      whileHover={disabled ? undefined : { y: -1 }}
+      whileHover={disabled ? undefined : LIFT}
       whileTap={disabled ? undefined : { scale: 0.985, y: 0 }}
       transition={PRESS}
       className="jb-scope-item flex w-full items-center gap-2 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-left shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:bg-[var(--surface-2)] disabled:opacity-50 disabled:hover:bg-transparent"

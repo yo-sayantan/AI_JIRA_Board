@@ -29,7 +29,7 @@ import type { ApiKeySave } from '../../lib/runner'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { CheckIcon, EyeIcon, EyeOffIcon, KeyIcon } from '../common/Icons'
 import { lift, onFill, selectedText, tint } from '../../lib/tone'
-import { DIALOG, EASE_OUT, PRESS, PRESS_SCALE, SCRIM } from '../../lib/motion'
+import { DIALOG, EASE_OUT, PRESS, PRESSED, SCRIM } from '../../lib/motion'
 
 type SaveFn = (name: string, value: string) => Promise<ApiKeySave>
 type TestFn = (service: string) => Promise<KeyTestResult>
@@ -389,7 +389,7 @@ function ServicePanel({
             type="button"
             onClick={onTest}
             disabled={busy || !!blocker}
-            whileTap={busy || blocker ? undefined : { scale: PRESS_SCALE }}
+            whileTap={busy || blocker ? undefined : PRESSED}
             transition={PRESS}
             aria-label={`Test ${service.name} connection`}
             aria-busy={busy || undefined}
