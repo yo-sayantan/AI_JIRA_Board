@@ -25,6 +25,7 @@ import { EmptyState } from './components/board/EmptyState'
 import { FunEmptyBoard } from './components/board/FunEmptyBoard'
 import { CompletedOverlay } from './components/completed/Completed'
 import { DailyKit } from './components/kit/DailyKit'
+import { attentionCount } from './lib/pulse'
 import { APP_CONFIG } from './lib/appConfig'
 import { RaisedOverlay } from './components/raised/Raised'
 import { TicketDetail } from './components/ticket/TicketDetail'
@@ -95,6 +96,11 @@ export default function App() {
   const [completedOpen, setCompletedOpen] = useState(false)
   const [kitOpen, setKitOpen] = useState(false)
   const openKit = useCallback(() => setKitOpen(true), [])
+  // The Daily kit chip's badge: tickets that are blocked or have something failing (lib/pulse.ts — pure, from the dump).
+  const kitAttention = useMemo(
+    () => (features.dailyKit ? attentionCount(data, { requiredApprovals: APP_CONFIG.requiredApprovals }) : 0),
+    [features.dailyKit, data],
+  )
   const closeKit = useCallback(() => setKitOpen(false), [])
   // Opened from the "taken from you" chip: Completed starts filtered to the tickets taken from me.
   const [completedTaken, setCompletedTaken] = useState(false)
@@ -274,6 +280,7 @@ export default function App() {
         onStopArchive={jobs.stopArchive}
         onOpenSettings={openSettings}
         onOpenDailyKit={features.dailyKit ? openKit : undefined}
+        kitAttention={kitAttention}
         onOpenKeys={served ? openKeys : undefined}
         keysMissing={keysMissing}
         keysBadge={keyBadge}

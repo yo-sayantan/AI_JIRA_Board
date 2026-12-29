@@ -1,19 +1,20 @@
-import type { CompletedTicket, JiraData, PullRequest, Ticket } from '../types'
-import { COLUMN_META, QA_IN_PROGRESS, isQaInProgress } from './columns'
-import { buildsOf, effectiveType, nextStepOf, parseSprint, prListOf, vulnFixesOf, type SprintInfo } from './format'
+import type { CompletedTicket, JiraData, PullRequest } from '../types'
+import { buildsOf, effectiveType, nextStepOf, parseSprint, prListOf, type SprintInfo } from './format'
 import { readinessOf, type TicketLookup } from './moveRules'
+import { HEALTH_META, failingBuilds, isOpenPr, isStatusEntry, laneOf as lane, plural, prName, pulseOf, stillVulnerable, stripHtml, type TicketPulse } from './pulse'
 
 /**
- * The Daily kit — the meetings around the work, built from the board's own data: a stand-up, review prep, a sprint demo
- * script and release notes. ONE source of facts: the panel shows these sections at once (no AI, works in demo mode and from
+ * The Daily kit — the meetings around the work, built from the board's own data: a ticket tracker, a stand-up, review prep,
+ * a sprint demo script and release notes. ONE source of facts: the panel shows these sections at once (no AI, works in demo mode and from
  * file://), and "Write with AI" sends the very same facts to the AI intern (ai-intern/prompts/digest-<kind>.md), so the AI
  * can only reword what is shown here — never add to it.
  */
-export type DigestKind = 'standup' | 'review' | 'demo' | 'release'
+export type DigestKind = 'tracker' | 'standup' | 'review' | 'demo' | 'release'
 export type ReleasePeriod = 'sprint' | '14d' | '30d'
 export type DigestTone = 'ok' | 'warn' | 'bad' | 'info'
 
 export const DIGEST_KINDS: ReadonlyArray<{ key: DigestKind; label: string; hint: string; color: string }> = [
+  { key: 'tracker', label: 'Tracker', hint: 'Every ticket: where it stands, how long, and what is in its way — blockers, errors, struggles from comments, builds and reviews', color: '#ec4899' },
   { key: 'standup', label: 'Stand-up', hint: 'What moved since the last working day, today’s focus, blockers', color: '#2f86ff' },
   { key: 'review', label: 'Review prep', hint: 'Your pull requests: ready to merge, waiting on reviewers, needing your changes', color: '#b05cff' },
   { key: 'demo', label: 'Sprint demo', hint: 'What this sprint finished and what to show, in demo order', color: '#2fcf6f' },
@@ -81,23 +82,6 @@ export function lastWorkingDay(now: number): string {
 }
 
 const onOrAfter = (when: string | null | undefined, from: string) => !!when && when.slice(0, 10) >= from
-const isOpenPr = (p: PullRequest) => p.state !== 'merged' && p.state !== 'declined' && p.state !== 'none'
-const prName = (p: PullRequest) => `${p.repo ? `${p.repo} ` : ''}#${p.id ?? '?'}`
-const lane = (t: Ticket) => (t.column === 'qa' && isQaInProgress(t.status) ? QA_IN_PROGRESS.label : (COLUMN_META[t.column]?.label ?? t.status))
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-function stripHtml(s: string | null | undefined, max = 160): string {
-  const text = (s ?? '')
-    .slice(0, 20_000)
-    .replace(/<[^>]{0,1000}>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
-}
 
 function activeSprint(data: JiraData): SprintInfo | null {
   for (const t of data.tickets ?? []) {
@@ -105,22 +89,6 @@ function activeSprint(data: JiraData): SprintInfo | null {
     if (sp && sp.state === 'active') return sp
   }
   return null
-}
-
-/** The latest build per environment that failed (not a stale carry-over). */
-function failingBuilds(t: Ticket): string[] {
-  const latest = new Map<string, { at: number; text: string; bad: boolean }>()
-  for (const b of buildsOf(t)) {
-    const at = Date.parse(b.at ?? '') || 0
-    const prev = latest.get(b.env)
-    if (prev && prev.at >= at) continue
-    latest.set(b.env, { at, text: `build #${b.number} ${b.result} on ${b.env}`, bad: !b.stale && (b.result === 'FAILURE' || b.result === 'UNSTABLE') })
-  }
-  return [...latest.values()].filter((b) => b.bad).map((b) => b.text)
-}
-
-function stillVulnerable(t: Ticket): string[] {
-  return (vulnFixesOf(t)?.items ?? []).filter((i) => i.status === 'open').map((i) => `${i.target} still present (Checkmarx)`)
 }
 
 /** What a PR needs next, in words: the thing to chase. */
@@ -139,7 +107,7 @@ function item(t: { key: string; title: string; url?: string | null }, detail?: s
 
 const cap = (items: DigestItem[]) => items.slice(0, MAX_ITEMS)
 
-// ── the four kits ────────────────────────────────────────────────────────────
+// ── the five kits ────────────────────────────────────────────────────────────
 
 function standup(data: JiraData, now: number, required: number): Pick<Digest, 'title' | 'subtitle' | 'sections'> & { window: DigestFacts['window'] } {
   const since = lastWorkingDay(now)
@@ -147,7 +115,7 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
   const moved: DigestItem[] = []
   for (const t of tickets) {
     const bits: string[] = []
-    const statuses = (t.updateLog ?? []).filter((e) => onOrAfter(e.when, since) && e.text).map((e) => e.text as string)
+    const statuses = (t.updateLog ?? []).filter((e) => onOrAfter(e.when, since) && isStatusEntry(e.text)).map((e) => e.text as string)
     if (statuses.length) bits.push(`now ${lane(t)} (${statuses.slice(0, 3).join(' → ')})`)
     for (const p of prListOf(t)) {
       if (!onOrAfter(p.updatedAt, since)) continue
@@ -169,6 +137,7 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
       const detail = step ?? need?.text ?? (t.column === 'prog' && !prListOf(t).length ? 'No pull request yet' : undefined)
       return item(t, `${lane(t)}${detail ? ` — ${detail}` : ''}`, need?.tone === 'bad' ? 'bad' : undefined)
     })
+  const pulses = new Map(tickets.map((t) => [t.key, pulseOf(t, { now, requiredApprovals: required })]))
   const blockers = tickets
     .filter((t) => t.column === 'blocked' || t.column === 'hold')
     .map((t) => {
@@ -177,12 +146,29 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
       const why = lastComment?.body ? `${lastComment.author ? `${lastComment.author}: ` : ''}“${stripHtml(lastComment.body, 140)}”` : ''
       return item(t, [lane(t), since ? `since ${since.slice(0, 10)}` : '', why].filter(Boolean).join(' · '), t.column === 'blocked' ? 'bad' : 'warn')
     })
+  // Blocked in all but name: a ticket waiting on an open "is blocked by" link, or whose newest comment says it is stuck.
+  for (const t of tickets) {
+    const p = pulses.get(t.key)!
+    if (t.column === 'blocked' || t.column === 'hold' || t.column === 'done' || p.health !== 'blocked') continue
+    const why = p.signals.filter((s) => s.kind === 'blocker').slice(0, 2)
+    blockers.push(item(t, [lane(t), ...why.map((s) => (s.who ? `${s.who}: ${s.text}` : s.text))].join(' · '), 'bad'))
+  }
   const watch: DigestItem[] = []
   for (const t of tickets) {
     if (t.column === 'done') continue
-    for (const f of failingBuilds(t)) watch.push(item(t, f, 'bad'))
+    for (const f of failingBuilds(t)) watch.push(item(t, f.text, 'bad'))
     for (const v of stillVulnerable(t)) watch.push(item(t, v, 'bad'))
     for (const p of prListOf(t)) if (p.state === 'changes') watch.push(item(t, prNeed(p, required).text, 'bad'))
+  }
+  // Then what the tracker reads beyond builds and reviews: Dynatrace errors, bounce-backs, a lane held too long, error comments.
+  for (const t of tickets) {
+    if (t.column === 'done') continue
+    for (const s of pulses.get(t.key)!.signals) {
+      // "No activity" is the tracker's business; a stand-up names what went wrong, not what stayed quiet.
+      if (s.source === 'dynatrace' || (s.source === 'history' && s.code !== 'idle') || (s.source === 'comment' && (s.kind === 'error' || s.kind === 'struggle'))) {
+        watch.push(item(t, s.who ? `${s.who}: ${s.text}` : s.text, s.kind === 'error' ? 'bad' : 'warn'))
+      }
+    }
   }
   return {
     title: 'Stand-up',
@@ -192,7 +178,7 @@ function standup(data: JiraData, now: number, required: number): Pick<Digest, 't
       { id: 'yesterday', title: 'Since the last working day', empty: 'Nothing moved on your tickets since then.', items: cap(moved) },
       { id: 'today', title: 'Today’s focus', empty: 'Nothing in flight — pick up the next To Do.', items: cap(focus) },
       { id: 'blockers', title: 'Blockers', empty: 'No blockers.', items: cap(blockers) },
-      { id: 'watch', title: 'Watch out', empty: 'No failing builds, open scan findings or changes requested.', items: cap(watch) },
+      { id: 'watch', title: 'Watch out', empty: 'No failing builds, errors, open scan findings, changes requested or stuck tickets.', items: cap(watch) },
     ],
   }
 }
@@ -212,7 +198,7 @@ function review(data: JiraData, required: number, lookup?: TicketLookup): Pick<D
       ;(need.tone === 'ok' ? ready : need.tone === 'bad' || (p.openComments ?? 0) > 0 ? mine : waiting).push(item(t, need.text + age, need.tone))
     }
     if (open.length) {
-      for (const f of failingBuilds(t)) proof.push(item(t, f, 'bad'))
+      for (const f of failingBuilds(t)) proof.push(item(t, f.text, 'bad'))
       for (const v of stillVulnerable(t)) proof.push(item(t, v, 'bad'))
     }
     if (t.column === 'rev' || t.column === 'qa') {
@@ -311,12 +297,46 @@ function release(data: JiraData, now: number, period: ReleasePeriod): Pick<Diges
   }
 }
 
+/** One line of detail per ticket: where it stands, the two most serious things in its way, its next step. */
+function trackerDetail(p: TicketPulse): string {
+  const where = `${p.lane}${p.inLaneDays !== null && p.inLaneDays > 0 && p.health !== 'done' ? ` for ${plural(p.inLaneDays, 'working day')}` : ''}`
+  const issues = p.signals
+    .filter((s) => s.kind !== 'progress' && s.code !== 'blocked' && s.code !== 'hold' && s.code !== 'lane')
+    .slice(0, 3)
+    .map((s) => (s.who ? `${s.who}: ${s.text}` : s.text))
+  return [where, ...issues, p.next ? `Next: ${p.next}` : ''].filter(Boolean).join(' · ')
+}
+
+function tracker(data: JiraData, now: number, required: number): Pick<Digest, 'title' | 'subtitle' | 'sections'> {
+  const pulses = (data.tickets ?? []).map((t) => pulseOf(t, { now, requiredApprovals: required }))
+  const group = (health: TicketPulse['health']) =>
+    pulses
+      .filter((p) => p.health === health)
+      .sort((a, b) => b.stage - a.stage || a.key.localeCompare(b.key))
+      .map((p) => ({ key: p.key, title: p.title, url: p.url, detail: trackerDetail(p), tone: (health === 'blocked' ? 'bad' : health === 'at-risk' ? 'warn' : health === 'done' ? 'ok' : 'info') as DigestTone }))
+  const blocked = group('blocked')
+  const risk = group('at-risk')
+  return {
+    title: 'Ticket tracker',
+    subtitle: `${plural(pulses.length, 'ticket')} · ${blocked.length} blocked · ${risk.length} at risk`,
+    sections: [
+      { id: 'blocked', title: HEALTH_META.blocked.label, empty: 'Nothing is blocked.', items: cap(blocked) },
+      { id: 'risk', title: 'At risk — errors and struggles', empty: 'No failing builds, errors, bounce-backs or stuck tickets.', items: cap(risk) },
+      { id: 'track', title: HEALTH_META['on-track'].label, empty: 'Nothing else in flight.', items: cap(group('on-track')) },
+      { id: 'next', title: 'Not started', empty: 'No To Do tickets.', items: cap(group('not-started')) },
+      { id: 'done', title: HEALTH_META.done.label, empty: 'Nothing in Done on the board.', items: cap(group('done')) },
+    ],
+  }
+}
+
 /** Build one kit from the dump. Pure: same data, same time, same result. */
 export function buildDigest(kind: DigestKind, data: JiraData, opts: DigestOptions = {}): Digest {
   const now = opts.now ?? Date.now()
   const required = opts.requiredApprovals ?? 2
   const built =
-    kind === 'standup'
+    kind === 'tracker'
+      ? { ...tracker(data, now, required), window: undefined }
+      : kind === 'standup'
       ? standup(data, now, required)
       : kind === 'review'
         ? { ...review(data, required, opts.lookup), window: undefined }

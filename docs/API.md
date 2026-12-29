@@ -187,7 +187,7 @@ network only**. The board is its only intended client.
 | `GET /api/cloud-models` | **200** `{ ok, claude: { configured, models, error }, cursor: {…}, gemini: {…} }` — curated lists, cached 60 s; `configured` is false when the key is absent from `setup/.env` |
 | `POST /api/jobs` `body:` `{ type: enrich-report \| summarize-active \| pull-model, key?, model?, level?, backend?, cloudProvider?, cloudEffort?, useHostOllama? }` | **202** `{ ok, job }` · **400** bad key / bad model tag / validation error |
 | `POST /api/models/pull` `body: { model, useHostOllama? }` | **202** `{ ok, job }` · **400** `missing model` / bad tag |
-| `GET /api/digests` | **200** `{ ok, digests: { standup \| review \| demo \| release: { state: queued \| running \| done \| failed, html, generator, generatedAt, requestedAt, factsDate, window, error } } }` — read from `jira-intern/digests/<kind>.json` |
+| `GET /api/digests` | **200** `{ ok, digests: { tracker \| standup \| review \| demo \| release: { state: queued \| running \| done \| failed, html, generator, generatedAt, requestedAt, factsDate, window, error } } }` — read from `jira-intern/digests/<kind>.json` |
 | `POST /api/digests` `body: { kind, facts }` | **202** `{ ok, job }` (facts stored as `digests/<kind>.facts.json`, a `digest` job queued) · **400** bad kind / facts without `sections` / over 200 KB / AI off |
 | anything else | **404** |
 

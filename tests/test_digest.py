@@ -3,6 +3,7 @@
 model's text — through the house guide + prompts/digest-<kind>.md, scrubbed like a brief — to digests/<kind>.json."""
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -109,6 +110,13 @@ class Worker(unittest.TestCase):
         state = worker.digest_state("review")
         self.assertEqual((state["state"], state["html"]), ("failed", "<p>old</p>"))
         self.assertIn("model timed out", state["error"])
+
+    def test_the_kinds_match_the_board(self):
+        # src/lib/digest.ts DigestKind is what the board posts; a kind it knows and the worker refuses is a dead button.
+        src = Path(ROOT, "src", "lib", "digest.ts").read_text(encoding="utf-8")
+        union = re.search(r"export type DigestKind = ([^\n]+)", src).group(1)
+        self.assertEqual(tuple(re.findall(r"'([a-z]+)'", union)), ai_queue.DIGEST_KINDS)
+        self.assertIn("tracker", ai_queue.DIGEST_KINDS)
 
     def test_every_kind_has_its_prompt(self):
         for kind in worker.DIGEST_KINDS:

@@ -5,6 +5,14 @@ code does now, so a reader can check them against the tree.
 
 ## Unreleased — primary branch
 
+- **The Daily kit tracks every ticket.** A new first tab, **Tracker**, gives each ticket a card: the To Do → Done track and
+  where it stopped, working days in its lane, bounce-backs and carried-over sprints, then its blockers, errors, struggles,
+  questions and review needs — from the status history, comments (classified by bounded word lists), PRs, Jenkins, Checkmarx,
+  Dynatrace and "is blocked by" links (`src/lib/pulse.ts`, pure) — the newest comment, and a **Say** line to copy. A pulse
+  strip of six numbers sits above the tabs, each a filter shortcut; the other kits' sections are cards with an **All clear**
+  note for the empty ones; the stand-up's blockers and watch-outs read the same signals; **Write with AI** works for the
+  tracker too (`digest-tracker.md`). The header chip is new: a three-ticket glyph in the lane colours, a lane-gradient rim,
+  and a badge counting blocked or failing tickets.
 - **Fixes found by the help-guide audit.** A Cloud-only setup (the Atlassian Cloud key — token + email — and a
   `*.atlassian.net` Site URL or Jira Base URL, which is what `_config.jira_cloud` fetches with) no longer gets the amber
   "required key missing" dot and "Add API keys first", and the key dialog shows Jira as "Using Cloud" instead of
