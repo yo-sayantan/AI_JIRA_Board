@@ -153,6 +153,14 @@ export const FEATURES = [
     detail: 'Shows the generated brief on the ticket page. Off hides it. Reports and the intern keep running.',
   },
   {
+    key: 'aiNextStep',
+    default: true,
+    label: 'Next step on cards',
+    hint: "The brief's one next action, under each card's title",
+    detail:
+      "Shows the AI brief's next step — one concrete action such as \"Ask a second reviewer on #412\" — under the title of each card on the board. Needs AI on. Off keeps the cards as they were; the step stays in the brief.",
+  },
+  {
     key: 'dragMove',
     default: true,
     label: 'Drag to change status',

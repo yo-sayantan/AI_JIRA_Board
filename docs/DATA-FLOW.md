@@ -180,7 +180,8 @@ is raised-only and not assigned to me, it does NOT get appended to `tickets[]` â
 
 Reads the CURRENT data.json (inference takes minutes; the start-of-job copy may be stale), waits
 out data-writer locks, applies each brief only if the ticket's `lastUpdate` still matches, stamps
-both `tickets[]` and `raised[]` copies (`aiSummary`, `aiSummaryAt` and the `aiSummaryEvidence` fingerprint), writes via
+both `tickets[]` and `raised[]` copies (`aiSummary`, `aiSummaryAt`, the `aiSummaryEvidence` fingerprint and `aiNextStep` â€” the
+brief's one-line next step, removed when a new brief has none), writes via
 `write_outputs`.
 
 ## Concurrency model

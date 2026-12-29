@@ -667,6 +667,8 @@ def build_ticket(issue, prior, state_entry, force_refresh=False):
                 ticket_obj["aiSummaryAt"] = prior["aiSummaryAt"]
             if prior.get("aiSummaryEvidence") and not ticket_obj.get("aiSummaryEvidence"):
                 ticket_obj["aiSummaryEvidence"] = prior["aiSummaryEvidence"]
+            if prior.get("aiNextStep") and not ticket_obj.get("aiNextStep"):
+                ticket_obj["aiNextStep"] = prior["aiNextStep"]
         return ticket_obj
 
     ticket = {

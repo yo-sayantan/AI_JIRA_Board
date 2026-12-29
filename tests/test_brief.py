@@ -372,3 +372,38 @@ class EvidenceEnforcement(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NextStep(unittest.TestCase):
+    """The brief's last bullet is one concrete action; the card shows it (format.ts::nextStepOf mirrors next_step)."""
+
+    def test_the_prompt_asks_for_one_concrete_next_step_as_the_last_bullet(self):
+        for column in ("todo", "prog", "rev", "qa", "qaip", "blocked", "hold", "next"):
+            p = brief.system_prompt({"column": column})
+            self.assertIn("<li><b>Next step:</b>", p, column)
+            self.assertIn("Never \"monitor\"", p)
+
+    def test_every_lane_has_its_own_stage_focus(self):
+        self.assertEqual(brief.stage_of({"column": "qaip"})[0], "QA In Progress — being tested now")
+        self.assertEqual(brief.stage_of({"column": "next"})[0], "Next Sprint — queued, not started")
+        self.assertTrue(brief.stage_of({"column": "qa"})[0].startswith("Ready for QA"))
+
+    def test_next_step_is_read_as_one_plain_line(self):
+        html = "<p>x</p><ul><li><b>Code:</b> a</li><li><b>Next step:</b> Ask a second reviewer on <code>#412</code> &amp; merge.</li></ul>"
+        self.assertEqual(brief.next_step(html), "Ask a second reviewer on #412 & merge")
+        self.assertEqual(brief.next_step("<li><b>Next step</b>: Raise the QA ticket</li>"), "Raise the QA ticket")
+
+    def test_no_next_step_is_an_empty_string_and_a_long_one_is_capped(self):
+        self.assertEqual(brief.next_step("<ul><li><b>Code:</b> a</li></ul>"), "")
+        self.assertEqual(brief.next_step(""), "")
+        long = brief.next_step("<li><b>Next step:</b> " + "word " * 100 + "</li>")
+        self.assertLessEqual(len(long), brief.NEXT_STEP_MAX)
+        self.assertTrue(long.endswith("…"))
+
+    def test_hostile_input_is_fast(self):
+        import time
+        start = time.time()
+        brief.next_step("<li><b>Next step:</b>" + "<" * 200000)
+        brief.next_step("<li>" * 50000)
+        self.assertLess(time.time() - start, 1.0)
+
